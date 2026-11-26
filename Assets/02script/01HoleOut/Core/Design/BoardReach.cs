@@ -9,7 +9,7 @@ namespace HoleOut.Core
     }
 
     /// <summary>
-    /// Đường đi rời rạc trên bàn 6×4: khối dịch từng ô theo 4 hướng (dùng <see cref="DragSolver.Free"/>),
+    /// Đường đi rời rạc trên bàn 6×4: khối dịch từng ô theo 4 hướng, khối một trục theo 2 hướng (dùng <see cref="DragSolver.Free"/>),
     /// thoát khi đứng sát cổng cùng màu đủ rộng (<see cref="DragSolver.FindGate"/>).
     /// Danh sách khối được sửa vị trí tại chỗ trong lúc tìm và trả lại như cũ.
     /// </summary>
@@ -34,7 +34,7 @@ namespace HoleOut.Core
                 for (int d = 0; d < 4; d++)
                 {
                     int nx = x + Dx[d], ny = y + Dy[d];
-                    if (!DragSolver.Free(b, nx, ny, blocks)) continue;
+                    if (!b.MovesAlong(Dx[d], Dy[d]) || !DragSolver.Free(b, nx, ny, blocks)) continue;
                     if (seen.Add(nx + ny * DragSolver.BoardWidth)) queue.Enqueue(nx + ny * DragSolver.BoardWidth);
                 }
             }
@@ -76,7 +76,7 @@ namespace HoleOut.Core
                 for (int d = 0; d < 4; d++)
                 {
                     int nx = x + Dx[d], ny = y + Dy[d], nk = nx + ny * W;
-                    if (!DragSolver.Free(b, nx, ny, blocks) || prev.ContainsKey(nk)) continue;
+                    if (!b.MovesAlong(Dx[d], Dy[d]) || !DragSolver.Free(b, nx, ny, blocks) || prev.ContainsKey(nk)) continue;
                     prev[nk] = p;
                     queue.Enqueue(nk);
                 }
@@ -115,7 +115,7 @@ namespace HoleOut.Core
                     {
                         Apply(blocks, pos);
                         int nx = b.gx + Dx[d], ny = b.gy + Dy[d];
-                        if (!DragSolver.Free(b, nx, ny, blocks)) continue;
+                        if (!b.MovesAlong(Dx[d], Dy[d]) || !DragSolver.Free(b, nx, ny, blocks)) continue;
                         int saved = pos[i];
                         pos[i] = nx + ny * DragSolver.BoardWidth;
                         var nk = Pack(pos);

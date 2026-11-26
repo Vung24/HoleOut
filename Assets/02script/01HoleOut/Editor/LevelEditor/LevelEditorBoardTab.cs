@@ -11,6 +11,7 @@ namespace HoleOut.EditorTools
     {
         const float Cell = 64, Margin = 40;
         const int UnlockStateLimit = 4000;
+        static readonly string[] AxisNames = { "Tự do", "Chỉ ngang", "Chỉ dọc" };
         static readonly string[] ShapeNames = { "1×1", "1×2 (dọc)", "2×1 (ngang)", "2×2", "Chữ L 2×2", "Chữ T 3×2", "Dấu + 3×3" };
 
         readonly LevelEditorContext _ctx;
@@ -112,7 +113,7 @@ namespace HoleOut.EditorTools
                 var label = new GUIStyle(EditorStyles.boldLabel) { alignment = TextAnchor.MiddleCenter, fontSize = 15 };
                 label.normal.textColor = LevelEditorContext.TextOn(c);
                 var first = BlockCellRect(o, b.gx, b.gy);
-                GUI.Label(new Rect(first.x, first.y + 4, first.width, first.height * 0.6f), $"{(b.mystery ? "?" : "")}{b.color}{b.capacity}{(b.Frozen ? $" [{b.ice}]" : "")}", label);
+                GUI.Label(new Rect(first.x, first.y + 4, first.width, first.height * 0.6f), $"{(b.mystery ? "?" : "")}{b.color}{b.capacity}{(b.Frozen ? $" [{b.ice}]" : "")}{(b.axis == BlockAxis.Horizontal ? " <>" : b.axis == BlockAxis.Vertical ? " ^v" : "")}", label);
                 var small = new GUIStyle(EditorStyles.miniLabel) { alignment = TextAnchor.MiddleCenter };
                 small.normal.textColor = label.normal.textColor;
                 _status.TryGetValue(b.id, out var st);
@@ -259,6 +260,7 @@ namespace HoleOut.EditorTools
             int newColor = EditorGUILayout.Popup("Màu", ci, colors);
             int cap = EditorGUILayout.DelayedIntField("Số", b.capacity);
             bool mystery = EditorGUILayout.Toggle("Bí ẩn", b.mystery);
+            var axis = (BlockAxis)EditorGUILayout.Popup(new GUIContent("Trục", "Khối chỉ trượt theo trục này và chỉ thoát qua cổng ở hai cạnh của trục."), (int)b.axis, AxisNames);
             int ice = EditorGUILayout.DelayedIntField(new GUIContent("Băng", "Số khối khác phải rời bàn trước khi khối này kéo được. 0 = không băng."), b.ice);
 
             if (newShape != shape)
@@ -282,6 +284,7 @@ namespace HoleOut.EditorTools
             if (mystery != b.mystery) { _ctx.Record("Đổi khối bí ẩn"); b.mystery = mystery; _ctx.Changed(); }
             ice = Mathf.Clamp(ice, 0, Mathf.Max(0, blocks.Count - 1));
             if (ice != b.ice) { _ctx.Record("Đổi lớp băng"); b.ice = ice; _ctx.Changed(); }
+            if (axis != b.axis) { _ctx.Record("Đổi trục khối"); b.axis = axis; _ctx.Changed(); }
 
             if (GUILayout.Button("Xóa khối"))
             {

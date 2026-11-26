@@ -69,8 +69,10 @@ namespace HoleOut.Core
                     }
 
                     bool hasGate = false;
-                    foreach (var g in level.gates) hasGate |= g.color == b.color && DragSolver.Fits(b, g);
-                    if (!hasGate) errors.Add($"Khối {b.id} ({b.color} {b.w}×{b.h}) không có cổng cùng màu đủ rộng.");
+                    foreach (var g in level.gates) hasGate |= g.color == b.color && DragSolver.Fits(b, g) && b.CanExitThrough(g.side);
+                    if (!hasGate) errors.Add(b.axis == BlockAxis.Free
+                        ? $"Khối {b.id} ({b.color} {b.w}×{b.h}) không có cổng cùng màu đủ rộng."
+                        : $"Khối {b.id} ({b.color} {b.w}×{b.h}, chỉ {(b.axis == BlockAxis.Horizontal ? "ngang" : "dọc")}) không có cổng cùng màu đủ rộng trên cạnh theo trục của nó.");
                 }
                 if (!hasFreeBlock) errors.Add($"Đợt {wi + 1}: mọi khối đều đóng băng, không khối nào kéo được đầu tiên.");
             }

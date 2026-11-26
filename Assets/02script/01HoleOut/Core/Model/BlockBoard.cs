@@ -83,8 +83,8 @@ namespace HoleOut.Core
                 var b = Blocks[i];
                 if (!b.mystery) continue;
                 bool canMove =
-                    DragSolver.Free(b, b.gx - 1, b.gy, Blocks) || DragSolver.Free(b, b.gx + 1, b.gy, Blocks) ||
-                    DragSolver.Free(b, b.gx, b.gy - 1, Blocks) || DragSolver.Free(b, b.gx, b.gy + 1, Blocks);
+                    (b.MovesAlong(1, 0) && (DragSolver.Free(b, b.gx - 1, b.gy, Blocks) || DragSolver.Free(b, b.gx + 1, b.gy, Blocks))) ||
+                    (b.MovesAlong(0, 1) && (DragSolver.Free(b, b.gx, b.gy - 1, Blocks) || DragSolver.Free(b, b.gx, b.gy + 1, Blocks)));
                 if (canMove || Blocks.Count <= MysteryRevealBlockCount)
                 {
                     b.mystery = false;

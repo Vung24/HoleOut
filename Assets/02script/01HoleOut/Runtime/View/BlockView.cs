@@ -113,6 +113,7 @@ namespace HoleOut.Runtime
                 }
                 rig.SetLook(_visuals.Palette.Get(b.mystery ? "M" : b.color), b.mystery, b.capacity, b.ice);
                 rig.SetIce(b.ice, _visuals.Ice);
+                rig.SetAxis(b.axis, _visuals.AxisMark, dragging ? Mathf.Clamp01(lift) : 0);
             }
             // Gợi ý đích: cổng cùng màu khối đang kéo (hoặc khối hướng dẫn) sáng nhịp nhẹ.
             float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 7f);

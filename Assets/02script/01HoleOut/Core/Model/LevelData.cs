@@ -8,6 +8,8 @@ namespace HoleOut.Core
     public enum PictureDisplayMode { WindowedScroll, FullPicture }
     /// <summary>L: khung 2×2 thiếu ô trên phải. T: khung 3×2, hàng dưới đủ và ô giữa hàng trên. Plus: khung 3×3 hình dấu cộng.</summary>
     public enum BlockShape { Rectangle, L, T, Plus }
+    /// <summary>Hướng khối được phép trượt. Horizontal: chỉ trái/phải; Vertical: chỉ lên/xuống.</summary>
+    public enum BlockAxis { Free, Horizontal, Vertical }
 
     /// <summary>Một khối trên bàn 6×4. Màu là mã một ký tự trong tranh.</summary>
     [Serializable]
@@ -26,6 +28,17 @@ namespace HoleOut.Core
         public int ice;
 
         public bool Frozen => ice > 0;
+
+        /// <summary>Khối chỉ trượt theo một trục; cổng ở hai cạnh còn lại không nhận khối.</summary>
+        public BlockAxis axis;
+
+        /// <summary>Khối được dịch theo hướng (dx, dy) không. Đây là nơi duy nhất quyết định luật trục.</summary>
+        public bool MovesAlong(double dx, double dy) =>
+            axis == BlockAxis.Free || (axis == BlockAxis.Horizontal ? dy == 0 : dx == 0);
+
+        /// <summary>Khối thoát được qua cạnh <paramref name="side"/> theo luật trục.</summary>
+        public bool CanExitThrough(GateSide side) =>
+            side == GateSide.Left || side == GateSide.Right ? axis != BlockAxis.Vertical : axis != BlockAxis.Horizontal;
 
         public bool ContainsCell(double localX, double localY) =>
             localX >= 0 && localX < w && localY >= 0 && localY < h && ShapeContains((int)localX, (int)localY);

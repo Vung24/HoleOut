@@ -385,6 +385,8 @@ namespace HoleOut.Runtime
         string _shownLabel;
         int _shownIce;
         IceShell _ice;
+        AxisMark _axisMark;
+        bool _axisBuilt;
 
         void Awake()
         {
@@ -438,12 +440,51 @@ namespace HoleOut.Runtime
             else { _ice.Shatter(); _ice = null; }
         }
 
-        IceShell CreateIce(int layers, IceSettings settings)
+        /// <summary>
+        /// Mũi tên khắc chìm của khối một trục; dựng một lần theo trục của khối.
+        /// <paramref name="glow"/> 0..1 làm mũi tên sáng lên khi đang kéo.
+        /// </summary>
+        public void SetAxis(Core.BlockAxis axis, AxisMarkSettings settings, float glow)
         {
-            // Ô của khối lấy từ BoxCollider trên gốc rig, cùng nguồn với BuildSolidGeometry.
+            if (!_axisBuilt)
+            {
+                _axisBuilt = true;
+                if (axis != Core.BlockAxis.Free) _axisMark = CreateAxisMark(axis, settings);
+            }
+            if (_axisMark && _shownLook != null) _axisMark.SetColor(_shownLook.color, glow);
+        }
+
+        AxisMark CreateAxisMark(Core.BlockAxis axis, AxisMarkSettings settings)
+        {
+            if (!solid || !solid.sharedMesh) return null;
+            var cells = new List<Vector2>();
+            foreach (var c in BoxCells())
+            {
+                var p = visual.InverseTransformPoint(transform.TransformPoint(new Vector3(c.x, 0, c.y)));
+                cells.Add(new Vector2(p.x, p.z));
+            }
+            // Mặt trên thân khối: đỉnh mesh trừ phần vành nhô quanh hố của mesh bo góc.
+            var bounds = solid.sharedMesh.bounds;
+            float topLocal = bounds.max.y - (baseVertexGreen > 0 ? RoundedRimRise : 0);
+            float top = visual.InverseTransformPoint(solid.transform.TransformPoint(new Vector3(bounds.center.x, topLocal, bounds.center.z))).y;
+            float rim = holeRoot && holeRoot.gameObject.activeSelf
+                ? HoleRimRadius * holeRoot.lossyScale.x / Mathf.Max(1e-4f, visual.lossyScale.x)
+                : 0;
+            return AxisMark.Create(visual, cells, top, new Vector2(holeCenter.x, holeCenter.z), rim, axis, settings);
+        }
+
+        /// <summary>Tâm các ô của khối trong hệ gốc rig, lấy từ BoxCollider (cùng nguồn với BuildSolidGeometry).</summary>
+        List<Vector2> BoxCells()
+        {
             var cells = new List<Vector2>();
             foreach (var box in GetComponents<BoxCollider>())
                 cells.Add(new Vector2(Mathf.Round(box.center.x * 2) * 0.5f, Mathf.Round(box.center.z * 2) * 0.5f));
+            return cells;
+        }
+
+        IceShell CreateIce(int layers, IceSettings settings)
+        {
+            var cells = BoxCells();
             if (cells.Count == 0) return null;
             float top = transform.InverseTransformPoint(HoleWorldPosition).y + settings.topClearance;
             return IceShell.Create(transform, cells, top, label.transform, settings, layers);

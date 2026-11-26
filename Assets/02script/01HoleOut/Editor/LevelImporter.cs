@@ -240,6 +240,7 @@ namespace HoleOut.EditorTools
                 color = (string)t["color"], capacity = (int)t["capacity"],
                 mystery = (bool?)t["mystery"] ?? false,
                 ice = (int?)t["ice"] ?? 0,
+                axis = ParseAxis((string)t["axis"]),
             }).ToList()
         };
 
@@ -264,6 +265,14 @@ namespace HoleOut.EditorTools
 
         static bool IsSet(JToken t) => t != null && t.Type != JTokenType.Null && !(t.Type == JTokenType.Boolean && !(bool)t);
 
+        static BlockAxis ParseAxis(string axis) => axis switch
+        {
+            null or "" or "free" => BlockAxis.Free,
+            "horizontal" => BlockAxis.Horizontal,
+            "vertical" => BlockAxis.Vertical,
+            _ => throw new Exception($"Trục khối không hợp lệ: {axis}"),
+        };
+
         static GateSide ParseSide(string side) => side switch
         {
             "top" => GateSide.Top,
@@ -287,6 +296,7 @@ namespace HoleOut.EditorTools
                     if (b.shape != BlockShape.Rectangle) sb.Append(',').Append(b.shape);
                     // Chỉ thêm khi có băng để dấu vân của màn cũ giữ nguyên.
                     if (b.ice > 0) sb.Append(",ice").Append(b.ice);
+                    if (b.axis != BlockAxis.Free) sb.Append(',').Append(b.axis);
                     sb.Append(';');
                 }
             }

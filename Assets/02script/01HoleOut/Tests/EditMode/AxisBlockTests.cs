@@ -1,0 +1,90 @@
+using System.Collections.Generic;
+using System.Linq;
+using HoleOut.Core;
+using NUnit.Framework;
+using static HoleOut.Tests.TestLevels;
+
+namespace HoleOut.Tests
+{
+    public class AxisBlockTests
+    {
+        static BlockData Locked(int id, int gx, int gy, string color, int capacity, BlockAxis axis)
+        {
+            var b = Block(id, gx, gy, color, capacity);
+            b.axis = axis;
+            return b;
+        }
+
+        static LevelData OneBlock(BlockAxis axis, params GateData[] gates) =>
+            Level(new[] { "R" }, 1, PictureDisplayMode.FullPicture, 5, gates.ToList(),
+                new List<BlockData> { Locked(0, 2, 1, "R", 1, axis) });
+
+        [Test]
+        public void Horizontal_IgnoresVerticalPart_OfTheDrag()
+        {
+            var sim = new GameSimulation(OneBlock(BlockAxis.Horizontal, Gate("R", GateSide.Left, 1)));
+            DragAlong(sim, 0, (2, 0));
+            Assert.AreEqual((2, 1), (sim.Board.Find(0).gx, sim.Board.Find(0).gy), "kéo thẳng lên không dịch");
+
+            DragAlong(sim, 0, (4.4, 2.6));
+            Assert.AreEqual((4, 1), (sim.Board.Find(0).gx, sim.Board.Find(0).gy), "kéo chéo chỉ giữ phần ngang");
+        }
+
+        [Test]
+        public void Vertical_MovesOnlyUpDown()
+        {
+            var sim = new GameSimulation(OneBlock(BlockAxis.Vertical, Gate("R", GateSide.Top, 2)));
+            DragAlong(sim, 0, (0, 1));
+            Assert.AreEqual(2, sim.Board.Find(0).gx);
+            DragAlong(sim, 0, (2, 3));
+            Assert.AreEqual(3, sim.Board.Find(0).gy);
+        }
+
+        [Test]
+        public void LockedBlock_ExitsOnlyThroughGatesOnItsAxis()
+        {
+            // Khối ngang nằm sát cạnh trên, có cổng R ở trên và bên trái.
+            var level = Level(new[] { "R" }, 1, PictureDisplayMode.FullPicture, 5,
+                new List<GateData> { Gate("R", GateSide.Top, 0), Gate("R", GateSide.Left, 0) },
+                new List<BlockData> { Locked(0, 0, 0, "R", 1, BlockAxis.Horizontal) });
+            var sim = new GameSimulation(level);
+            Assert.IsFalse(ExitThrough(sim, 0, GateSide.Top), "cổng trên nằm ngoài trục ngang");
+            Assert.IsTrue(ExitThrough(sim, 0, GateSide.Left));
+        }
+
+        [Test]
+        public void BoardReach_FollowsTheAxis()
+        {
+            var vertical = OneBlock(BlockAxis.Vertical, Gate("R", GateSide.Top, 2));
+            var b = vertical.waves[0].blocks;
+            Assert.IsTrue(BoardReach.CanExit(b[0], b, vertical.gates));
+
+            var horizontal = OneBlock(BlockAxis.Horizontal, Gate("R", GateSide.Top, 2));
+            var h = horizontal.waves[0].blocks;
+            Assert.IsFalse(BoardReach.CanExit(h[0], h, horizontal.gates));
+            Assert.IsNull(BoardReach.ExitPath(h[0], h, horizontal.gates));
+        }
+
+        [Test]
+        public void SolutionBuilder_UnlocksAxisBlock_AndReplayWins()
+        {
+            // Khối R chỉ ngang ở hàng 1 cần ra cổng phải; khối B chắn ngay bên phải và phải dời lên/xuống.
+            var level = Level(new[] { "RB" }, 1, PictureDisplayMode.FullPicture, 5,
+                new List<GateData> { Gate("R", GateSide.Right, 1), Gate("B", GateSide.Top, 0, 6) },
+                new List<BlockData> { Locked(0, 3, 1, "R", 1, BlockAxis.Horizontal), Block(1, 5, 1, "B", 1) });
+            Assert.IsEmpty(LevelValidator.Validate(level));
+            var built = SolutionBuilder.Build(level, new[] { 0, 1 });
+            Assert.IsTrue(built.Success, built.Error);
+            var replay = SolutionReplayer.Run(level, built.Solution);
+            Assert.IsTrue(replay.Success, replay.ToString());
+        }
+
+        [Test]
+        public void Validator_RejectsLockedBlockWithoutGateOnItsAxis()
+        {
+            var level = OneBlock(BlockAxis.Horizontal, Gate("R", GateSide.Top, 2));
+            Assert.IsTrue(LevelValidator.Validate(level).Any(e => e.Contains("chỉ ngang")));
+            Assert.IsEmpty(LevelValidator.Validate(OneBlock(BlockAxis.Vertical, Gate("R", GateSide.Top, 2))));
+        }
+    }
+}

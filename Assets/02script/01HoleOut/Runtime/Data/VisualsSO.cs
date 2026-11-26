@@ -125,6 +125,8 @@ namespace HoleOut.Runtime
         public Sprite boardCellSprite;
         [Tooltip("Vỏ băng phủ khối đóng băng: nứt khi khối khác rời bàn, vỡ khi hết lớp.")]
         public IceSettings ice = new IceSettings();
+        [Tooltip("Mũi tên khắc chìm hai đầu trên khối chỉ trượt theo một trục.")]
+        public AxisMarkSettings axisMark = new AxisMarkSettings();
 
         [Header("UI")]
         [Tooltip("Sprite bo góc 9-slice cho panel và nút.")]

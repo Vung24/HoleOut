@@ -86,6 +86,13 @@ MonoBehaviour:
     shardSpeed: 2.4
     shardSize: 0.16
     shardGravity: 9
+  axisMark:
+    material: {fileID: 2100000, guid: cc7caaab44904ec0aa86a99e69b6282c, type: 2}
+    length: 0.08
+    width: 0.16
+    edgeInset: 0.075
+    shade: 0.72
+    dragGlow: 0.35
   roundedSprite: {fileID: 21300000, guid: 9052aab1ed9d6894dbc47e42cb037e31, type: 2}
   backgroundColor: {r: 0.133, g: 0.173, b: 0.416, a: 1}
   colors:

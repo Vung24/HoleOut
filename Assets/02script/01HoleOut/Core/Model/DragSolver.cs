@@ -18,7 +18,7 @@ namespace HoleOut.Core
     }
 
     /// <summary>
-    /// Kéo tự do 2D trên bàn: khối theo ngón tay, trượt dọc tường/khối khác,
+    /// Kéo tự do 2D trên bàn (khối một trục chỉ theo trục của nó): khối theo ngón tay, trượt dọc tường/khối khác,
     /// hỗ trợ vào làn ở góc và không xuyên vật cản dù con trỏ dịch xa trong một lần cập nhật.
     /// </summary>
     public static class DragSolver
@@ -68,7 +68,7 @@ namespace HoleOut.Core
         public static GateData FindGate(BlockData b, double x, double y, IReadOnlyList<GateData> gates, GateSide side)
         {
             const double eps = 1e-6;
-            if (b.mystery || b.Frozen) return null;
+            if (b.mystery || b.Frozen || !b.CanExitThrough(side)) return null;
             bool vertical = side == GateSide.Top || side == GateSide.Bottom;
             double edge = side == GateSide.Top ? y
                 : side == GateSide.Bottom ? y + b.h - BoardHeight
@@ -99,6 +99,9 @@ namespace HoleOut.Core
         public static DragResult Drag(BlockData b, IReadOnlyList<BlockData> blocks, IReadOnlyList<GateData> gates,
             double fromX, double fromY, double targetX, double targetY, bool full)
         {
+            // Khối một trục bỏ qua thành phần kéo của trục bị khóa.
+            if (b.axis == BlockAxis.Horizontal) targetY = fromY;
+            else if (b.axis == BlockAxis.Vertical) targetX = fromX;
             double x = fromX, y = fromY;
             double tx = Clamp(targetX, 0, BoardWidth - b.w), ty = Clamp(targetY, 0, BoardHeight - b.h);
 
@@ -119,6 +122,7 @@ namespace HoleOut.Core
 
                 // Chỉ căn làn khi khối đi tiếp được trên trục chính và tiến gần điểm kéo hơn.
                 // Mỗi đoạn đi tối đa nửa ô trên một trục, nên FreeAt ở hai đầu bao phủ các ô đi qua.
+                if (b.axis != BlockAxis.Free) break;
                 double laneX = xFirst ? x : RoundJs(x), laneY = xFirst ? RoundJs(y) : y;
                 double correction = xFirst ? Math.Abs(laneY - y) : Math.Abs(laneX - x);
                 // Giữa hai làn thì giữ vị trí cho đến khi người chơi nghiêng về một làn.
