@@ -11,7 +11,7 @@ namespace HoleOut.Runtime
     /// </summary>
     public sealed class DragTutorial
     {
-        const string Message = "Kéo khối tới cổng cùng màu";
+        const string Message = "Drag blocks to the matching gate";
         // Điểm cuối của ngón tay nằm ngoài mép bàn, ngay trên cổng (ô).
         const float ExitReach = 0.5f;
 

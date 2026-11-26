@@ -61,7 +61,7 @@ namespace HoleOut.Runtime
         {
             yield return Fade(group, 0, 1);
             label.gameObject.SetActive(true);
-            label.text = "Đang tải…";
+            label.text = "Loading…";
             float start = Time.unscaledTime;
             var op = buildIndex >= 0 ? SceneManager.LoadSceneAsync(buildIndex) : SceneManager.LoadSceneAsync(scene);
             while ((op != null && !op.isDone) || Time.unscaledTime - start < MinimumLoadingTime)
