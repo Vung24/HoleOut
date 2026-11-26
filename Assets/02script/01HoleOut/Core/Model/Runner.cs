@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 
 namespace HoleOut.Core
 {
@@ -12,6 +12,12 @@ namespace HoleOut.Core
         public double Crouch = 0.12;
         /// <summary>Nhịp khựng ở mép của con cuối vào hố trước khi nhảy.</summary>
         public double Tease = 0.36;
+        /// <summary>Tỉ lệ con cuối diễn kiểu đứng khựng, ngó quanh rồi lộn một vòng xuống hố (còn lại là trượt chân ngã ngửa).</summary>
+        public double FinaleFlipChance = 0.75;
+        /// <summary>Nhịp đứng khựng ngó quanh của kiểu lộn vòng.</summary>
+        public double FlipTease = 0.75;
+        /// <summary>Thời gian bay thêm cho cú lộn vòng.</summary>
+        public double FlipAirExtra = 0.14;
         public double Trip = 0.55;
         public double TripChance = 0.14;
         public double TripMinDistance = 2.2;
@@ -40,6 +46,9 @@ namespace HoleOut.Core
         public int Variant;
         public int EntryLane;
         public bool Finale;
+        /// <summary>Con cuối diễn kiểu ngó quanh rồi lộn vòng (chỉ có nghĩa khi <see cref="Finale"/>).</summary>
+        public bool FinaleFlip;
+        internal bool FlipRolled;
         public bool Tripped;
         /// <summary>Được nam châm hút: bay thẳng tới hố, không cần lối trống trong tranh.</summary>
         public bool Lifted;

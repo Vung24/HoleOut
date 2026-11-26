@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace HoleOut.Core
@@ -521,6 +521,11 @@ namespace HoleOut.Core
             double angle = bestLane * Math.PI / 4 + Math.PI / 8;
             r.Entry = new Vec2(r.Target.X + Math.Cos(angle) * MotionConfig.EntryRadius, r.Target.Z + Math.Sin(angle) * MotionConfig.EntryRadius);
             r.Finale = hole.Unclaimed == 1;
+            if (r.Finale && !r.FlipRolled)
+            {
+                r.FlipRolled = true;
+                r.FinaleFlip = _rng.NextDouble() < Motion.FinaleFlipChance;
+            }
             Prepare(r, r.Entry, MotionConfig.LedgeOffset);
 
             double actualNatural = Time + r.PreAir;
@@ -571,14 +576,14 @@ namespace HoleOut.Core
             for (int i = 1; i < r.Route.Count; i++) dist += Vec2.Distance(r.Route[i - 1], r.Route[i]);
             r.RunDistance = dist;
             double run = Math.Max(Motion.MinRunDuration, dist / Motion.RunSpeed);
-            r.AirDuration = Motion.DiveDurations[r.Variant];
+            r.AirDuration = Motion.DiveDurations[r.Variant] + (r.Finale && r.FinaleFlip ? Motion.FlipAirExtra : 0);
             if (!r.TripRolled)
             {
                 r.TripRolled = true;
                 r.Tripped = !r.Lifted && dist > Motion.TripMinDistance && _rng.NextDouble() < Motion.TripChance;
             }
             double trip = r.Tripped ? Motion.Trip : 0;
-            double tease = r.Finale ? Motion.Tease : 0;
+            double tease = !r.Finale ? 0 : r.FinaleFlip ? Motion.FlipTease : Motion.Tease;
             r.PreAir = Motion.Ready + run + trip + Motion.Brake + tease + Motion.Crouch;
             r.Duration = r.PreAir + r.AirDuration;
             r.Elapsed = 0;

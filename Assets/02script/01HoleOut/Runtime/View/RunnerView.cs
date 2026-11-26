@@ -6,7 +6,7 @@ namespace HoleOut.Runtime
 {
     /// <summary>
     /// Diễn nhân vật rời tranh theo các pha mô phỏng đã lên lịch (độ dài pha nằm ở <see cref="MotionConfig"/>):
-    /// giật mình → chạy (có thể vấp lộn một vòng) → phanh trượt ở mép → (con cuối) ngó xuống, khựng một nhịp → nhún → rơi vào hố.
+    /// giật mình → chạy (có thể vấp lộn một vòng) → phanh trượt ở mép → (con cuối) khựng ngó quanh rồi lộn vòng, hoặc trượt chân ngã ngửa → nhún → rơi vào hố.
     /// Chỉ đổi vị trí/góc/tỉ lệ gốc nhân vật; thời điểm do mô phỏng quyết định.
     /// </summary>
     public sealed class RunnerView
@@ -20,11 +20,15 @@ namespace HoleOut.Runtime
         const float SlipHop = 0.1f;        // bị hất lên khi hẫng chân
         const float SlipLean = -70f;       // góc ngửa người lúc rời mép
         const float SlipArcHeight = 0.15f; // nhịp lơ lửng đầu cú rơi
+        // Con cuối lộn vòng: vòng bay cao hơn cú nhảy thường để đủ chỗ xoay.
+        const float FlipArcHeight = 1.7f;
         // Vấp ngã ở 45% quãng chạy.
         const float TripAt = 0.45f;
         // Quãng trôi tới trước trong lúc ngã và lăn, tính theo chiều cao thân.
         const float TripRollLength = 1.3f;
         const float StartledHop = 0.09f;
+        // Độ lệch ngang tối đa khi cả đám chạy tỏa ra trên đoạn cuối tới hố.
+        const float SpreadWidth = 0.8f;
         // Booster nam châm: độ cao vòng bay khi hút nhân vật.
         const float MagnetArcHeight = 1.1f;
 
@@ -95,7 +99,9 @@ namespace HoleOut.Runtime
                     continue;
                 }
                 float pre = (float)r.PreAir, air = (float)r.AirDuration;
-                float trip = r.Tripped ? (float)m.Trip : 0, tease = r.Finale ? (float)m.Tease : 0;
+                float trip = r.Tripped ? (float)m.Trip : 0;
+                float tease = !r.Finale ? 0 : r.FinaleFlip ? (float)m.FlipTease : (float)m.Tease;
+                bool flip = r.Finale && r.FinaleFlip;
                 float run = Mathf.Max(0.01f, pre - ready - trip - brake - tease - crouch);
                 float runEnd = ready + run + trip, brakeEnd = runEnd + brake, teaseEnd = brakeEnd + tease;
                 var end = BoardSpace.ToWorld(r.Route[r.Route.Count - 1]);
@@ -152,7 +158,7 @@ namespace HoleOut.Runtime
                         }
                     }
                     else d = dist * RunEase(Mathf.Clamp01(rt / run));
-                    var q = RouteAt(r, d);
+                    var q = RouteAt(r, d) + SpreadOffset(r, d);
                     var heading = RouteHeading(r, d, faceRot);
                     rig.Run();
                     if (tripK >= 0)
@@ -183,12 +189,23 @@ namespace HoleOut.Runtime
                 else if (t < brakeEnd)
                 {
                     // Trượt phanh ở mép, ngả người ra sau chới với rồi đứng vững. Con cuối vẫn đạp chân để nối liền sang nhịp chới với.
-                    if (r.Finale) rig.Scramble(); else rig.Stop();
+                    if (r.Finale && !flip) rig.Scramble(); else rig.Stop();
                     float k = (t - runEnd) / brake, wob = Mathf.Sin(k * Mathf.PI);
                     pos = Vector3.Lerp(end, ledge, Smooth(k));
                     float pitch = 0.3f * (1 - k) - 0.45f * wob + Mathf.Sin(k * Mathf.PI * 3) * 0.08f * wob;
                     rot = faceRot * Quaternion.Euler(pitch * Mathf.Rad2Deg, 0, 0);
                     squash = new Vector3(1 + 0.08f * wob, 1 - 0.08f * wob, 1 + 0.08f * wob);
+                }
+                else if (t < teaseEnd && flip)
+                {
+                    // Con cuối đứng khựng: ngó trái, ngó phải xem còn ai không, quay lại nhìn hố rồi mới nhún.
+                    rig.Stop();
+                    float k = (t - brakeEnd) / tease;
+                    float yaw = 38 * Smooth(k / 0.22f) - 76 * Smooth((k - 0.3f) / 0.25f) + 38 * Smooth((k - 0.64f) / 0.2f);
+                    float nod = Mathf.Sin(Smooth((k - 0.86f) / 0.14f) * Mathf.PI);
+                    pos = ledge;
+                    rot = faceRot * Quaternion.Euler(14 * nod, yaw, 0);
+                    squash = new Vector3(1 + 0.03f * nod, 1 - 0.06f * nod, 1 + 0.03f * nod);
                 }
                 else if (t < teaseEnd)
                 {
@@ -204,7 +221,7 @@ namespace HoleOut.Runtime
                     float pull = Mathf.Sin(Smooth((k - 0.65f) / 0.35f) * Mathf.PI);
                     squash = new Vector3(1 - 0.05f * pull, 1 + 0.1f * pull, 1 - 0.05f * pull);
                 }
-                else if (t < pre && r.Finale)
+                else if (t < pre && r.Finale && !flip)
                 {
                     // Con cuối không nhún: chân hẫng vọt ra trước qua mép, người bật ngửa ra sau, hơi bị hất lên.
                     rig.Scramble();
@@ -236,7 +253,19 @@ namespace HoleOut.Runtime
                     // Đáp vào tâm hố để thân không quệt lên thành.
                     var landing = BoardSpace.ToWorld(r.Target, floorY - HoleLandingDepth * _holes.Scale);
                     // Điểm nhấn duy nhất: con cuối trượt chân ngã ngửa; các con khác nhảy gọn vào giữa hố.
-                    if (r.Finale)
+                    if (flip)
+                    {
+                        // Lộn một vòng ra trước quanh tâm người, cuộn gọn giữa không rồi duỗi ra chui vào hố.
+                        rig.Jump(JumpTakeoffTime / Mathf.Max(0.01f, crouch));
+                        var flat = Vector3.Lerp(ledge, landing, Smooth(k)) + Vector3.up * (4 * FlipArcHeight * k * (1 - k));
+                        float spin = 360 * Smooth(Mathf.Clamp01((k - 0.08f) / 0.7f));
+                        rot = faceRot * Quaternion.Euler(spin, 0, 0);
+                        float mid = rig.bodyHeight * 0.5f * s;
+                        pos = flat + Vector3.up * mid - rot * Vector3.up * mid;
+                        float tuck = Mathf.Sin(Mathf.Clamp01((k - 0.08f) / 0.7f) * Mathf.PI);
+                        squash = Vector3.Scale(Stretch(k), new Vector3(1 + 0.1f * tuck, 1 - 0.22f * tuck, 1 + 0.1f * tuck));
+                    }
+                    else if (r.Finale)
                     {
                         // Trượt chân: lơ lửng một nhịp chới với rồi rơi tuột, mông xuống trước, chân vẫn đạp loạn xạ.
                         rig.Scramble();
@@ -277,6 +306,29 @@ namespace HoleOut.Runtime
 
         /// <summary>Lao đi nhanh, chậm dần khi tới mép.</summary>
         static float RunEase(float k) => k * 0.55f + (1 - (1 - k) * (1 - k)) * 0.45f;
+
+        /// <summary>
+        /// Đoạn chạy cuối (từ mép tranh tới hố): mỗi nhân vật lệch sang một bên một chút theo đường cong,
+        /// nên cả đám chạy tỏa ra rồi dồn về miệng hố thay vì nối một hàng. Hai đầu đoạn không lệch,
+        /// nên điểm rời tranh và điểm đáp hố giữ đúng như mô phỏng.
+        /// </summary>
+        static Vector3 SpreadOffset(Runner r, double d)
+        {
+            int n = r.Route.Count;
+            if (n < 2 || r.RunDistance <= 1e-4) return Vector3.zero;
+            double last = Vec2.Distance(r.Route[n - 2], r.Route[n - 1]);
+            if (last <= 1e-4) return Vector3.zero;
+            float k = Mathf.Clamp01((float)((d - (r.RunDistance - last)) / last));
+            var a = BoardSpace.ToWorld(r.Route[n - 2]);
+            var b = BoardSpace.ToWorld(r.Route[n - 1]);
+            var dir = b - a;
+            dir.y = 0;
+            var side = new Vector3(-dir.z, 0, dir.x).normalized;
+            // Hệ số lệch cố định theo id: rải đều -1..1, không cần random.
+            float lane = Mathf.Repeat(r.Id * 0.6180339f, 1f) * 2 - 1;
+            float width = Mathf.Min(SpreadWidth, (float)last * 0.35f);
+            return side * (lane * width * Mathf.Sin(Mathf.PI * k));
+        }
 
         /// <summary>Hướng nhìn hơi về phía trước trên đường chạy để cua mượt.</summary>
         static Quaternion RouteHeading(Runner r, double d, Quaternion fallback)
