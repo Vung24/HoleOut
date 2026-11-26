@@ -101,6 +101,41 @@ namespace HoleOut.Tests
         }
 
         [Test]
+        public void Drag_AgainstObstacle_StaysAtSameCrossAxisPosition()
+        {
+            var a = Block(1, 1, 0, "R", 1);
+            var b = Block(2, 2, 0, "B", 1);
+            var blocks = new List<BlockData> { a, b };
+            var gates = new List<GateData>();
+
+            var r = DragSolver.Drag(a, blocks, gates, 1, 0.31, 3, 0.36, false);
+            for (int i = 0; i < 10; i++)
+            {
+                Assert.AreEqual(1, r.X, 1e-4);
+                Assert.AreEqual(0.36, r.Y, 1e-4);
+                r = DragSolver.Drag(a, blocks, gates, r.X, r.Y, 3, 0.36, false);
+            }
+        }
+
+        [Test]
+        public void Drag_IntoInsideCorner_DoesNotSwitchLanesWhileHeld()
+        {
+            var a = Block(1, 1, 1, "R", 1);
+            var b = Block(2, 2, 2, "B", 1);
+            var blocks = new List<BlockData> { a, b };
+            var gates = new List<GateData>();
+
+            var resting = DragSolver.Drag(a, blocks, gates, 1, 1, 1.4, 1.4, false);
+            var r = resting;
+            for (int i = 0; i < 10; i++)
+            {
+                r = DragSolver.Drag(a, blocks, gates, r.X, r.Y, 1.4, 1.4, false);
+                Assert.AreEqual(resting.X, r.X, 1e-4);
+                Assert.AreEqual(resting.Y, r.Y, 1e-4);
+            }
+        }
+
+        [Test]
         public void Drag_CornerAssist_EntersLane()
         {
             // Khối lệch 0,3 ô so với làn trống giữa hai khối chặn; ngón tay kéo dọc theo làn.
@@ -108,9 +143,11 @@ namespace HoleOut.Tests
             var top = Block(2, 1, 0, "B", 1);
             var bottom = Block(3, 1, 2, "B", 1);
             var blocks = new List<BlockData> { a, top, bottom };
-            // Mỗi lần di ngón tay gọi lại solver từ vị trí trước đó.
-            var r = DragSolver.Drag(a, blocks, new List<GateData>(), 0, 1.3, 3, 1, false);
-            for (int i = 0; i < 10; i++) r = DragSolver.Drag(a, blocks, new List<GateData>(), r.X, r.Y, 3, 1, false);
+            var r = DragSolver.Drag(a, blocks, new List<GateData>(), 0, 1.3, 1, 1.3, false);
+            Assert.AreEqual(1, r.X, 1e-4);
+            Assert.AreEqual(1, r.Y, 1e-4);
+
+            r = DragSolver.Drag(a, blocks, new List<GateData>(), r.X, r.Y, 3, 1, false);
             Assert.AreEqual(3, r.SnapX);
             Assert.AreEqual(1, r.SnapY);
         }

@@ -29,7 +29,6 @@ namespace HoleOut.Core
         public const double ExitExtension = 0.56;
 
         const double Step = 0.08;
-        const double Nudge = 0.08;
         const int MaxIterations = 200;
 
         public static bool Free(BlockData b, int x, int y, IReadOnlyList<BlockData> blocks)
@@ -118,26 +117,21 @@ namespace HoleOut.Core
                 if ((ax != 0 || ay != 0) && FreeAt(b, x + ax, y + ay, blocks)) { x += ax; y += ay; continue; }
                 if ((bx != 0 || by != 0) && FreeAt(b, x + bx, y + by, blocks)) { x += bx; y += by; continue; }
 
-                // Hỗ trợ góc: đẩy trục phụ về làn gần nhất để bước chính đi qua.
-                if (xFirst)
-                {
-                    double d = RoundJs(y) - y;
-                    if (Math.Abs(d) > 1e-4)
-                    {
-                        double ny = y + Math.Sign(d) * Math.Min(Nudge, Math.Abs(d));
-                        if (FreeAt(b, x, ny, blocks)) { y = ny; continue; }
-                    }
-                }
-                else
-                {
-                    double d = RoundJs(x) - x;
-                    if (Math.Abs(d) > 1e-4)
-                    {
-                        double nx = x + Math.Sign(d) * Math.Min(Nudge, Math.Abs(d));
-                        if (FreeAt(b, nx, y, blocks)) { x = nx; continue; }
-                    }
-                }
-                break;
+                // Chỉ căn làn khi khối đi tiếp được trên trục chính và tiến gần điểm kéo hơn.
+                // Mỗi đoạn đi tối đa nửa ô trên một trục, nên FreeAt ở hai đầu bao phủ các ô đi qua.
+                double laneX = xFirst ? x : RoundJs(x), laneY = xFirst ? RoundJs(y) : y;
+                double correction = xFirst ? Math.Abs(laneY - y) : Math.Abs(laneX - x);
+                // Giữa hai làn thì giữ vị trí cho đến khi người chơi nghiêng về một làn.
+                if (correction <= 1e-4 || correction >= 0.5 - 1e-4) break;
+
+                double advance = Math.Max(Step, correction);
+                double nextX = laneX + (xFirst ? Clamp(rx, -advance, advance) : 0);
+                double nextY = laneY + (xFirst ? 0 : Clamp(ry, -advance, advance));
+                double dx = tx - nextX, dy = ty - nextY;
+                if (dx * dx + dy * dy >= rx * rx + ry * ry - 1e-8) break;
+                if (!FreeAt(b, laneX, laneY, blocks) || !FreeAt(b, nextX, nextY, blocks)) break;
+                x = nextX;
+                y = nextY;
             }
 
             x = Clamp(x, 0, BoardWidth - b.w);
