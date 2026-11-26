@@ -23,6 +23,12 @@ namespace HoleOut.Core
         public int MinCapacity = 3;
         /// <summary>Hai khối cùng màu, cùng đợt phải lệch ít nhất chừng này (tránh bẫy giả).</summary>
         public int MinGap = 3;
+        /// <summary>Số mảnh tối đa của một màu (cộng mọi đợt).</summary>
+        public int MaxPiecesPerColor = 3;
+        /// <summary>Mảnh nhỏ nhất khi một màu bị chia; màu ít ô hơn mức này giữ nguyên một khối.</summary>
+        public int MinSplitPiece = 8;
+        /// <summary>Mỗi mảnh của một màu nằm trong khoảng [Min, Max] × số ô trung bình mỗi mảnh của màu đó.</summary>
+        public double MinPieceRatio = 0.5, MaxPieceRatio = 1.6;
         public CancellationToken Cancel;
     }
 
@@ -41,6 +47,7 @@ namespace HoleOut.Core
     /// Leo đồi trên các đột biến nhỏ, giữ bản có điểm thấp nhất:
     /// J = log10(tỉ lệ thắng ngẫu nhiên) − 0,35 × bẫy sai số − 0,8 × số kiểu người chơi tham bị thua.
     /// Bắt buộc có lời giải bền và không có hai khối cùng màu, cùng đợt lệch dưới <see cref="CapsDesignOptions.MinGap"/>.
+    /// Một màu chia tối đa <see cref="CapsDesignOptions.MaxPiecesPerColor"/> mảnh, các mảnh xấp xỉ nhau (không có mảnh vụn).
     /// </summary>
     public static class CapsDesigner
     {
@@ -136,6 +143,16 @@ namespace HoleOut.Core
                 perWave[b.wave]++;
             }
             foreach (int n in perWave) if (n < o.MinPerWave || n > o.MaxPerWave) return false;
+            var pieces = new Dictionary<string, int>();
+            foreach (var b in bs) pieces[b.color] = (pieces.TryGetValue(b.color, out var k) ? k : 0) + 1;
+            foreach (var b in bs)
+            {
+                int k = pieces[b.color];
+                if (k == 1) continue;
+                if (k > o.MaxPiecesPerColor || b.capacity < o.MinSplitPiece) return false;
+                double avg = counts[b.color] / (double)k;
+                if (b.capacity < avg * o.MinPieceRatio || b.capacity > avg * o.MaxPieceRatio) return false;
+            }
             for (int i = 0; i < bs.Count; i++)
                 for (int j = i + 1; j < bs.Count; j++)
                     if (bs[i].color == bs[j].color && bs[i].wave == bs[j].wave && Math.Abs(bs[i].capacity - bs[j].capacity) < o.MinGap)
@@ -145,13 +162,33 @@ namespace HoleOut.Core
 
         static List<NumberBlock> Initial(Dictionary<string, int> counts, Dictionary<string, int> firstRow, CapsDesignOptions o, Random rng)
         {
+            // Mỗi màu một mảnh, phần khối còn lại của ngân sách lần lượt chia cho màu đang có mảnh to nhất.
+            int budget = (o.MinPerWave + o.MaxPerWave) * o.Waves / 2;
+            var k = new Dictionary<string, int>();
+            foreach (var c in counts.Keys) k[c] = 1;
+            for (int extra = budget - counts.Count; extra > 0; extra--)
+            {
+                string pick = null;
+                double size = 0;
+                foreach (var kv in counts)
+                {
+                    double next = kv.Value / (double)(k[kv.Key] + 1);
+                    // 0,75: mảnh nhỏ nhất sau khi lệch số vẫn không dưới MinSplitPiece.
+                    if (k[kv.Key] >= o.MaxPiecesPerColor || next * 0.75 < o.MinSplitPiece) continue;
+                    if (next > size) { size = next; pick = kv.Key; }
+                }
+                if (pick == null) break;
+                k[pick]++;
+            }
             var bs = new List<NumberBlock>();
             foreach (var kv in counts)
             {
-                int k = kv.Value >= 60 ? 3 : kv.Value >= 20 ? 2 : 1, left = kv.Value;
-                for (int i = k; i >= 1; i--)
+                int n = k[kv.Key], left = kv.Value;
+                for (int i = 0; i < n; i++)
                 {
-                    int v = i == 1 ? left : (int)Math.Round(left / (double)i * (0.6 + 0.8 * rng.NextDouble()));
+                    // Lệch đều quanh trung bình (±25%) để các mảnh cùng màu khác số.
+                    double weight = n == 1 ? 1 : 0.75 + 0.5 * i / (n - 1);
+                    int v = i == n - 1 ? left : (int)Math.Round(kv.Value / (double)n * weight);
                     bs.Add(new NumberBlock { color = kv.Key, capacity = v });
                     left -= v;
                 }
@@ -182,7 +219,7 @@ namespace HoleOut.Core
             else if (t < 0.65)
             {
                 if (same.Count == 0) return null;
-                int j = same[rng.Next(same.Count)], d = 1 + rng.Next(8);
+                int j = same[rng.Next(same.Count)], d = 1 + rng.Next(Math.Max(8, n[i].capacity / 5));
                 var a = n[i]; var b = n[j];
                 a.capacity -= d; b.capacity += d;
                 n[i] = a; n[j] = b;
@@ -191,7 +228,7 @@ namespace HoleOut.Core
             {
                 var a = n[i];
                 if (a.capacity < 8) return null;
-                int p = 3 + rng.Next(a.capacity - 5);
+                int p = (int)Math.Round(a.capacity * (0.35 + 0.3 * rng.NextDouble()));
                 a.capacity -= p;
                 n[i] = a;
                 n.Add(new NumberBlock { color = a.color, capacity = p, wave = rng.Next(o.Waves) });

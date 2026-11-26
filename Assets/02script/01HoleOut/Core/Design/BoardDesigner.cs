@@ -12,7 +12,23 @@ namespace HoleOut.Core
         public int Seed = 1;
         public int OracleBudget = 60000;
         public int UnlockStateLimit = 15000;
+        /// <summary>Hình khối mỗi đợt, gán lần lượt cho các khối số lớn nhất của đợt; còn lại là 1×1.</summary>
+        public BoardPiece[] Shapes = { BoardPiece.Square, BoardPiece.Tall };
         public CancellationToken Cancel;
+    }
+
+    /// <summary>Hình và khung của một khối trên bàn.</summary>
+    public readonly struct BoardPiece
+    {
+        public readonly int W, H;
+        public readonly BlockShape Shape;
+        public BoardPiece(int w, int h, BlockShape shape = BlockShape.Rectangle) { W = w; H = h; Shape = shape; }
+
+        public static readonly BoardPiece Tall = new BoardPiece(1, 2);
+        public static readonly BoardPiece Square = new BoardPiece(2, 2);
+        public static readonly BoardPiece L = new BoardPiece(2, 2, BlockShape.L);
+        public static readonly BoardPiece T = new BoardPiece(3, 2, BlockShape.T);
+        public static readonly BoardPiece Plus = new BoardPiece(3, 3, BlockShape.Plus);
     }
 
     public sealed class BoardDesignResult
@@ -31,7 +47,7 @@ namespace HoleOut.Core
     ///   +3 mỗi khối ra được ngay mà lấy là thua (mồi); +6 thêm nếu mồi cùng màu khác số;
     ///   +2 mỗi lần phải dời để lấy khối đúng (tối đa 4); −4 nếu khối đúng ra được ngay;
     ///   −2 mỗi khối ra được ngay mà vẫn còn đường thắng.
-    /// Khối số lớn nhất mỗi đợt thành 2×2, lớn thứ hai thành 1×2 dọc.
+    /// Các khối số lớn nhất mỗi đợt lần lượt nhận hình trong <see cref="BoardDesignOptions.Shapes"/>.
     /// </summary>
     public static class BoardDesigner
     {
@@ -58,13 +74,12 @@ namespace HoleOut.Core
                 model.LaunchInPlace(s, idx);
             }
 
-            var shapes = new Dictionary<int, (int w, int h)>();
+            var shapes = new Dictionary<int, BoardPiece>();
             foreach (var w in level.waves)
             {
                 var sorted = new List<BlockData>(w.blocks);
                 sorted.Sort((a, b) => b.capacity.CompareTo(a.capacity));
-                if (sorted.Count > 0) shapes[sorted[0].id] = (2, 2);
-                if (sorted.Count > 1) shapes[sorted[1].id] = (1, 2);
+                for (int i = 0; i < sorted.Count && i < o.Shapes.Length; i++) shapes[sorted[i].id] = o.Shapes[i];
             }
 
             var watch = Stopwatch.StartNew();
@@ -84,7 +99,7 @@ namespace HoleOut.Core
             return best;
         }
 
-        static (List<WaveData> waves, List<GateData> gates)? RandomLayout(LevelData level, Dictionary<int, (int w, int h)> shapes, Random rng)
+        static (List<WaveData> waves, List<GateData> gates)? RandomLayout(LevelData level, Dictionary<int, BoardPiece> shapes, Random rng)
         {
             var waves = new List<WaveData>();
             var colorsLen = new Dictionary<string, int>();
@@ -93,13 +108,13 @@ namespace HoleOut.Core
                 var ids = new List<BlockData>(w.blocks);
                 // Khối to xếp trước, cùng cỡ thì xáo ngẫu nhiên.
                 var keys = new Dictionary<int, double>();
-                foreach (var b in ids) keys[b.id] = (shapes.TryGetValue(b.id, out var sh) ? sh.w * sh.h : 1) + rng.NextDouble() * 0.5;
+                foreach (var b in ids) keys[b.id] = (shapes.TryGetValue(b.id, out var sh) ? sh.W * sh.H : 1) + rng.NextDouble() * 0.5;
                 ids.Sort((a, b) => keys[b.id].CompareTo(keys[a.id]));
                 var placed = new WaveData();
                 foreach (var src in ids)
                 {
                     var b = new BlockData { id = src.id, color = src.color, capacity = src.capacity, w = 1, h = 1 };
-                    if (shapes.TryGetValue(b.id, out var sh)) { b.w = sh.w; b.h = sh.h; }
+                    if (shapes.TryGetValue(b.id, out var sh)) { b.w = sh.W; b.h = sh.H; b.shape = sh.Shape; }
                     var spots = new List<(int, int)>();
                     for (int y = 0; y + b.h <= DragSolver.BoardHeight; y++)
                         for (int x = 0; x + b.w <= DragSolver.BoardWidth; x++)
