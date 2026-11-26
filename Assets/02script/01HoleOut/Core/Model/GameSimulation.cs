@@ -142,11 +142,32 @@ namespace HoleOut.Core
             Board.Remove(b);
             Emit(GameEventType.BlockExited, b.id, (int)side);
             ThawAfterExit();
-            if (Board.TrySpawnNextWave()) Emit(GameEventType.WaveSpawned, 0, Board.WaveNumber);
+            if (Board.Blocks.Count == 0 && Board.PendingWaves > 0)
+            {
+                if (WaveDelay > 0)
+                {
+                    _waveTimer = WaveDelay;
+                    Emit(GameEventType.WaveIncoming, 0, Board.WaveNumber + 1);
+                }
+                else SpawnNextWave();
+            }
             RevealMysteries();
             var hole = Dock.Launch(b, launchStart);
             Emit(GameEventType.HoleLaunched, hole.Id, hole.SlotIndex);
             return true;
+        }
+
+        /// <summary>Thời gian chờ (giây) từ lúc bàn sạch tới khi đợt kế tiếp xuất hiện; 0 = xuất hiện ngay.</summary>
+        public double WaveDelay { get; set; }
+        /// <summary>Bàn đang trống, chờ đợt kế tiếp xuất hiện.</summary>
+        public bool WaitingForWave => _waveTimer >= 0;
+        double _waveTimer = -1;
+
+        void SpawnNextWave()
+        {
+            _waveTimer = -1;
+            if (Board.TrySpawnNextWave()) Emit(GameEventType.WaveSpawned, 0, Board.WaveNumber);
+            RevealMysteries();
         }
 
         void ThawAfterExit()
@@ -298,6 +319,8 @@ namespace HoleOut.Core
             if (dt < 0) dt = 0;
             Time += dt;
             if (Status != GameStatus.Playing) return;
+
+            if (_waveTimer >= 0 && (_waveTimer -= dt) <= 0) SpawnNextWave();
 
             if (Picture.AdvanceWindow()) Emit(GameEventType.PictureScrolled, 0, Picture.RowOffset);
 

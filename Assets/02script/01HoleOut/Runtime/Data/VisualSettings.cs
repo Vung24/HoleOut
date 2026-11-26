@@ -35,6 +35,9 @@ namespace HoleOut.Runtime
         public float BlockLiftDuration => _source.blockLiftDuration;
         public float BlockLiftBounce => _source.blockLiftBounce;
         public float BlockSettleSharpness => _source.blockSettleSharpness;
+        public float BlockDropDuration => _source.blockDropDuration;
+        public float BlockDropHeight => _source.blockDropHeight;
+        public float BlockDropStagger => _source.blockDropStagger;
         public float DockFullAlertDuration => _source.dockFullAlertDuration;
         public float DockFullShake => _source.dockFullShake;
         public IceSettings Ice => _source.ice;

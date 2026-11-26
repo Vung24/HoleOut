@@ -22,6 +22,8 @@ namespace HoleOut.Runtime
         readonly List<int> _dead = new List<int>();
         // Tiến độ nâng/hạ của từng khối (0..1) và chiều hiện tại.
         readonly Dictionary<int, LiftState> _lift = new Dictionary<int, LiftState>();
+        // Nhịp rơi lên bàn của khối mới: thời điểm bắt đầu rơi theo id.
+        readonly Dictionary<int, float> _dropStart = new Dictionary<int, float>();
         bool _targeting;
         int _shakeId = -1;
         float _shakeStart;
@@ -37,6 +39,9 @@ namespace HoleOut.Runtime
 
         /// <summary>Booster nhấc đang chờ chọn khối: khối nhấc được nhún nhẹ.</summary>
         public void SetTargeting(bool on) => _targeting = on;
+
+        /// <summary>Còn khối đang rơi lên bàn (đầu màn hoặc đợt mới).</summary>
+        public bool Dropping => _dropStart.Count > 0;
 
         int _focusId = -1;
 
@@ -103,7 +108,25 @@ namespace HoleOut.Runtime
                 if (_targeting && !b.mystery && !b.Frozen) target += BoardSpace.LeanRotation * Vector3.up * Mathf.Abs(Mathf.Sin(Time.time * 6 + b.id)) * 0.12f;
                 else if (focused) target += BoardSpace.LeanRotation * Vector3.up * focusPulse * 0.12f;
                 target += ShakeOffset(b.id);
-                if (dragging) rig.transform.position = target;
+                if (dragging) { _dropStart.Remove(b.id); rig.transform.position = target; }
+                else if (_dropStart.TryGetValue(b.id, out float dropStart))
+                {
+                    // Khối rơi thẳng từ trên xuống ô, nhanh dần theo trọng lực rồi nén nhẹ khi chạm bàn.
+                    float d = _visuals.BlockDropDuration;
+                    float k = d > 0 ? (Time.time - dropStart) / d : 1;
+                    bool waiting = k < 0;
+                    if (rig.gameObject.activeSelf == waiting) rig.gameObject.SetActive(!waiting);
+                    if (k >= 1) _dropStart.Remove(b.id);
+                    DropPose(Mathf.Clamp01(k), out float height, out float stretch);
+                    rig.transform.position = target + BoardSpace.LeanRotation * Vector3.up * (_visuals.BlockDropHeight * height);
+                    // Kéo dài khi rơi, bè ra khi chạm: giữ thể tích gần đúng.
+                    float side = 1 / Mathf.Sqrt(stretch);
+                    rig.transform.localScale = new Vector3(side, stretch, side) * BoardSpace.BoardCell;
+                    rig.SetLook(_visuals.Palette.Get(b.mystery ? "M" : b.color), b.mystery, b.capacity, b.ice);
+                    rig.SetIce(b.ice, _visuals.Ice);
+                    rig.SetAxis(b.axis, _visuals.AxisMark, 0);
+                    continue;
+                }
                 else
                 {
                     // Trượt về ô sau khi thả: giữ độ cao theo nhịp hạ, mặt phẳng bám dần không phụ thuộc FPS.
@@ -122,7 +145,7 @@ namespace HoleOut.Runtime
             _dead.Clear();
             foreach (var id in _blocks.Keys) if (!_alive.Contains(id)) _dead.Add(id);
             foreach (var id in _dead) { if (_blocks[id]) Object.Destroy(_blocks[id].gameObject); _blocks.Remove(id); }
-            foreach (var id in _dead) _lift.Remove(id);
+            foreach (var id in _dead) { _lift.Remove(id); _dropStart.Remove(id); }
         }
 
         /// <summary>Nhịp nâng/hạ: trả về 0 (nằm) → 1 (nhấc), có nảy nhẹ ở cuối mỗi chiều.</summary>
@@ -137,6 +160,25 @@ namespace HoleOut.Runtime
             _lift[id] = s;
             float eased = OutBack(s.t, _visuals.BlockLiftBounce);
             return up ? eased : 1 - eased;
+        }
+
+        /// <summary>
+        /// Dáng rơi theo tiến độ 0..1: 75% đầu rơi nhanh dần (hơi kéo dài thân), phần còn lại
+        /// nén xuống rồi bung về dáng chuẩn. Trả về độ cao (tỷ lệ) và hệ số co giãn chiều đứng.
+        /// </summary>
+        static void DropPose(float k, out float height, out float stretch)
+        {
+            const float fall = 0.75f;
+            if (k < fall)
+            {
+                float f = k / fall;
+                height = 1 - f * f;
+                stretch = 1 + 0.1f * f;
+                return;
+            }
+            float r = (k - fall) / (1 - fall);
+            height = 0;
+            stretch = 1 - 0.2f * Mathf.Sin(r * Mathf.PI) * (1 - 0.5f * r);
         }
 
         static float OutBack(float x, float c)
@@ -157,7 +199,15 @@ namespace HoleOut.Runtime
             rig.name = "Block" + b.id;
             // Prefab dựng theo 1 đơn vị mỗi ô.
             rig.transform.localScale = Vector3.one * BoardSpace.BoardCell;
-            rig.transform.position = BoardSpace.BoardToWorld(b.gx, b.gy, b.w, b.h, RestY);
+            var rest = BoardSpace.BoardToWorld(b.gx, b.gy, b.w, b.h, RestY);
+            // Khối mới rơi xuống ô theo lượt chéo từ góc bàn: khối càng xa góc càng rơi sau, nối nhau như domino.
+            if (_visuals.BlockDropDuration > 0)
+            {
+                _dropStart[b.id] = Time.time + _visuals.BlockDropStagger * (b.gx + b.gy);
+                rest += BoardSpace.LeanRotation * Vector3.up * _visuals.BlockDropHeight;
+                rig.gameObject.SetActive(false);
+            }
+            rig.transform.position = rest;
             return rig;
         }
     }

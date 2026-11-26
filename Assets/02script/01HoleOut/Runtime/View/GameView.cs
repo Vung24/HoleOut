@@ -46,7 +46,9 @@ namespace HoleOut.Runtime
         float _cell = 0.76f;
 
         /// <summary>Đang chạy cảnh nhân vật vào tranh; controller khoá thao tác trong lúc này.</summary>
-        public bool IntroPlaying => _sim != null && _picture.IntroPlaying;
+        public bool IntroPlaying => _sim != null && (_picture.IntroPlaying || _blocks.Dropping);
+        /// <summary>Khối mới còn đang rơi lên bàn.</summary>
+        public bool BlocksDropping => _sim != null && _blocks.Dropping;
 
         public GameView(Transform root, VisualsSO visuals)
         {

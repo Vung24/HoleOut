@@ -25,6 +25,8 @@ namespace HoleOut.Core
         BlockIceCracked,
         /// <summary>Khối băng tan hẳn, từ giờ kéo được (Id = khối).</summary>
         BlockThawed,
+        /// <summary>Bàn vừa sạch, đợt kế tiếp sắp xuất hiện sau <see cref="GameSimulation.WaveDelay"/> (Value = số đợt sắp tới).</summary>
+        WaveIncoming,
     }
 
     /// <summary>Sự kiện mô phỏng. Id/Value tùy loại: id khối/hố/nhân vật, số đợt, hàng cuộn...</summary>

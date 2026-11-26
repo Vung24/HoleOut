@@ -24,6 +24,8 @@ namespace HoleOut.Runtime
         [SerializeField] SettingsView _settingsView = new();
         [SerializeField] BoosterBar _boosterBar = new();
         [SerializeField] GameplayPopup _gameplayPopup = new();
+        [Tooltip("Thông báo nổi giữa màn (đợt khối...).")]
+        [SerializeField] FloatingNotice _notice = new();
         [Tooltip("Lớp hướng dẫn: phủ tối, ngón tay, lời nhắn (tùy chọn).")]
         [SerializeField] TutorialOverlay _tutorial;
 
@@ -70,6 +72,10 @@ namespace HoleOut.Runtime
         }
 
         public void SetBoosterHint(string text) => _boosterBar.SetHint(text);
+
+        /// <summary>Thông báo nổi giữa màn rồi trôi lên, mờ dần (cùng kiểu bong bóng gợi ý booster).</summary>
+        public void ShowNotice(string message) =>
+            _notice.Show(this, _safe ? _safe : transform as RectTransform, _boosterBar.HintTemplate, message);
 
         /// <summary>Hiện hướng dẫn: ảnh vật thể làm sáng trên lớp tối và đường kéo theo pixel màn hình; null để bỏ từng phần.</summary>
         public void ShowTutorial(string message, Texture focus, System.Collections.Generic.IReadOnlyList<Vector2> fingerPath)

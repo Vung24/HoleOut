@@ -30,6 +30,9 @@ namespace HoleOut.Runtime
                 _boosters[i].Show(locked, unlockLevel, count, usable, selected, buyable);
         }
 
+        /// <summary>Bong bóng gợi ý, dùng làm mẫu cho thông báo nổi cùng kiểu.</summary>
+        public GameObject HintTemplate => _boosterHint;
+
         public void SetHint(string text)
         {
             if (_boosterHint == null) return;

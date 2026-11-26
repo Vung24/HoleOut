@@ -32,6 +32,8 @@ namespace HoleOut.Runtime
         [SerializeField, Min(1)] float dragFollowSpeed = 40f;
         [Tooltip("Chờ sau khi thắng rồi mới hiện bảng, để hiệu ứng hố cuối diễn xong (giây).")]
         [SerializeField, Min(0)] float winPanelDelay = 0.8f;
+        [Tooltip("Chờ từ lúc bàn sạch tới khi đợt khối kế tiếp xuất hiện (giây).")]
+        [SerializeField, Min(0)] float waveDelay = 1.2f;
         [Tooltip("Cấu hình coin thưởng và giá booster. Trống thì bảng thắng chỉ có Màn tiếp/Chơi lại.")]
         [SerializeField] EconomySO economy;
         [Tooltip("Màn mở khóa và số lượt tặng ban đầu của từng booster.")]
@@ -59,6 +61,8 @@ namespace HoleOut.Runtime
         CameraFitter _cameraFitter;
         int _levelIndex;
         int _runId;
+        // Đợt chờ báo khi khối đã rơi xong lên bàn; 0 = không có.
+        int _waveToAnnounce;
 
         public GameSimulation Simulation => _sim;
         public LevelSO CurrentLevel => levels.Count > 0 ? levels[_levelIndex] : null;
@@ -172,8 +176,17 @@ namespace HoleOut.Runtime
             _hud.SetLevel(_levelIndex + 1);
             _boosters.AnnounceUnlock();
             _hud.SetWaves(_sim.Board.WaveTotal, true);
+            _sim.WaveDelay = waveDelay;
+            _waveToAnnounce = 1;
             UpdateHud();
             _cameraFitter.Fit(_view, cameraPitch);
+        }
+
+        /// <summary>Màn nhiều đợt: báo số đợt sau khi khối của đợt đó rơi xong lên bàn.</summary>
+        void AnnounceWave(int wave)
+        {
+            int total = _sim.Board.WaveTotal;
+            if (total > 1) _hud.ShowNotice($"Wave {wave}/{total}");
         }
 
         void Update()
@@ -182,10 +195,17 @@ namespace HoleOut.Runtime
             HandleInput();
             _sim.Step(Mathf.Min(Time.deltaTime, maxStep));
             _view.ProcessEvents(_sim.Events);
+            foreach (var e in _sim.Events)
+                if (e.Type == GameEventType.WaveSpawned) _waveToAnnounce = e.Value;
             _tutorial.Tick(_sim.Events, _boosters.BoardInputOpen && !_boosters.HasPending);
             if (_feedback) _feedback.Process(_sim.Events);
             _sim.ClearEvents();
             _view.Render(Time.time);
+            if (_waveToAnnounce > 0 && !_view.BlocksDropping)
+            {
+                AnnounceWave(_waveToAnnounce);
+                _waveToAnnounce = 0;
+            }
             UpdateHud();
         }
 

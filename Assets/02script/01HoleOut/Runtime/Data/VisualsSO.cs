@@ -121,6 +121,12 @@ namespace HoleOut.Runtime
         [Range(0, 3f)] public float blockLiftBounce = 1.6f;
         [Tooltip("Độ bám khi khối trượt về ô sau khi thả (càng lớn càng nhanh, không phụ thuộc FPS).")]
         [Range(5, 60)] public float blockSettleSharpness = 28f;
+        [Tooltip("Khối mới lên bàn (đầu màn, đợt mới) rơi thẳng xuống, nối nhau như domino: thời gian rơi của mỗi khối (giây); 0 = hiện ngay.")]
+        [Range(0, 2f)] public float blockDropDuration = 0.4f;
+        [Tooltip("Độ cao bắt đầu rơi (đơn vị thế giới, theo hướng vuông góc mặt bàn).")]
+        [Range(0, 20f)] public float blockDropHeight = 4f;
+        [Tooltip("Độ trễ rơi theo mỗi ô chéo tính từ góc bàn (giây).")]
+        [Range(0, 0.3f)] public float blockDropStagger = 0.035f;
         [Tooltip("Ô nền bàn khối, lát mỗi ô một sprite. Trống thì chỉ dùng mặt khay.")]
         public Sprite boardCellSprite;
         [Tooltip("Vỏ băng phủ khối đóng băng: nứt khi khối khác rời bàn, vỡ khi hết lớp.")]
