@@ -29,8 +29,11 @@ namespace HoleOut.Core
 
         public bool Frozen => ice > 0;
 
-        /// <summary>Khối chỉ trượt theo một trục; cổng ở hai cạnh còn lại không nhận khối.</summary>
+        /// <summary>Khối chỉ trượt theo một trục; cổng ở hai cạnh còn lại không nhận khối. Khối 1×1 không khóa trục.</summary>
         public BlockAxis axis;
+
+        /// <summary>Khối 1×1 không có chỗ cho dấu trục quanh hố nên không được khóa trục.</summary>
+        public bool CanLockAxis => !(w == 1 && h == 1);
 
         /// <summary>Khối được dịch theo hướng (dx, dy) không. Đây là nơi duy nhất quyết định luật trục.</summary>
         public bool MovesAlong(double dx, double dy) =>

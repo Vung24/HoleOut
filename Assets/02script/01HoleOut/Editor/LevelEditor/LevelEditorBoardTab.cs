@@ -260,7 +260,9 @@ namespace HoleOut.EditorTools
             int newColor = EditorGUILayout.Popup("Màu", ci, colors);
             int cap = EditorGUILayout.DelayedIntField("Số", b.capacity);
             bool mystery = EditorGUILayout.Toggle("Bí ẩn", b.mystery);
-            var axis = (BlockAxis)EditorGUILayout.Popup(new GUIContent("Trục", "Khối chỉ trượt theo trục này và chỉ thoát qua cổng ở hai cạnh của trục."), (int)b.axis, AxisNames);
+            var axis = b.axis;
+            using (new EditorGUI.DisabledScope(!b.CanLockAxis))
+                axis = (BlockAxis)EditorGUILayout.Popup(new GUIContent("Trục", "Khối chỉ trượt theo trục này và chỉ thoát qua cổng ở hai cạnh của trục. Khối 1×1 không khóa trục."), (int)b.axis, AxisNames);
             int ice = EditorGUILayout.DelayedIntField(new GUIContent("Băng", "Số khối khác phải rời bàn trước khi khối này kéo được. 0 = không băng."), b.ice);
 
             if (newShape != shape)
@@ -275,6 +277,7 @@ namespace HoleOut.EditorTools
                     _message = null;
                     _ctx.Record("Đổi hình khối");
                     b.w = probe.w; b.h = probe.h; b.shape = probe.shape;
+                    if (!b.CanLockAxis) b.axis = BlockAxis.Free;
                     _ctx.Changed();
                 }
                 else _message = "Không đủ chỗ cho hình mới ở vị trí này. Dời khối trước.";
@@ -284,7 +287,7 @@ namespace HoleOut.EditorTools
             if (mystery != b.mystery) { _ctx.Record("Đổi khối bí ẩn"); b.mystery = mystery; _ctx.Changed(); }
             ice = Mathf.Clamp(ice, 0, Mathf.Max(0, blocks.Count - 1));
             if (ice != b.ice) { _ctx.Record("Đổi lớp băng"); b.ice = ice; _ctx.Changed(); }
-            if (axis != b.axis) { _ctx.Record("Đổi trục khối"); b.axis = axis; _ctx.Changed(); }
+            if (b.CanLockAxis && axis != b.axis) { _ctx.Record("Đổi trục khối"); b.axis = axis; _ctx.Changed(); }
 
             if (GUILayout.Button("Xóa khối"))
             {
