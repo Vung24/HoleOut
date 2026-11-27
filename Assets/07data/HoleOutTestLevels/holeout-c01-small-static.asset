@@ -18,123 +18,191 @@ MonoBehaviour:
   data:
     levelId: holeout-c01-small-static
     grid:
-    - LLLLLLLLLL
-    - LLBBLLBBLL
-    - LBBBBBBBBL
-    - LBBBBBBBBL
-    - LLBBBBBBLL
-    - LLLBBBBLLL
-    - LLLLBBLLLL
-    - LLLLLLLLLL
-    - LLLLLLLLLL
-    - LLLLLLLLLL
+    - LLLLLLLLLLLLLLL
+    - LLLLLLLLLLLLLLL
+    - LLLBBBLLLBBBLLL
+    - LLBBBBBLBBBBBLL
+    - LBBBBBBBBBBBBBL
+    - LBBBBBBBBBBBBBL
+    - LBBBBBBBBBBBBBL
+    - LLBBBBBBBBBBBLL
+    - LLLBBBBBBBBBLLL
+    - LLLLBBBBBBBLLLL
+    - LLLLLBBBBBLLLLL
+    - LLLLLLBBBLLLLLL
+    - LLLLLLLBLLLLLLL
+    - LLLLLLLLLLLLLLL
+    - LLLLLLLLLLLLLLL
     displayMode: 1
-    visibleRows: 10
+    visibleRows: 15
     pictureScale: 1
     dockSlots: 5
     waves:
     - blocks:
       - id: 0
-        gx: 1
-        gy: 1
+        gx: 5
+        gy: 0
         w: 1
         h: 1
         shape: 0
         color: L
-        capacity: 23
+        capacity: 50
         mystery: 0
+        ice: 0
+        axis: 0
       - id: 1
         gx: 3
-        gy: 1
-        w: 1
-        h: 1
+        gy: 0
+        w: 2
+        h: 2
         shape: 0
         color: L
-        capacity: 23
+        capacity: 84
         mystery: 0
+        ice: 0
+        axis: 0
       - id: 2
-        gx: 1
-        gy: 2
-        w: 1
-        h: 1
-        shape: 0
-        color: L
-        capacity: 22
-        mystery: 0
-      - id: 3
-        gx: 3
-        gy: 2
+        gx: 5
+        gy: 3
         w: 1
         h: 1
         shape: 0
         color: B
-        capacity: 32
+        capacity: 34
         mystery: 0
+        ice: 0
+        axis: 0
+      - id: 3
+        gx: 2
+        gy: 2
+        w: 2
+        h: 2
+        shape: 1
+        color: B
+        capacity: 57
+        mystery: 0
+        ice: 0
+        axis: 0
     gates:
-    - color: L
-      side: 0
-      start: 1
-      len: 2
     - color: B
       side: 1
-      start: 3
+      start: 4
+      len: 2
+    - color: L
+      side: 3
+      start: 0
       len: 2
   charScale: 0
   tutorialFirstDrag: 1
-  tutorialFirstScroll: 0
   solution:
     levelId: holeout-c01-small-static
-    dataVersion: 720780635
+    dataVersion: 867787353
     verifiedMode: 1
     seed: 1
     steps:
     - kind: 1
       block: 0
-      path:
-      - x: 1
-        y: 0
-      door: 0
+      path: []
+      door: 3
     - kind: 1
       block: 1
       path:
-      - x: 3
+      - x: 4
         y: 0
-      - x: 2
-        y: 0
-      door: 0
+      door: 3
+    - kind: 1
+      block: 2
+      path: []
+      door: 1
     - kind: 1
       block: 3
       path:
       - x: 3
-        y: 3
+        y: 2
+      - x: 4
+        y: 2
       door: 1
-    - kind: 1
-      block: 2
-      path:
-      - x: 1
-        y: 1
-      - x: 1
-        y: 0
-      door: 0
-  lastReplay: "\u0110\u1EA1t: 4 b\u01B0\u1EDBc, 19.4s m\xF4 ph\u1ECFng"
+  lastReplay: "X\u1EBFp tay cho h\u01B0\u1EDBng d\u1EABn: kh\u1ED1i \u0111\u1EA7u
+    s\xE1t c\u1ED5ng, m\u1ECDi kh\u1ED1i ra th\u1EB3ng kh\xF4ng c\u1EA7n d\u1EDDi.
+    Ch\u01A1i l\u1EA1i 3 l\u1EA7n \u0111\u1EC1u th\u1EAFng."
   targetTier: "D\u1EC5"
   lastReport:
-    solvable: 0
-    robust: 0
+    solvable: 1
+    robust: 1
     searchExhausted: 0
-    referenceSource: 
-    referenceOrder: 
-    randomSamples: 0
-    randomWins: 0
-    greedy: []
+    referenceSource: solution
+    referenceOrder: 00000000010000000200000003000000
+    randomSamples: 300
+    randomWins: 300
+    greedy:
+    - policy: 0
+      won: 1
+      launched: 4
+    - policy: 1
+      won: 1
+      launched: 4
+    - policy: 2
+      won: 1
+      launched: 4
+    - policy: 3
+      won: 1
+      launched: 4
     greedyLosses: 0
     wrongCapacityTraps: 0
     wrongCapacityTrapsWave1: 0
-    boardAnalyzed: 0
+    boardAnalyzed: 1
     boardError: 
     baitSteps: 0
     totalUnlockMoves: 0
-    longestBreather: 0
-    steps: []
+    longestBreather: 4
+    steps:
+    - blockId: 0
+      wave: 0
+      color: L
+      capacity: 50
+      wrongCapacityTraps: 0
+      losingChoices: 0
+      choices: 4
+      directBlocks: 1
+      baitBlocks: 0
+      wrongCapacityBait: 0
+      unlockMoves: 0
+      freeSlotsAfter: 5
+    - blockId: 1
+      wave: 0
+      color: L
+      capacity: 84
+      wrongCapacityTraps: 0
+      losingChoices: 0
+      choices: 3
+      directBlocks: 1
+      baitBlocks: 0
+      wrongCapacityBait: 0
+      unlockMoves: 0
+      freeSlotsAfter: 5
+    - blockId: 2
+      wave: 0
+      color: B
+      capacity: 34
+      wrongCapacityTraps: 0
+      losingChoices: 0
+      choices: 2
+      directBlocks: 0
+      baitBlocks: 0
+      wrongCapacityBait: 0
+      unlockMoves: 0
+      freeSlotsAfter: 5
+    - blockId: 3
+      wave: 0
+      color: B
+      capacity: 57
+      wrongCapacityTraps: 0
+      losingChoices: 0
+      choices: 1
+      directBlocks: 0
+      baitBlocks: 0
+      wrongCapacityBait: 0
+      unlockMoves: 0
+      freeSlotsAfter: 5
     notes: []
-  lastReportVersion: 0
+  lastReportVersion: 867787353

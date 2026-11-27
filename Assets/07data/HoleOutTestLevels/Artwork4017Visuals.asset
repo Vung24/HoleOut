@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: HoleOut.Runtime::HoleOut.Runtime.HoleOutVisualsSO
   agentPrefab: {fileID: 6717283315118137911, guid: fe7f851daa7628d45a64202285b5cf71, type: 3}
   holePrefab: {fileID: 1893836145920697725, guid: 0fdfb4d7570f76844bbd377b090e96dd, type: 3}
-  dockSlotPrefab: {fileID: 1505181053122850527, guid: 34d25d9fd37953e428fc863648754a0c, type: 3}
+  dockSlotPrefab: {fileID: 2288715779534925432, guid: 34d25d9fd37953e428fc863648754a0c, type: 3}
   holeCompleteEffect: {fileID: 6502610416432887424, guid: 7a4b40e1ffd934b4f810d6b0ce52e08e, type: 3}
   boardPrefab: {fileID: 1317052195947344600, guid: 4a2da31cf29097d4d8736fa3030221e1, type: 3}
   blockPrefab: {fileID: 2236351037494940508, guid: 3d1ff999f30e1804788d138f8660fa76, type: 3}
@@ -31,7 +31,7 @@ MonoBehaviour:
   dockTrayPrefab: {fileID: 975423153183571583, guid: 97baa6efb28119145b662e9de563bce0, type: 3}
   useSeatedMaterial: 1
   pictureCellFill: 1.08
-  pictureCellDepthRatio: 1
+  pictureCellDepthRatio: 0.82
   pictureCellTilt: 0
   pictureCellHeight: 0.95
   pictureColorSoftness: 0.08
@@ -40,14 +40,14 @@ MonoBehaviour:
     bandJitter: 0.12
     offscreenMargin: 1.5
     streamSpread: 1.5
-    startDelayMax: 0.2
-    runMin: 0.6
-    runMax: 1.1
+    startDelayMax: 0.12
+    runMin: 0.4
+    runMax: 0.75
     hold: {x: 0.03, y: 0.12}
     sitDuration: 0.15
     sway: 0.6
     hopHeight: 0.16
-    stepRate: 4.5
+    stepRate: 6
   dockHoleFill: 0.68
   dockSocketFill: 0.72
   dockFlightHeight: 0.9
@@ -72,20 +72,42 @@ MonoBehaviour:
   blockLiftDuration: 0.1
   blockLiftBounce: 1.6
   blockSettleSharpness: 28
+  blockDropDuration: 0.4
+  blockDropHeight: 4
+  blockDropStagger: 0.035
+  blockTiltPerSpeed: 2.2
+  blockTiltMax: 10
+  blockTiltStiffness: 260
+  blockTiltDamping: 11
   boardCellSprite: {fileID: 21300000, guid: 5068c2368c33b4b7f7cf3a8002d309b3, type: 3}
   ice:
-    material: {fileID: 2100000, guid: 918f77bd8b844024286f68d8dab884a4, type: 2}
+    shellPrefab: {fileID: 0}
+    shatterPrefab: {fileID: 0}
+    crackEffect: {fileID: 0}
+    shatterEffect: {fileID: 0}
+    effectScale: 0.8
+    maxCrack: 0.85
     margin: 0.035
     topClearance: 0.05
-    maxCrack: 0.85
+    cornerRadius: 0.14
+    bevelWidth: 0.045
     crackDuration: 0.28
     countPunch: 1.45
     shellPunch: 1.05
-    shardCount: 10
     shatterDuration: 0.55
     shardSpeed: 2.4
     shardSize: 0.16
     shardGravity: 9
+  mysteryRevealEffect: {fileID: 0}
+  mysteryEffectScale: 0.8
+  axisMark:
+    prefab: {fileID: 0}
+    lighten: 0.8
+    dragGlow: 0.6
+    thickness: 0.22
+    edgeInset: 0.07
+    rimGap: 0.03
+    minLengthRatio: 1.3
   roundedSprite: {fileID: 21300000, guid: 9052aab1ed9d6894dbc47e42cb037e31, type: 2}
   backgroundColor: {r: 0.133, g: 0.173, b: 0.416, a: 1}
   colors:
