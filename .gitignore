@@ -25,3 +25,11 @@ Captures/
 Tools/
 Reference/
 Docs/
+Packages/*
+!Packages/manifest.json
+!Packages/packages-lock.json
+!Packages/com.coffee.ui-particle/
+
+# Ảnh chụp tạm và file Unity khôi phục
+Assets/Screenshots/screenshot-*
+Assets/_Recovery*

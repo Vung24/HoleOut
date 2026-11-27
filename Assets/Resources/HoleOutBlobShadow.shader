@@ -21,6 +21,7 @@ Shader "HoleOut/Blob Shadow"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
+            #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             CBUFFER_START(UnityPerMaterial)
@@ -28,11 +29,17 @@ Shader "HoleOut/Blob Shadow"
                 half4 _Color;
                 float _ZTest;
             CBUFFER_END
-            struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                float2 uv : TEXCOORD0;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
             struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
 
             Varyings Vert(Attributes input)
             {
+                UNITY_SETUP_INSTANCE_ID(input);
                 Varyings o;
                 o.positionCS = TransformObjectToHClip(input.positionOS.xyz);
                 o.uv = TRANSFORM_TEX(input.uv, _MainTex);
@@ -42,7 +49,9 @@ Shader "HoleOut/Blob Shadow"
             half4 Frag(Varyings input) : SV_Target
             {
                 half a = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv).a;
-                return half4(_Color.rgb, _Color.a * a);
+                half2 fromCenter = input.uv * 2 - 1;
+                half falloff = 1 - smoothstep(0.12, 0.88, dot(fromCenter, fromCenter));
+                return half4(_Color.rgb, _Color.a * a * falloff);
             }
             ENDHLSL
         }

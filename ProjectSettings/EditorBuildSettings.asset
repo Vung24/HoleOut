@@ -11,5 +11,6 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/01scene/HoleOut.unity
     guid: 85644274a03d02846bda7572f9b24216
-  m_configObjects: {}
+  m_configObjects:
+    com.unity.addressableassets: {fileID: 11400000, guid: 7cb14aabd28eae24e811357ec1d2e23c, type: 2}
   m_UseUCBPForAssetBundles: 0
