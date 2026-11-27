@@ -29,17 +29,19 @@ Material:
     - _CrackScale: 2.6
     - _CrackWidth: 0.03
     - _Flash: 0
+    - _Frost: 0.1
     - _Gloss: 48
-    - _RimPower: 2.4
+    - _RimPower: 3.2
     - _SheenPeriod: 3.2
     - _SheenSpeed: 0.35
-    - _SheenWidth: 0.12
-    - _SpecStrength: 0.7
+    - _SheenWidth: 0.055
+    - _SpecStrength: 0.3
     m_Colors:
-    - _Ambient: {r: 0.7, g: 0.74, b: 0.8, a: 1}
-    - _Color: {r: 0.72, g: 0.9, b: 1, a: 0.38}
+    - _Ambient: {r: 0.7, g: 0.84, b: 0.94, a: 1}
+    - _Color: {r: 0.18, g: 0.66, b: 0.98, a: 0.68}
     - _CrackColor: {r: 1, g: 1, b: 1, a: 0.9}
-    - _RimColor: {r: 1, g: 1, b: 1, a: 0.75}
-    - _SheenColor: {r: 1, g: 1, b: 1, a: 0.45}
+    - _EdgeColor: {r: 0.68, g: 0.94, b: 1, a: 0.72}
+    - _RimColor: {r: 0.83, g: 0.97, b: 1, a: 0.5}
+    - _SheenColor: {r: 0.9, g: 0.98, b: 1, a: 0.22}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

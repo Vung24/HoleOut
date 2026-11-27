@@ -20,6 +20,8 @@ Shader "HoleOut/Ice"
         _CrackWidth ("Crack Width", Range(0.005, 0.1)) = 0.03
         _Crack ("Crack", Range(0, 1)) = 0
         _Flash ("Flash", Range(0, 1)) = 0
+        _EdgeColor ("Bevel Color", Color) = (0.65, 0.92, 1, 0.65)
+        _Frost ("Frost", Range(0, 1)) = 0.18
     }
     SubShader
     {
@@ -53,12 +55,15 @@ Shader "HoleOut/Ice"
                 float _CrackWidth;
                 float _Crack;
                 float _Flash;
+                float4 _EdgeColor;
+                float _Frost;
             CBUFFER_END
 
             struct Attributes
             {
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
+                float4 color : COLOR;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -69,6 +74,7 @@ Shader "HoleOut/Ice"
                 float3 positionWS : TEXCOORD1;
                 float3 positionOS : TEXCOORD2;
                 float3 normalOS : TEXCOORD3;
+                float edge : TEXCOORD4;
             };
 
             Varyings Vert(Attributes input)
@@ -80,6 +86,7 @@ Shader "HoleOut/Ice"
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 output.positionOS = input.positionOS.xyz;
                 output.normalOS = input.normalOS;
+                output.edge = input.color.r;
                 return output;
             }
 
@@ -87,6 +94,14 @@ Shader "HoleOut/Ice"
             {
                 p = float2(dot(p, float2(127.1, 311.7)), dot(p, float2(269.5, 183.3)));
                 return frac(sin(p) * 43758.5453);
+            }
+
+            float FrostNoise(float2 p)
+            {
+                float2 i = floor(p), f = frac(p);
+                f = f * f * (3 - 2 * f);
+                return lerp(lerp(Hash2(i).x, Hash2(i + float2(1, 0)).x, f.x),
+                    lerp(Hash2(i + float2(0, 1)).x, Hash2(i + 1).x, f.x), f.y);
             }
 
             // Khoảng cách tới cạnh ô Voronoi gần nhất; chỉ cạnh của ô có hash < amount được vẽ,
@@ -127,11 +142,15 @@ Shader "HoleOut/Ice"
                 float3 an = abs(input.normalOS);
                 float2 uv = an.y > 0.5 ? input.positionOS.xz : (an.x > 0.5 ? input.positionOS.zy : input.positionOS.xy);
                 float crack = _Crack > 0 ? CrackMask(uv * _CrackScale, _Crack, _CrackWidth) : 0;
+                float frost = _Frost * FrostNoise(uv * 9 + 4.7);
 
                 float3 color = _Color.rgb * (_Ambient.rgb + _MainLightColor.rgb * ndotl * 0.5);
                 color += _RimColor.rgb * fresnel * _RimColor.a + spec + _SheenColor.rgb * sheen * _SheenColor.a;
+                color = lerp(color, _EdgeColor.rgb, input.edge * _EdgeColor.a);
+                color = lerp(color, float3(0.88, 0.97, 1), frost);
                 color = lerp(color, _CrackColor.rgb, crack * _CrackColor.a);
                 float alpha = _Color.a + fresnel * _RimColor.a * 0.6 + spec * 0.5 + sheen * _SheenColor.a * 0.5 + crack * _CrackColor.a;
+                alpha += input.edge * _EdgeColor.a * 0.45 + frost * 0.25;
                 color = lerp(color, 1, _Flash * 0.7);
                 alpha = saturate(alpha + _Flash * 0.35);
                 return float4(color, alpha);

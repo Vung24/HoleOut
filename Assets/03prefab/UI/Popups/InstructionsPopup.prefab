@@ -216,7 +216,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "C\xE1ch ch\u01A1i"
+  m_text: "How to Play"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34d9942093d53ad44964362e1269469e, type: 2}
   m_sharedMaterial: {fileID: 7076425057311520975, guid: 34d9942093d53ad44964362e1269469e, type: 2}
@@ -796,8 +796,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "D\u1ECDn s\u1EA1ch h\xE0ng d\u01B0\u1EDBi \u0111\u1EC3 tranh tr\u01B0\u1EE3t
-    xu\u1ED1ng."
+  m_text: "Clear the bottom row to slide the picture down."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34d9942093d53ad44964362e1269469e, type: 2}
   m_sharedMaterial: {fileID: 7076425057311520975, guid: 34d9942093d53ad44964362e1269469e, type: 2}
@@ -934,7 +933,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u0110\xE3 hi\u1EC3u"
+  m_text: "Got it"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34d9942093d53ad44964362e1269469e, type: 2}
   m_sharedMaterial: {fileID: 7076425057311520975, guid: 34d9942093d53ad44964362e1269469e, type: 2}
@@ -1071,8 +1070,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "H\u1ED1 l\xEAn khay \u0111\u1EC3 \u0111\xF3n nh\xE2n v\u1EADt c\xF9ng
-    m\xE0u."
+  m_text: "Holes go to the tray to pick up matching characters."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34d9942093d53ad44964362e1269469e, type: 2}
   m_sharedMaterial: {fileID: 7076425057311520975, guid: 34d9942093d53ad44964362e1269469e, type: 2}
@@ -1431,7 +1429,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "K\xE9o kh\u1ED1i t\u1EDBi c\u1ED5ng c\xF9ng m\xE0u."
+  m_text: "Drag blocks to the matching gate."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 34d9942093d53ad44964362e1269469e, type: 2}
   m_sharedMaterial: {fileID: 7076425057311520975, guid: 34d9942093d53ad44964362e1269469e, type: 2}

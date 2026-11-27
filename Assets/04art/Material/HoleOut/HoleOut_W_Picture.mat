@@ -26,15 +26,15 @@ Material:
     m_Ints: []
     m_Floats:
     - _BackRim: 0.45
-    - _GlintStrength: 1
+    - _GlintStrength: 0.85
     - _GlintWidth: 0.68
     - _HalfSize: 0.39
     - _Height: 0.92
     - _SideShade: 0.55
     m_Colors:
-    - _BaseColor: {r: 0.94509804, g: 0.9019608, b: 0.9254902, a: 1}
-    - _EdgeColor: {r: 0.84705883, g: 0.78431374, b: 0.84313726, a: 1}
-    - _FrontColor: {r: 0.60988235, g: 0.5647059, b: 0.6070589, a: 1}
-    - _HighlightColor: {r: 0.98039216, g: 0.9647059, b: 0.972549, a: 1}
+    - _BaseColor: {r: 0.9261961, g: 0.88645804, b: 0.9081334, a: 1}
+    - _EdgeColor: {r: 0.83011764, g: 0.7723169, b: 0.82650506, a: 1}
+    - _FrontColor: {r: 0.59768474, g: 0.5560682, b: 0.59508365, a: 1}
+    - _HighlightColor: {r: 0.9607843, g: 0.9463341, b: 0.9535592, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

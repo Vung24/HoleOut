@@ -7,6 +7,7 @@ Shader "HoleOut/Cube Preview"
         _EdgeColor ("Edge", Color) = (0.82, 0.82, 0.82, 1)
         _FrontColor ("Front", Color) = (0.58, 0.58, 0.58, 1)
         _GradientStrength ("Surface Lighting", Range(0, 2)) = 1
+        _FaceShade ("Face Shade", Range(0, 1)) = 0.6
         [HideInInspector] _FaceFrame ("Face Frame", Vector) = (0, 1, 2, 2)
         [HideInInspector] _BaseVertexGreen ("Base Vertex Green", Float) = 0
         [HideInInspector] _GradientHeight ("Gradient Height", Float) = 0.42
@@ -26,6 +27,7 @@ Shader "HoleOut/Cube Preview"
                 half4 _HighlightColor, _EdgeColor, _FrontColor;
                 half _BaseVertexGreen;
                 half _GradientStrength;
+                half _FaceShade;
                 float _GradientHeight;
                 float4 _FaceFrame;
             CBUFFER_END
@@ -74,7 +76,15 @@ Shader "HoleOut/Cube Preview"
                 half side = 1 - smoothstep(0.08, 0.22, toSide);
                 half glint = smoothstep(0.06, 0.1, toFront) * (1 - smoothstep(0.15, 0.22, toFront))
                     * smoothstep(0.12, 0.26, toSide);
-                half3 face = lerp(_Color.rgb, _HighlightColor.rgb, saturate(back * 0.45 * _GradientStrength));
+                // Chuyển sáng tối trên cả mặt: sáng dần về mép sau, sẫm dần về mép trước, để khối lớn không phẳng một màu.
+                half along = saturate(p.y * 0.5 + 0.5);
+                half3 face = lerp(_Color.rgb, _HighlightColor.rgb, along * along * 0.35 * _FaceShade);
+                face = lerp(face, _EdgeColor.rgb, (1 - along) * (1 - along) * 0.7 * _FaceShade);
+                face = lerp(face, _HighlightColor.rgb, saturate(back * 0.45 * _GradientStrength));
+                // Vệt bóng mềm chéo ở góc sau-trái, tỉ lệ theo cả mặt khối: khối to vẫn có điểm sáng lớn thay vì chỉ một vạch dưới.
+                float2 sheenAt = (p - float2(-0.45, 0.45)) * float2(1.1, 1.6);
+                half sheen = exp(-dot(sheenAt, sheenAt) * 1.6) * smoothstep(0.12, 0.3, toSide) * smoothstep(0.12, 0.3, toBack);
+                face = lerp(face, _HighlightColor.rgb, saturate(sheen * 1.1 * _FaceShade));
                 face = lerp(face, _EdgeColor.rgb, side * 0.6);
                 face = lerp(face, _HighlightColor.rgb, saturate(glint * 0.85 * _GradientStrength));
                 half3 wall = lerp(_FrontColor.rgb, _EdgeColor.rgb, height);
