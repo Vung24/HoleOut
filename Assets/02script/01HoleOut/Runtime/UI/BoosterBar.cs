@@ -1,5 +1,4 @@
 using System;
-using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
@@ -11,11 +10,11 @@ namespace HoleOut.Runtime
     {
         [Tooltip("Nút booster theo thứ tự HoleOutBooster: Lift, ExtraSlot, Magnet.")]
         [SerializeField] BoosterButton[] _boosters = Array.Empty<BoosterButton>();
-        [SerializeField] GameObject _boosterHint;
-        [SerializeField] TMP_Text _boosterHintText;
+        [SerializeField] HintBubble _boosterHint;
 
-        public void Bind(Action<Button, UnityAction> bind, Action<BoosterType> onBooster)
+        public void Bind(Action<Button, UnityAction> bind, Action<BoosterType> onBooster, Action onCancel)
         {
+            if (_boosterHint && _boosterHint.Close) bind(_boosterHint.Close, () => onCancel());
             for (int i = 0; i < _boosters.Length; i++)
             {
                 var type = (BoosterType)i;
@@ -30,15 +29,23 @@ namespace HoleOut.Runtime
                 _boosters[i].Show(locked, unlockLevel, count, usable, selected, buyable);
         }
 
+        /// <summary>Mặt nút booster (icon) để làm bản sao bay; null nếu thiếu nút.</summary>
+        public RectTransform Face(BoosterType type)
+        {
+            int i = (int)type;
+            return i >= 0 && i < _boosters.Length && _boosters[i] ? _boosters[i].Face : null;
+        }
+
         /// <summary>Bong bóng gợi ý, dùng làm mẫu cho thông báo nổi cùng kiểu.</summary>
-        public GameObject HintTemplate => _boosterHint;
+        public HintBubble HintTemplate => _boosterHint;
 
         public void SetHint(string text)
         {
             if (_boosterHint == null) return;
             bool show = !string.IsNullOrEmpty(text);
-            if (_boosterHint.activeSelf != show) _boosterHint.SetActive(show);
-            if (show && _boosterHintText.text != text) _boosterHintText.text = text;
+            var go = _boosterHint.gameObject;
+            if (go.activeSelf != show) go.SetActive(show);
+            if (show && _boosterHint.Text.text != text) _boosterHint.Text.text = text;
         }
     }
 }

@@ -1,4 +1,4 @@
-using HoleOut.Core;
+﻿using HoleOut.Core;
 using UnityEngine;
 
 namespace HoleOut.Runtime
@@ -38,10 +38,16 @@ namespace HoleOut.Runtime
         public float BlockDropDuration => _source.blockDropDuration;
         public float BlockDropHeight => _source.blockDropHeight;
         public float BlockDropStagger => _source.blockDropStagger;
+        public float BlockTiltPerSpeed => _source.blockTiltPerSpeed;
+        public float BlockTiltMax => _source.blockTiltMax;
+        public float BlockTiltStiffness => _source.blockTiltStiffness;
+        public float BlockTiltDamping => _source.blockTiltDamping;
         public float DockFullAlertDuration => _source.dockFullAlertDuration;
         public float DockFullShake => _source.dockFullShake;
         public IceSettings Ice => _source.ice;
         public AxisMarkSettings AxisMark => _source.axisMark;
+        public GameObject MysteryRevealEffect => _source.mysteryRevealEffect;
+        public float MysteryEffectScale => _source.mysteryEffectScale;
 
         public BoardBlockRig BoardBlock(int w, int h, BlockShape shape) => _source.GetBoardBlock(w, h, shape);
     }
@@ -81,7 +87,7 @@ namespace HoleOut.Runtime
 
         public ColorPalette Palette { get; }
         public TrayRig TrayPrefab => _source.dockTrayPrefab ? _source.dockTrayPrefab : _source.pictureTrayPrefab;
-        public GameObject SlotPrefab => _source.dockSlotPrefab;
+        public DockSocket SlotPrefab => _source.dockSlotPrefab;
         public HoleRig HolePrefab => _source.holePrefab;
         public GameObject HoleCompleteEffect => _source.holeCompleteEffect;
         public float HoleFill => _source.dockHoleFill;

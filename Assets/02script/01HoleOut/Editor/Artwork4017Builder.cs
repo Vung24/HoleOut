@@ -121,13 +121,12 @@ namespace HoleOut.EditorTools
                     var so = new SerializedObject(controller);
                     var campaign = controller.Campaign ? controller.Campaign : CampaignAsset.LoadOrCreate();
                     so.FindProperty("campaign").objectReferenceValue = campaign;
-                    int index = campaign.levels.IndexOf(level);
-                    if (index < 0) { index = campaign.levels.Count; campaign.levels.Add(level); EditorUtility.SetDirty(campaign); AssetDatabase.SaveAssets(); }
-                    so.FindProperty("startLevel").intValue = index;
+                    if (!campaign.levels.Contains(level)) { campaign.levels.Add(level); EditorUtility.SetDirty(campaign); AssetDatabase.SaveAssets(); }
                     so.ApplyModifiedPropertiesWithoutUndo();
                     EditorSceneManager.MarkSceneDirty(scene);
                 }
             EditorSceneManager.SaveScene(scene);
+            SessionState.SetString(GameController.EditorTestLevelKey, AssetDatabase.AssetPathToGUID(LevelPath));
             Debug.Log($"[HoleOut] Tranh 4017: lược từ 40 × 40 còn {grid[0].Length} × {grid.Length}, {used.Length} màu. " + result);
         }
 

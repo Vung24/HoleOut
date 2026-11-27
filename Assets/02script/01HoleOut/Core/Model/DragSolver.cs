@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace HoleOut.Core
@@ -65,7 +65,9 @@ namespace HoleOut.Core
             return span <= d.len;
         }
 
-        public static GateData FindGate(BlockData b, double x, double y, IReadOnlyList<GateData> gates, GateSide side)
+        /// <param name="blocks">Khối trên bàn; khi có, cả thân khối phải trượt ra qua cổng mà không vướng khối khác.</param>
+        public static GateData FindGate(BlockData b, double x, double y, IReadOnlyList<GateData> gates, GateSide side,
+            IReadOnlyList<BlockData> blocks = null)
         {
             const double eps = 1e-6;
             if (b.mystery || b.Frozen || !b.CanExitThrough(side)) return null;
@@ -82,9 +84,36 @@ namespace HoleOut.Core
                 var d = gates[i];
                 if (d.side != side || d.color != b.color || !Fits(b, d)) continue;
                 // Khối nhỏ dùng được mọi làn hợp lệ của cổng rộng.
-                if (start >= d.start - eps && start + span <= d.start + d.len + eps) return d;
+                if (start >= d.start - eps && start + span <= d.start + d.len + eps)
+                    return blocks == null || ExitClear(b, x, y, side, blocks) ? d : null;
             }
             return null;
+        }
+
+        /// <summary>
+        /// Trượt khối thẳng ra ngoài qua cạnh <paramref name="side"/> từng ô cho tới khi rời hẳn bàn:
+        /// mọi vị trí trên đường đi không được chồng lên khối khác (khối hình L/T không được kẹp khối nằm trong chỗ khuyết).
+        /// </summary>
+        public static bool ExitClear(BlockData b, double x, double y, GateSide side, IReadOnlyList<BlockData> blocks)
+        {
+            const double e = 1e-4;
+            int dx = side == GateSide.Left ? -1 : side == GateSide.Right ? 1 : 0;
+            int dy = side == GateSide.Top ? -1 : side == GateSide.Bottom ? 1 : 0;
+            int length = dx != 0 ? b.w : b.h;
+            for (int k = 1; k <= length; k++)
+            {
+                double px = x + dx * k, py = y + dy * k;
+                int x0 = (int)Math.Floor(px + e), x1 = (int)Math.Ceiling(px - e);
+                int y0 = (int)Math.Floor(py + e), y1 = (int)Math.Ceiling(py - e);
+                for (int i = 0; i < blocks.Count; i++)
+                {
+                    var o = blocks[i];
+                    if (o.id == b.id) continue;
+                    if (Overlaps(b, x0, y0, o) || Overlaps(b, x0, y1, o) || Overlaps(b, x1, y0, o) || Overlaps(b, x1, y1, o))
+                        return false;
+                }
+            }
+            return true;
         }
 
         public static bool FreeAt(BlockData b, double x, double y, IReadOnlyList<BlockData> blocks)
@@ -148,26 +177,27 @@ namespace HoleOut.Core
                 Blocked = Hypot(targetX - x, targetY - y) > 0.6
             };
 
-            if (x <= 1e-6) TryGate(ref r, b, gates, GateSide.Left, -targetX, full);
-            if (r.Exit == null && x >= BoardWidth - b.w - 1e-6) TryGate(ref r, b, gates, GateSide.Right, targetX - (BoardWidth - b.w), full);
-            if (r.Exit == null && y <= 1e-6) TryGate(ref r, b, gates, GateSide.Top, -targetY, full);
-            if (r.Exit == null && y >= BoardHeight - b.h - 1e-6) TryGate(ref r, b, gates, GateSide.Bottom, targetY - (BoardHeight - b.h), full);
+            if (x <= 1e-6) TryGate(ref r, b, blocks, gates, GateSide.Left, -targetX, full);
+            if (r.Exit == null && x >= BoardWidth - b.w - 1e-6) TryGate(ref r, b, blocks, gates, GateSide.Right, targetX - (BoardWidth - b.w), full);
+            if (r.Exit == null && y <= 1e-6) TryGate(ref r, b, blocks, gates, GateSide.Top, -targetY, full);
+            if (r.Exit == null && y >= BoardHeight - b.h - 1e-6) TryGate(ref r, b, blocks, gates, GateSide.Bottom, targetY - (BoardHeight - b.h), full);
             return r;
         }
 
-        static void TryGate(ref DragResult r, BlockData b, IReadOnlyList<GateData> gates, GateSide side, double over, bool full)
+        static void TryGate(ref DragResult r, BlockData b, IReadOnlyList<BlockData> blocks, IReadOnlyList<GateData> gates,
+            GateSide side, double over, bool full)
         {
             if (over <= 0.02) return;
             bool horizontal = side == GateSide.Left || side == GateSide.Right;
             double x = r.X, y = r.Y;
             double gx = x, gy = y;
-            var door = FindGate(b, gx, gy, gates, side);
+            var door = FindGate(b, gx, gy, gates, side, blocks);
             // Giữ vị trí kéo tự do khi khối nằm lọt trong cửa; chỉ căn ô nếu lệch nhẹ ở mép.
             if (door == null && Aligned(horizontal ? y : x))
             {
                 gx = horizontal ? x : RoundJs(x);
                 gy = horizontal ? RoundJs(y) : y;
-                door = FindGate(b, gx, gy, gates, side);
+                door = FindGate(b, gx, gy, gates, side, blocks);
             }
             if (door == null || full) { r.Blocked = true; r.DockFull = door != null; return; }
             r.Blocked = false;
@@ -186,7 +216,6 @@ namespace HoleOut.Core
         static double Clamp(double v, double lo, double hi) => Math.Max(lo, Math.Min(hi, v));
         static double Hypot(double a, double b) => Math.Sqrt(a * a + b * b);
 
-        /// <summary>Làm tròn nửa lên (giống làm tròn ô khi thả).</summary>
         public static int RoundJs(double v) => (int)Math.Floor(v + 0.5);
     }
 }

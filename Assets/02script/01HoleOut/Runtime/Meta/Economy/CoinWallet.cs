@@ -20,6 +20,11 @@ namespace HoleOut.Runtime
 
         public int Balance => Mathf.Max(0, PlayerPrefs.GetInt(Key, 0));
 
+        internal void EnsureSaved()
+        {
+            if (!PlayerPrefs.HasKey(Key)) Set(Balance);
+        }
+
         public void Add(int amount)
         {
             if (amount <= 0) return;

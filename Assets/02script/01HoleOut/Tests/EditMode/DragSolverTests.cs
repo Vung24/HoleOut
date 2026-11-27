@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using HoleOut.Core;
 using NUnit.Framework;
 using static HoleOut.Tests.TestLevels;
@@ -23,6 +23,19 @@ namespace HoleOut.Tests
             Assert.IsTrue(DragSolver.Free(corner, 1, 1, blocks));
             Assert.IsFalse(DragSolver.Free(corner, 2, 1, blocks));
             Assert.IsFalse(DragSolver.Free(single, 2, 2, blocks));
+        }
+
+        [Test]
+        public void LBlock_CannotExitPastBlockInItsNotch()
+        {
+            // L chiếm (0,0), (0,1), (1,1); khối B nằm trong chỗ khuyết (1,0), ngay trên đường ra cổng trên.
+            var corner = Block(1, 0, 0, "R", 1, w: 2, h: 2);
+            corner.shape = BlockShape.L;
+            var blocker = Block(2, 1, 0, "B", 1);
+            var blocks = new List<BlockData> { corner, blocker };
+            Assert.IsNull(DragSolver.Drag(corner, blocks, new List<GateData> { Gate("R", GateSide.Top, 0, 2) }, 0, 0, 0, -1, false).Exit);
+            // Cổng trái không bị chắn: vẫn ra được.
+            Assert.IsNotNull(DragSolver.Drag(corner, blocks, new List<GateData> { Gate("R", GateSide.Left, 0, 2) }, 0, 0, -1, 0, false).Exit);
         }
 
         [Test]

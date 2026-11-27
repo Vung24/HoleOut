@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
@@ -18,16 +19,21 @@ namespace HoleOut.Runtime
         [Min(0)] [SerializeField] float stagger = 0.05f;
         [Min(0.05f)] [SerializeField] float popTime = 0.26f;
         [Min(0.05f)] [SerializeField] float flightTime = 0.45f;
+        [Tooltip("Hiệu ứng tia sáng (UIParticle) đặt tại icon đích, phát khi đồng coin đầu tiên chạm tới (tùy chọn).")]
+        [SerializeField] GameObject arrivalEffect;
 
-        public void Play(RectTransform from, RectTransform to)
+        void Awake() => ParticleBurst.Clear(arrivalEffect);
+
+        /// <param name="onDone">Gọi khi đồng coin cuối đã tới đích (gọi ngay nếu không bay được).</param>
+        public void Play(RectTransform from, RectTransform to, Action onDone = null)
         {
-            if (!layer || !from || !to) return;
+            if (!layer || !from || !to) { onDone?.Invoke(); return; }
             Vector2 start = layer.InverseTransformPoint(from.TransformPoint(from.rect.center));
             Vector2 end = layer.InverseTransformPoint(to.TransformPoint(to.rect.center));
-            StartCoroutine(Run(start, end));
+            StartCoroutine(Run(start, end, onDone));
         }
 
-        IEnumerator Run(Vector2 start, Vector2 end)
+        IEnumerator Run(Vector2 start, Vector2 end, Action onDone)
         {
             var coins = new RectTransform[count];
             var offsets = new Vector2[count];
@@ -46,6 +52,7 @@ namespace HoleOut.Runtime
                 offsets[i] = UnityEngine.Random.insideUnitCircle * spread;
             }
             float total = popTime + flightTime + stagger * (count - 1), t0 = Time.unscaledTime;
+            bool arrived = false;
             while (true)
             {
                 float t = Time.unscaledTime - t0;
@@ -66,13 +73,17 @@ namespace HoleOut.Runtime
                         coins[i].anchoredPosition = Vector2.Lerp(burst, end, e);
                         coins[i].localScale = Vector3.one * Mathf.Lerp(1f, 0.7f, e);
                         if (k >= 1)
+                        {
                             coins[i].gameObject.SetActive(false);
+                            if (!arrived) { arrived = true; ParticleBurst.Restart(arrivalEffect); }
+                        }
                     }
                 }
                 if (t >= total) break;
                 yield return null;
             }
             foreach (var c in coins) if (c) Destroy(c.gameObject);
+            onDone?.Invoke();
         }
     }
 }

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using HoleOut.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -16,7 +16,6 @@ namespace HoleOut.Runtime
         [SerializeField] CampaignSO campaign;
         // Bản sao chạy của danh sách màn; chơi thử từ Level Editor có thể chèn thêm mà không sửa asset.
         List<LevelSO> levels = new List<LevelSO>();
-        [SerializeField] int startLevel;
         [Tooltip("Tên scene Home để quay về từ Cài đặt.")]
         [SerializeField] string homeScene = "Home";
         [SerializeField] VisualsSO visuals;
@@ -28,6 +27,8 @@ namespace HoleOut.Runtime
         [SerializeField] float cameraPitch = 55f;
         [SerializeField, Range(0, 1), Tooltip("Mức dựng bàn khối về phía camera: 0 nằm phẳng như tranh, 1 thẳng mặt camera.")]
         float boardUpright = 1f;
+        [SerializeField, Range(0, 1), Tooltip("Mức giãn hàng tranh bù góc nhìn chéo: 0 giữ nguyên, 1 để ô tranh hiện vuông trên màn hình.")]
+        float pictureSquareness = 1f;
         [Tooltip("Tốc độ tối đa khối đuổi theo tay khi kéo (ô/giây). Khi hết vướng, khối trượt tới tay thay vì nhảy ngay.")]
         [SerializeField, Min(1)] float dragFollowSpeed = 40f;
         [Tooltip("Chờ sau khi thắng rồi mới hiện bảng, để hiệu ứng hố cuối diễn xong (giây).")]
@@ -39,15 +40,19 @@ namespace HoleOut.Runtime
         [Tooltip("Màn mở khóa và số lượt tặng ban đầu của từng booster.")]
         [SerializeField] List<BoosterSettings> boosters = new List<BoosterSettings>
         {
-            new BoosterSettings(BoosterType.Lift, 4, 3),
-            new BoosterSettings(BoosterType.ExtraSlot, 5, 3),
-            new BoosterSettings(BoosterType.Magnet, 7, 3),
+            new BoosterSettings(BoosterType.Magnet, 5, 3),
+            new BoosterSettings(BoosterType.Lift, 7, 3),
+            new BoosterSettings(BoosterType.ExtraSlot, 9, 3),
         };
         [SerializeField] GameHud _hud;
         [Tooltip("Âm thanh và rung theo sự kiện (tùy chọn).")]
         [SerializeField] GameFeedback _feedback;
         [Tooltip("Layer trống, chỉ dùng tạm khi chụp khối/cổng được làm sáng trong hướng dẫn.")]
         [SerializeField] string tutorialFocusLayer = "TutorialFocus";
+        [Tooltip("Số màn đầu có gợi ý tay kéo khi người chơi không chạm bàn.")]
+        [SerializeField, Min(0)] int idleHintLevels = 3;
+        [Tooltip("Số giây không chạm bàn trước khi hiện gợi ý tay kéo.")]
+        [SerializeField, Min(0.5f)] float idleHintDelay = 5f;
 
         /// <summary>Khóa SessionState: GUID màn Level Editor yêu cầu chơi thử ở lần Play kế tiếp.</summary>
         public const string EditorTestLevelKey = "HoleOut.EditorTestLevel";
@@ -58,11 +63,18 @@ namespace HoleOut.Runtime
         BoardInput _input;
         BoosterController _boosters;
         DragTutorial _tutorial;
+        IdleDragHint _idleHint;
         CameraFitter _cameraFitter;
         int _levelIndex;
         int _runId;
         // Đợt chờ báo khi khối đã rơi xong lên bàn; 0 = không có.
         int _waveToAnnounce;
+        LevelOutcome _outcome;
+        float _wonAt = -1;
+        // Bảng thắng nạp bất đồng bộ: chỉ gọi hiện một lần, tránh phát lại pháo giấy mỗi frame khi popup chưa nạp xong.
+        bool _wonShown;
+        bool _claiming;
+        WinReward Reward => _outcome.Reward;
 
         public GameSimulation Simulation => _sim;
         public LevelSO CurrentLevel => levels.Count > 0 ? levels[_levelIndex] : null;
@@ -78,9 +90,12 @@ namespace HoleOut.Runtime
                 return;
             }
             _input = new BoardInput(viewCamera, dragFollowSpeed);
-            _boosters = new BoosterController(boosters, _hud, _input, viewCamera);
-            _tutorial = new DragTutorial(_hud, viewCamera, LayerMask.NameToLayer(tutorialFocusLayer));
+            int focusLayer = LayerMask.NameToLayer(tutorialFocusLayer);
+            _boosters = new BoosterController(boosters, _hud, _input, viewCamera, focusLayer);
+            _tutorial = new DragTutorial(_hud, viewCamera, focusLayer);
+            _idleHint = new IdleDragHint(_hud, viewCamera);
             _cameraFitter = new CameraFitter(viewCamera, _hud);
+            _outcome = new LevelOutcome(economy, CoinWallet.Shared);
 
             _hud.Init();
             _hud.OnPrev = () => LoadLevel(_levelIndex - 1);
@@ -89,8 +104,14 @@ namespace HoleOut.Runtime
             _boosters.Price = t => economy ? economy.Price(t) : 0;
             _hud.OnRetry = () => LoadLevel(_levelIndex);
             _hud.OnHome = () => SceneLoader.Load(homeScene, visuals ? visuals.backgroundColor : Color.black, _hud.LevelFont);
-            _hud.OnContinue = () => { if (_sim.TryContinueWithExtraSlot()) _hud.HidePanel(); };
+            _hud.OnContinue = () =>
+            {
+                if (!_sim.TryContinueWithExtraSlot()) return;
+                _outcome.ClearJam();
+                _hud.HidePanel();
+            };
             _hud.OnBooster = _boosters.Press;
+            _hud.OnBoosterCancel = _boosters.CancelPending;
             if (_feedback) _hud.OnButtonClick = _feedback.PlayButtonClick;
             viewCamera.backgroundColor = visuals.backgroundColor;
         }
@@ -100,7 +121,7 @@ namespace HoleOut.Runtime
         /// <summary>Nhận thưởng thắng (x2 qua quảng cáo thưởng) rồi sang màn tiếp.</summary>
         void Claim(bool doubled)
         {
-            if (_claiming || !_reward.CanClaim) return;
+            if (_claiming || !Reward.CanClaim) return;
             _claiming = true;
             int runId = _runId;
             if (!doubled) { Finish(false); return; }
@@ -108,8 +129,11 @@ namespace HoleOut.Runtime
 
             void Finish(bool asDouble)
             {
-                _reward.Claim(asDouble);
-                LoadLevel(_levelIndex + 1);
+                // Sang màn tiếp chỉ khi coin đã bay xong về bộ đếm.
+                if (Reward.Claim(asDouble) > 0)
+                    _hud.PlayCoinGain(asDouble, () => { if (runId == _runId) LoadLevel(_levelIndex + 1); });
+                else
+                    LoadLevel(_levelIndex + 1);
             }
         }
 
@@ -133,18 +157,16 @@ namespace HoleOut.Runtime
             }
 #endif
             if (levels.Count == 0) { Debug.LogWarning("[HoleOut] Chưa gán level nào."); return; }
-            int first = PlayerProgress.HasSave ? PlayerProgress.ResolveIndex(levels.ConvertAll(l => l ? l.name : "")) : startLevel;
-            LoadLevel(Mathf.Clamp(first, 0, levels.Count - 1));
+            int first = PlayerProgress.ResolveIndex(levels.ConvertAll(l => l ? l.name : ""));
+            LoadLevel(first);
+            if (!PlayerProgress.HasSave) PlayerProgress.SaveNext(first, CurrentLevel.name);
+            CoinWallet.Shared.EnsureSaved();
         }
-
-        float _wonAt = -1;
-        readonly WinReward _reward = new WinReward(CoinWallet.Shared);
-        bool _claiming;
-        string _winBody;
 
         void OnDestroy()
         {
             _tutorial?.End();
+            _idleHint?.End();
             _view?.Dispose();
         }
 
@@ -162,16 +184,19 @@ namespace HoleOut.Runtime
                 _view = new GameView(transform, _activeVisuals);
                 viewCamera.backgroundColor = _activeVisuals.backgroundColor;
             }
+            // Đặt trước khi tạo mô phỏng: bố cục tranh đọc hệ số này lúc khởi tạo.
+            DefaultBoardLayout.RowStretch = Mathf.Lerp(1f, 1f / Mathf.Sin(cameraPitch * Mathf.Deg2Rad), pictureSquareness);
             _sim = new GameSimulation(level.data, seed);
-            _reward.Reset();
-            _winBody = null;
+            _outcome.Reset();
             _claiming = false;
             _wonAt = -1;
+            _wonShown = false;
             BoardSpace.SetLean(boardUpright * (90 - cameraPitch), cameraPitch);
             _view.Bind(_sim);
             _boosters.Bind(_sim, _view, _levelIndex + 1);
             // Hướng dẫn màn đầu: tay chỉ và làm nổi khối/cổng tới khi khối đầu tiên ra cổng.
             _tutorial.Begin(level, _sim, _view);
+            _idleHint.Begin(_levelIndex < idleHintLevels, idleHintDelay, _sim, level.solution);
             _hud.HidePanel();
             _hud.SetLevel(_levelIndex + 1);
             _boosters.AnnounceUnlock();
@@ -197,7 +222,9 @@ namespace HoleOut.Runtime
             _view.ProcessEvents(_sim.Events);
             foreach (var e in _sim.Events)
                 if (e.Type == GameEventType.WaveSpawned) _waveToAnnounce = e.Value;
-            _tutorial.Tick(_sim.Events, _boosters.BoardInputOpen && !_boosters.HasPending);
+            // Booster chờ chạm mục tiêu sẽ đè lớp tối của hướng dẫn trong Refresh, nên hướng dẫn không cần tự ẩn.
+            _tutorial.Tick(_sim.Events, _boosters.BoardInputOpen);
+            _idleHint.Tick(_input.IsPressing || _sim.DraggingBlockId >= 0, _boosters.BoardInputOpen, _tutorial.Active);
             if (_feedback) _feedback.Process(_sim.Events);
             _sim.ClearEvents();
             _view.Render(Time.time);
@@ -222,25 +249,17 @@ namespace HoleOut.Runtime
                 if (_wonAt < 0)
                 {
                     _wonAt = Time.time;
-                    // Thắng thì lần mở sau vào thẳng màn kế tiếp.
                     int next = (_levelIndex + 1) % levels.Count;
-                    PlayerProgress.SaveNext(next, levels[next] ? levels[next].name : null);
-                    int streak = PlayerProgress.WinStreak + 1;
-                    PlayerProgress.WinStreak = streak;                    if (economy)
-                    {
-                        int streakBonus = economy.StreakBonus(streak), themeBonus = economy.ThemeBonus(_levelIndex + 1);
-                        _reward.Prepare(economy.WinCoins(CurrentLevel.targetTier) + streakBonus + themeBonus, economy.doubleMultiplier);
-                        _winBody = themeBonus > 0 ? $"Hoàn thành album! +{themeBonus} coin"
-                            : streakBonus > 0 ? $"Chuỗi thắng {streak}: +{streakBonus} coin" : null;
-                    }
+                    _outcome.TryRecordWin(_levelIndex + 1, next, levels[next] ? levels[next].name : null, CurrentLevel.targetTier);
                 }
-                if (Time.time - _wonAt >= winPanelDelay) _hud.ShowWon(_reward.Coins, _reward.DoubledCoins, _winBody);
+                if (!_wonShown && Time.time - _wonAt >= winPanelDelay)
+                {
+                    _wonShown = true;
+                    _hud.ShowWon(Reward.Coins, Reward.DoubledCoins);
+                }
             }
-            else if (_sim.Status == GameStatus.Jammed && !_hud.PanelVisible)
-            {
-                PlayerProgress.WinStreak = 0;
+            else if (_sim.Status == GameStatus.Jammed && !_hud.PanelVisible && _outcome.TryRecordJam())
                 _hud.ShowJammed(_sim.Dock.CanAddSlot);
-            }
         }
 
         void HandleInput()

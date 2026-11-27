@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace HoleOut.Runtime
 {
-    public enum PreferenceKey { EntranceAnimation, Sound, Vibration }
+    public enum PreferenceKey { EntranceAnimation, Sound, Vibration, Music }
 
     public static class Preferences
     {
@@ -20,6 +20,12 @@ namespace HoleOut.Runtime
         {
             get => Get(PreferenceKey.Sound);
             set => Set(PreferenceKey.Sound, value);
+        }
+
+        public static bool Music
+        {
+            get => Get(PreferenceKey.Music);
+            set => Set(PreferenceKey.Music, value);
         }
 
         public static bool Vibration

@@ -3,18 +3,35 @@ using UnityEngine;
 
 namespace HoleOut.Runtime
 {
-    /// <summary>Thông số hình ảnh của vỏ băng trên khối đóng băng. Luật băng nằm ở <see cref="Core.BlockBoard.ThawAfterExit"/>.</summary>
+    /// <summary>
+    /// Thông số hình ảnh của vỏ băng trên khối đóng băng. Luật băng nằm ở <see cref="Core.BlockBoard.ThawAfterExit"/>.
+    /// Material vỏ và mảnh băng chỉnh trên prefab Mechanics/IceShell và Mechanics/IceShatter.
+    /// </summary>
     [Serializable]
     public class IceSettings
     {
-        [Tooltip("Material dùng shader HoleOut/Ice. Trống thì khối băng không có vỏ (luật vẫn chạy).")]
-        public Material material;
+        [Tooltip("Prefab vỏ băng gắn vào khối đóng băng. Trống thì khối không có vỏ (luật vẫn chạy).")]
+        public IceShell shellPrefab;
+        [Tooltip("Prefab mảnh băng dạng mesh văng ra khi vỡ (tùy chọn).")]
+        public IceShatter shatterPrefab;
+        [Tooltip("Particle phát khi băng mất một lớp (VFX/BlockMechanics/Ice/IceCubeSmall).")]
+        public GameObject crackEffect;
+        [Tooltip("Particle phát khi băng vỡ hẳn (VFX/BlockMechanics/Ice/IceCube).")]
+        public GameObject shatterEffect;
+        [Range(0.1f, 3f), Tooltip("Tỉ lệ particle so với một ô của bàn.")]
+        public float effectScale = 0.8f;
+        [Range(0f, 1f), Tooltip("Độ nứt tối đa ngay trước khi vỡ; nứt tăng đều theo số lớp đã mất.")]
+        public float maxCrack = 0.85f;
+
+        [Header("Hình vỏ")]
         [Range(0f, 0.1f), Tooltip("Vỏ băng rộng hơn thân khối mỗi phía (đơn vị ô).")]
         public float margin = 0.035f;
         [Range(0f, 0.2f), Tooltip("Mặt trên vỏ băng cao hơn vành hố (đơn vị ô).")]
         public float topClearance = 0.05f;
-        [Range(0f, 1f), Tooltip("Độ nứt tối đa ngay trước khi vỡ; nứt tăng đều theo số lớp đã mất.")]
-        public float maxCrack = 0.85f;
+        [Range(0.04f, 0.24f), Tooltip("Bán kính bo góc ngoài của vỏ băng (đơn vị ô).")]
+        public float cornerRadius = 0.14f;
+        [Range(0.01f, 0.08f), Tooltip("Bề rộng mặt vát bắt sáng quanh mép băng (đơn vị ô).")]
+        public float bevelWidth = 0.045f;
 
         [Header("Nứt")]
         [Range(0.05f, 0.6f), Tooltip("Thời gian chớp sáng và nảy khi mất một lớp (giây).")]
@@ -25,7 +42,6 @@ namespace HoleOut.Runtime
         public float shellPunch = 1.05f;
 
         [Header("Vỡ")]
-        [Range(0, 24)] public int shardCount = 10;
         [Range(0.2f, 1.2f), Tooltip("Thời gian mảnh băng bay và tan (giây).")]
         public float shatterDuration = 0.55f;
         [Range(0.5f, 6f), Tooltip("Tốc độ văng ra của mảnh băng (ô/giây).")]

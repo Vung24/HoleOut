@@ -114,7 +114,7 @@ namespace HoleOut.Runtime
             // Ô màu thấp để từng hàng còn rõ dưới camera nghiêng.
             float seatedWidth = _cell * _pictureVisuals.CellFill / footprint;
             float seatedHeight = _cell * _pictureVisuals.CellHeight / Mathf.Max(0.001f, _characters.SeatedHeight);
-            var seatedScale = new Vector3(seatedWidth, seatedHeight, seatedWidth * _pictureVisuals.CellDepthRatio);
+            var seatedScale = new Vector3(seatedWidth, seatedHeight, seatedWidth * _pictureVisuals.CellDepthRatio * (float)DefaultBoardLayout.RowStretch);
             var s0 = sim.Layout.DockSlot(0, Dock.MaxSlotsLimit);
             var s1 = sim.Layout.DockSlot(1, Dock.MaxSlotsLimit);
             float holeScale = _holes.UnitScale * (float)Vec2.Distance(s0, s1) * _dockVisuals.HoleFill;
@@ -207,11 +207,35 @@ namespace HoleOut.Runtime
             _holes.SetTargeting(holes);
         }
 
+        /// <summary>Renderer của mục tiêu booster đang chờ chạm: các khối (nhấc) hoặc hố trên khay (nam châm).</summary>
+        public void CollectBoosterTargets(List<Renderer> into, bool blocks, bool holes)
+        {
+            if (blocks) _blocks?.CollectBlocks(into);
+            if (holes) _holes.CollectDocked(into);
+        }
+
         /// <summary>Làm nổi khối được hướng dẫn chỉ vào; -1 để tắt.</summary>
         public void SetTutorialFocus(int blockId) => _blocks?.SetFocus(blockId);
 
         /// <summary>Renderer của khối hướng dẫn và cổng cùng màu.</summary>
         public void CollectTutorialFocus(List<Renderer> into) => _blocks?.CollectFocus(into);
+
+        /// <summary>Renderer của một hố và nhóm nhân vật đang chạy về hố đó.</summary>
+        public void CollectHoleFocus(int holeId, List<Renderer> into)
+        {
+            _holes.CollectHole(holeId, into);
+            _runners?.CollectForHole(holeId, into);
+        }
+
+        /// <summary>Transform của hố trên khay; null nếu không còn rig.</summary>
+        public Transform HoleTransform(int holeId) => _holes.TryGet(holeId, out var rig) && rig ? rig.transform : null;
+
+        /// <summary>Vị trí thế giới của chỗ khay sẽ được thêm (chỗ cuối khi khay có thêm một chỗ).</summary>
+        public Vector3 NextSlotPosition()
+        {
+            int count = _sim.Dock.SlotCount + 1;
+            return BoardSpace.ToWorld(_sim.Layout.DockSlot(count - 1, count), 0.01f);
+        }
 
         /// <summary>Id hố đã đáp lên khay nằm dưới tia chạm; -1 nếu không trúng.</summary>
         public int HoleAt(Ray ray) => _holes.HoleAt(ray);
@@ -219,7 +243,7 @@ namespace HoleOut.Runtime
         // ───────────── Khung nội dung ─────────────
 
         /// <summary>Các góc bàn khối kể cả viền và cổng, theo hệ của mặt bàn (đã dựng nghiêng).</summary>
-        public void BoardCorners(System.Collections.Generic.List<Vector3> corners)
+        public void BoardCorners(List<Vector3> corners)
         {
             corners.Clear();
             if (!_board) return;
@@ -240,16 +264,6 @@ namespace HoleOut.Runtime
             if (min.x > max.x) return;
             for (int i = 0; i < 8; i++)
                 corners.Add(root + BoardSpace.LeanRotation * new Vector3((i & 1) == 0 ? min.x : max.x, (i & 2) == 0 ? min.y : max.y, (i & 4) == 0 ? min.z : max.z));
-        }
-
-        /// <summary>Khung nội dung theo Unity (x, z) để camera căn.</summary>
-        public Rect ContentBounds()
-        {
-            var p = _sim.Picture;
-            float zTop = -(float)_sim.Layout.CellToWorld(0, -0.6).Z;
-            float zBottom = -(BoardSpace.BoardStartZ + 4 * BoardSpace.BoardCell) - 0.4f;
-            float half = Mathf.Max(3.9f, p.Columns * _cell / 2 + 0.3f);
-            return Rect.MinMaxRect(-half, zBottom, half, zTop);
         }
 
         /// <summary>
@@ -307,6 +321,7 @@ namespace HoleOut.Runtime
                     case GameEventType.RunnerDispatched: _runners.OnDispatched(e.Id); break;
                     case GameEventType.RunnerLanded: _runners.OnLanded(e.Id); PlayCatchFx(e.Value); break;
                     case GameEventType.BlockBlocked: _blocks.PlayDockFull(e.Id); _dockView.PlayFull(Time.time); break;
+                    case GameEventType.BlockRevealed: _blocks.PlayReveal(e.Id); break;
                 }
             }
         }

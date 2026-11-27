@@ -3,6 +3,8 @@
     "rootNamespace": "HoleOut.Runtime",
     "references": [
         "HoleOut.Core",
+        "Unity.Addressables",
+        "Unity.ResourceManager",
         "Unity.InputSystem",
         "Unity.TextMeshPro",
         "UnityEngine.UI"

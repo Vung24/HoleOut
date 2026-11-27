@@ -266,12 +266,17 @@ namespace HoleOut.Core
                 r.Entry = Shift(r.Entry, dx, dz);
                 int last = r.Route.Count - 1;
                 r.Route[last] = Shift(r.Route[last], dx, dz);
-                double dist = 0;
-                for (int i = 1; i < r.Route.Count; i++) dist += Vec2.Distance(r.Route[i - 1], r.Route[i]);
-                r.RunDistance = dist;
+                r.RunDistance = RouteLength(r.Route);
             }
             Emit(GameEventType.SlotAdded, 0, Dock.SlotCount);
             return true;
+        }
+
+        static double RouteLength(List<Vec2> route)
+        {
+            double dist = 0;
+            for (int i = 1; i < route.Count; i++) dist += Vec2.Distance(route[i - 1], route[i]);
+            return dist;
         }
 
         static Vec2 Shift(Vec2 p, double dx, double dz) => new Vec2(p.X + dx, p.Z + dz);
@@ -572,8 +577,7 @@ namespace HoleOut.Core
             }
             r.Route.Add(end);
 
-            double dist = 0;
-            for (int i = 1; i < r.Route.Count; i++) dist += Vec2.Distance(r.Route[i - 1], r.Route[i]);
+            double dist = RouteLength(r.Route);
             r.RunDistance = dist;
             double run = Math.Max(Motion.MinRunDuration, dist / Motion.RunSpeed);
             r.AirDuration = Motion.DiveDurations[r.Variant] + (r.Finale && r.FinaleFlip ? Motion.FlipAirExtra : 0);

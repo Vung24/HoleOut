@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
@@ -73,14 +73,12 @@ namespace HoleOut.Runtime
 
         public Vector3 HoleWorldPosition => visual.TransformPoint(holeCenter);
 
-        // Mọi khối dùng chung một cỡ số: cỡ vừa khít số ba chữ số trong hố khối một ô.
-        const string LabelReferenceText = "888";
+        // Giới hạn vùng chữ theo miệng hố của khối một ô để giữ kích thước nhất quán.
         const float LabelFitDiameter = 0.4f;
-        static float _labelScale;
 
         Bounds MeasureLabel()
         {
-            label.ForceMeshUpdate();
+            label.ForceMeshUpdate(ignoreActiveState: true);
             var min = new Vector3(float.PositiveInfinity, float.PositiveInfinity, 0);
             var max = new Vector3(float.NegativeInfinity, float.NegativeInfinity, 0);
             var textInfo = label.textInfo;
@@ -94,26 +92,18 @@ namespace HoleOut.Runtime
             return float.IsInfinity(min.x) ? new Bounds() : new Bounds((min + max) * 0.5f, max - min);
         }
 
-        float LabelScale()
+        bool UpdateLabelLayout()
         {
-            if (_labelScale > 0) return _labelScale;
-            string text = label.text;
-            label.text = LabelReferenceText;
-            float diagonal = MeasureLabel().size.magnitude;
-            label.text = text;
-            _labelScale = Mathf.Min(1, LabelFitDiameter / Mathf.Max(diagonal, 0.001f));
-            return _labelScale;
-        }
-
-        void UpdateLabelLayout()
-        {
-            float scale = LabelScale();
             var bounds = MeasureLabel();
-            if (bounds.size == Vector3.zero) return;
+            float diagonal = bounds.size.magnitude;
+            if (diagonal <= 0) return false;
+            float diameter = labelDiameter > 0 ? Mathf.Min(labelDiameter, LabelFitDiameter) : LabelFitDiameter;
+            float scale = Mathf.Min(1, diameter / diagonal);
             // Đặt chữ ngay dưới miệng hố để vành không che số khi nhìn nghiêng.
             var labelTransform = label.transform;
             labelTransform.localScale = Vector3.one * scale;
             labelTransform.localPosition = holeCenter - labelTransform.localRotation * (bounds.center * scale);
+            return true;
         }
 
 #if UNITY_EDITOR
@@ -386,7 +376,7 @@ namespace HoleOut.Runtime
         int _shownIce;
         IceShell _ice;
         AxisMark _axisMark;
-        bool _axisBuilt;
+        bool _axisShown;
 
         void Awake()
         {
@@ -406,6 +396,9 @@ namespace HoleOut.Runtime
         /// <summary>Độ phóng khi nhấc theo tỉ lệ 0 (nằm) → 1 (đang kéo); có thể vượt nhẹ ngoài [0, 1] để nảy.</summary>
         public void SetLiftScale(float amount) => visual.localScale = Vector3.one * (1 + (SelectedScale - 1) * amount);
 
+        /// <summary>Nghiêng thân khối (chỉ phần hiển thị, không đổi vị trí logic).</summary>
+        public void SetTilt(Quaternion tilt) => visual.localRotation = tilt;
+
         /// <summary>Số trên khối: số lớp băng khi còn băng, "?" khi bí ẩn, còn lại là sức chứa.</summary>
         public void SetLook(VisualsSO.ColorVisual look, bool mystery, int capacity, int ice = 0)
         {
@@ -417,13 +410,12 @@ namespace HoleOut.Runtime
             }
             string text = ice > 0 ? ice.ToString() : mystery ? "?" : capacity.ToString();
             if (text == _shownLabel) return;
-            _shownLabel = text;
             label.text = text;
-            UpdateLabelLayout();
+            if (UpdateLabelLayout()) _shownLabel = text;
         }
 
         /// <summary>
-        /// Vỏ băng theo số lớp còn lại: dựng khi khối có băng, nứt khi giảm, vỡ khi về 0.
+        /// Vỏ băng theo số lớp còn lại: gắn prefab vỏ khi khối có băng, nứt khi giảm, vỡ khi về 0.
         /// Gọi sau <see cref="SetLook"/> để số trên khối đã cập nhật trước nhịp phồng.
         /// </summary>
         public void SetIce(int ice, IceSettings settings)
@@ -431,50 +423,49 @@ namespace HoleOut.Runtime
             if (ice == _shownIce) return;
             int before = _shownIce;
             _shownIce = ice;
-            if (_ice == null)
+            if (ice > 0 && before == 0)
             {
-                if (ice > 0 && before == 0 && settings != null && settings.material) _ice = CreateIce(ice, settings);
-                return;
+                if (!settings.shellPrefab) return;
+                _ice = Instantiate(settings.shellPrefab, transform);
+                _ice.Attach(Cells(), transform.InverseTransformPoint(HoleWorldPosition).y, settings, ice, label.transform);
             }
-            if (ice > 0) _ice.Crack(ice);
-            else { _ice.Shatter(); _ice = null; }
+            else if (_ice && ice > 0) _ice.Crack(ice);
+            else if (_ice) { _ice.Shatter(); _ice = null; }
         }
 
         /// <summary>
-        /// Mũi tên khắc chìm của khối một trục; dựng một lần theo trục của khối.
-        /// <paramref name="glow"/> 0..1 làm mũi tên sáng lên khi đang kéo.
+        /// Dấu trục của khối một trục: gắn prefab một lần theo trục của khối.
+        /// <paramref name="glow"/> 0..1 làm mũi tên sáng hơn khi đang kéo.
         /// </summary>
         public void SetAxis(Core.BlockAxis axis, AxisMarkSettings settings, float glow)
         {
-            if (!_axisBuilt)
+            if (!_axisShown)
             {
-                _axisBuilt = true;
-                if (axis != Core.BlockAxis.Free) _axisMark = CreateAxisMark(axis, settings);
+                _axisShown = true;
+                if (axis != Core.BlockAxis.Free && settings.prefab && solid && solid.sharedMesh)
+                {
+                    _axisMark = Instantiate(settings.prefab, visual);
+                    var cells = new List<Vector2>();
+                    foreach (var c in Cells())
+                    {
+                        var p = visual.InverseTransformPoint(transform.TransformPoint(new Vector3(c.x, 0, c.y)));
+                        cells.Add(new Vector2(p.x, p.z));
+                    }
+                    _axisMark.Attach(axis, cells, SurfaceTop(), new Vector2(holeCenter.x, holeCenter.z), RimRadius(), settings);
+                }
             }
             if (_axisMark && _shownLook != null) _axisMark.SetColor(_shownLook.color, glow);
         }
 
-        AxisMark CreateAxisMark(Core.BlockAxis axis, AxisMarkSettings settings)
+        /// <summary>Khối rời bàn: bỏ dấu trục để thân co quanh miệng hố không kéo méo mũi tên.</summary>
+        public void ClearAxisMark()
         {
-            if (!solid || !solid.sharedMesh) return null;
-            var cells = new List<Vector2>();
-            foreach (var c in BoxCells())
-            {
-                var p = visual.InverseTransformPoint(transform.TransformPoint(new Vector3(c.x, 0, c.y)));
-                cells.Add(new Vector2(p.x, p.z));
-            }
-            // Mặt trên thân khối: đỉnh mesh trừ phần vành nhô quanh hố của mesh bo góc.
-            var bounds = solid.sharedMesh.bounds;
-            float topLocal = bounds.max.y - (baseVertexGreen > 0 ? RoundedRimRise : 0);
-            float top = visual.InverseTransformPoint(solid.transform.TransformPoint(new Vector3(bounds.center.x, topLocal, bounds.center.z))).y;
-            float rim = holeRoot && holeRoot.gameObject.activeSelf
-                ? HoleRimRadius * holeRoot.lossyScale.x / Mathf.Max(1e-4f, visual.lossyScale.x)
-                : 0;
-            return AxisMark.Create(visual, cells, top, new Vector2(holeCenter.x, holeCenter.z), rim, axis, settings);
+            if (_axisMark) Destroy(_axisMark.gameObject);
+            _axisMark = null;
         }
 
         /// <summary>Tâm các ô của khối trong hệ gốc rig, lấy từ BoxCollider (cùng nguồn với BuildSolidGeometry).</summary>
-        List<Vector2> BoxCells()
+        List<Vector2> Cells()
         {
             var cells = new List<Vector2>();
             foreach (var box in GetComponents<BoxCollider>())
@@ -482,12 +473,23 @@ namespace HoleOut.Runtime
             return cells;
         }
 
-        IceShell CreateIce(int layers, IceSettings settings)
+        /// <summary>Mặt trên thân khối trong hệ Visual: đỉnh mesh trừ phần vành nhô quanh hố của mesh bo góc.</summary>
+        float SurfaceTop()
         {
-            var cells = BoxCells();
-            if (cells.Count == 0) return null;
-            float top = transform.InverseTransformPoint(HoleWorldPosition).y + settings.topClearance;
-            return IceShell.Create(transform, cells, top, label.transform, settings, layers);
+            var bounds = solid.sharedMesh.bounds;
+            float topLocal = bounds.max.y - (baseVertexGreen > 0 ? RoundedRimRise : 0);
+            return visual.InverseTransformPoint(solid.transform.TransformPoint(new Vector3(bounds.center.x, topLocal, bounds.center.z))).y;
+        }
+
+        /// <summary>Bán kính ngoài của vành hố trong hệ Visual, đo từ renderer vành.</summary>
+        float RimRadius()
+        {
+            float radius = 0;
+            float unit = Mathf.Max(1e-4f, visual.lossyScale.x);
+            if (rimRenderers != null)
+                foreach (var r in rimRenderers)
+                    if (r) radius = Mathf.Max(radius, r.bounds.extents.x / unit);
+            return radius;
         }
     }
 }

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using HoleOut.Core;
 using UnityEngine;
 
@@ -30,6 +30,10 @@ namespace HoleOut.Runtime
 
         struct LiftState { public float t; public bool up; }
 
+        // Nghiêng lò xo của từng khối: góc (x quanh trục X, y quanh trục Z) và vận tốc góc.
+        struct TiltState { public Vector2 angle, speed; public Vector3 lastPos; public bool hasPos; }
+        readonly Dictionary<int, TiltState> _tilt = new Dictionary<int, TiltState>();
+
         public BlockView(GameSimulation sim, BoardVisuals visuals, BoardRig board)
         {
             _sim = sim;
@@ -60,6 +64,17 @@ namespace HoleOut.Runtime
             _board.CollectGateRenderers(block.color, into);
         }
 
+        /// <summary>Renderer của mọi khối còn trên bàn (mục tiêu booster nhấc, để làm sáng trên lớp tối).</summary>
+        public void CollectBlocks(List<Renderer> into)
+        {
+            foreach (var b in _sim.Board.Blocks)
+            {
+                if (!_blocks.TryGetValue(b.id, out var rig) || !rig) continue;
+                rig.GetComponentsInChildren(false, _rigRenderers);
+                into.AddRange(_rigRenderers);
+            }
+        }
+
         /// <summary>Khối chạm cổng khi khay đầy: lắc ngang ngắn như lắc đầu.</summary>
         public void PlayDockFull(int blockId)
         {
@@ -76,11 +91,21 @@ namespace HoleOut.Runtime
             return Vector3.right * Mathf.Sin(k * Mathf.PI * 6) * (1 - k) * _visuals.DockFullShake;
         }
 
+        /// <summary>Khối bí ẩn vừa lộ màu: phát particle tại tâm khối (chỉ hiển thị, luật lộ màu ở BlockBoard).</summary>
+        public void PlayReveal(int blockId)
+        {
+            if (!_blocks.TryGetValue(blockId, out var rig) || !rig) return;
+            OneShotEffect.Play(_visuals.MysteryRevealEffect, _board.blocksRoot, rig.HoleWorldPosition, rig.transform.rotation,
+                rig.transform.lossyScale.x * _visuals.MysteryEffectScale);
+        }
+
         /// <summary>Gỡ rig của khối vừa rời bàn để chuyển sang hiệu ứng thoát (có thể null nếu thiếu prefab).</summary>
         public BoardBlockRig Take(int blockId)
         {
             _blocks.TryGetValue(blockId, out var rig);
             _blocks.Remove(blockId);
+            _tilt.Remove(blockId);
+            if (rig) rig.SetTilt(Quaternion.identity);
             return rig;
         }
 
@@ -134,6 +159,7 @@ namespace HoleOut.Runtime
                     float k = 1 - Mathf.Exp(-_visuals.BlockSettleSharpness * dt);
                     rig.transform.position = Vector3.Lerp(p, target, k);
                 }
+                UpdateTilt(b.id, rig, dragging, dt);
                 rig.SetLook(_visuals.Palette.Get(b.mystery ? "M" : b.color), b.mystery, b.capacity, b.ice);
                 rig.SetIce(b.ice, _visuals.Ice);
                 rig.SetAxis(b.axis, _visuals.AxisMark, dragging ? Mathf.Clamp01(lift) : 0);
@@ -145,7 +171,38 @@ namespace HoleOut.Runtime
             _dead.Clear();
             foreach (var id in _blocks.Keys) if (!_alive.Contains(id)) _dead.Add(id);
             foreach (var id in _dead) { if (_blocks[id]) Object.Destroy(_blocks[id].gameObject); _blocks.Remove(id); }
-            foreach (var id in _dead) { _lift.Remove(id); _dropStart.Remove(id); }
+            foreach (var id in _dead) { _lift.Remove(id); _tilt.Remove(id); _dropStart.Remove(id); }
+        }
+
+        /// <summary>
+        /// Khối ngả theo hướng kéo như thạch; thả ra thì lò xo đưa về thẳng, lắc nhẹ vài nhịp.
+        /// Chỉ là hiệu ứng hiển thị, đọc vị trí rig đã tính xong.
+        /// </summary>
+        void UpdateTilt(int id, BoardBlockRig rig, bool dragging, float dt)
+        {
+            _tilt.TryGetValue(id, out var s);
+            var pos = rig.transform.position;
+            Vector2 goal = Vector2.zero;
+            if (dragging && s.hasPos && dt > 0)
+            {
+                var v = (pos - s.lastPos) / dt;
+                // Ngả đầu theo hướng chạy: đi tới (+z) thì nghiêng quanh X dương, đi phải (+x) thì quanh Z âm.
+                goal = new Vector2(v.z, -v.x) * _visuals.BlockTiltPerSpeed;
+                goal = Vector2.ClampMagnitude(goal, _visuals.BlockTiltMax);
+            }
+            s.lastPos = pos;
+            s.hasPos = true;
+            // Lò xo tắt dần, bước nhỏ để ổn định khi FPS thấp.
+            float k = _visuals.BlockTiltStiffness, c = _visuals.BlockTiltDamping;
+            for (float left = dt; left > 0; left -= 1 / 120f)
+            {
+                float h = Mathf.Min(left, 1 / 120f);
+                s.speed += ((goal - s.angle) * k - s.speed * c) * h;
+                s.angle += s.speed * h;
+            }
+            if (!dragging && s.angle.sqrMagnitude < 1e-4f && s.speed.sqrMagnitude < 1e-3f) s.angle = s.speed = Vector2.zero;
+            _tilt[id] = s;
+            rig.SetTilt(Quaternion.Euler(s.angle.x, 0, s.angle.y));
         }
 
         /// <summary>Nhịp nâng/hạ: trả về 0 (nằm) → 1 (nhấc), có nảy nhẹ ở cuối mỗi chiều.</summary>

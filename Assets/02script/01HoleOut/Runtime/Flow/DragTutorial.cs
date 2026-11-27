@@ -6,14 +6,17 @@ namespace HoleOut.Runtime
 {
     /// <summary>
     /// Hướng dẫn kéo khối ở màn có <see cref="LevelSO.tutorialFirstDrag"/>: phủ tối màn hình, chỉ khối và cổng cùng màu sáng,
-    /// ngón tay diễn mẫu thao tác kéo khối ra cổng, kèm lời nhắn; kết thúc khi khối đầu tiên ra cổng.
+    /// ngón tay diễn mẫu thao tác kéo khối ra cổng, kèm lời nhắn. Khối ra cổng thì sang bước hai: lớp tối chỉ chừa hố vừa mở
+    /// và nhóm nhân vật cùng màu đang chạy về nó, kèm lời nhắn; hố đầy và đóng thì khen một câu rồi kết thúc.
     /// Nước đi lấy từ lời giải đã kiểm tra của màn; màn chưa có lời giải thì chọn khối đầu tiên có cổng cùng màu.
     /// </summary>
     public sealed class DragTutorial
     {
         const string Message = "Drag blocks to the matching gate";
-        // Điểm cuối của ngón tay nằm ngoài mép bàn, ngay trên cổng (ô).
-        const float ExitReach = 0.5f;
+        const string RunnersMessage = "People of the same color run into the hole!";
+        const string PraiseMessage = "Perfect!";
+        // Bước hai tự tắt sau chừng này giây nếu hố chưa đóng (ví dụ người chơi đã thua).
+        const float RunnersTimeout = 12f;
 
         readonly GameHud _hud;
         readonly Camera _camera;
@@ -35,7 +38,12 @@ namespace HoleOut.Runtime
             _capture = new FocusCapture(camera, focusLayer);
         }
 
-        public bool Active => _blockId >= 0;
+        // Bước hai: id hố của khối hướng dẫn (-1 khi chưa biết) và thời gian còn lại.
+        bool _watching;
+        int _holeId = -1;
+        float _watchLeft;
+
+        public bool Active => _blockId >= 0 || _watching;
 
         public void Begin(LevelSO level, GameSimulation sim, GameView view)
         {
@@ -50,8 +58,9 @@ namespace HoleOut.Runtime
         public void Tick(IReadOnlyList<GameEvent> events, bool inputOpen)
         {
             if (!Active) return;
+            if (_watching) { TickRunners(events, inputOpen); return; }
             foreach (var e in events)
-                if (e.Type == GameEventType.BlockExited) { End(); return; }
+                if (e.Type == GameEventType.BlockExited && e.Id == _blockId) { BeginRunners(events); return; }
 
             var block = _sim.Board.Find(_blockId);
             if (block == null) { End(); return; }
@@ -64,9 +73,39 @@ namespace HoleOut.Runtime
             _hud.ShowTutorial(Message, _capture.Render(_focus), ScreenPath(block));
         }
 
+        void BeginRunners(IReadOnlyList<GameEvent> events)
+        {
+            _view.SetTutorialFocus(-1);
+            _capture.Release();
+            _blockId = -1;
+            _path.Clear();
+            _watching = true;
+            _watchLeft = RunnersTimeout;
+            _holeId = -1;
+            TickRunners(events, true);
+        }
+
+        void TickRunners(IReadOnlyList<GameEvent> events, bool inputOpen)
+        {
+            foreach (var e in events)
+            {
+                // Hố mở ra từ khối hướng dẫn là hố đầu tiên phóng lên khay sau khi khối ra cổng.
+                if (e.Type == GameEventType.HoleLaunched && _holeId < 0) _holeId = e.Id;
+                if (e.Type == GameEventType.HoleClosing && e.Id == _holeId) { End(); _hud.ShowNotice(PraiseMessage); return; }
+            }
+            _watchLeft -= Time.deltaTime;
+            if (_watchLeft <= 0 || _sim.Status != GameStatus.Playing) { End(); return; }
+            if (!inputOpen) { _hud.HideTutorial(); return; }
+            _focus.Clear();
+            if (_holeId >= 0) _view.CollectHoleFocus(_holeId, _focus);
+            _hud.ShowTutorial(RunnersMessage, _focus.Count > 0 ? _capture.Render(_focus) : null, null);
+        }
+
         public void End()
         {
-            if (Active) _view?.SetTutorialFocus(-1);
+            if (_blockId >= 0) _view?.SetTutorialFocus(-1);
+            _watching = false;
+            _holeId = -1;
             _hud.HideTutorial();
             _capture.Release();
             _blockId = -1;
@@ -101,46 +140,10 @@ namespace HoleOut.Runtime
             return false;
         }
 
-        /// <summary>Đường kéo của ngón tay (pixel màn hình): tâm khối, các ô trên đường đi rồi ra cổng.</summary>
         List<Vector2> ScreenPath(BlockData b)
         {
-            _screen.Clear();
-            float x = b.gx, y = b.gy;
-            _screen.Add(Project(x + b.w / 2f, y + b.h / 2f));
-            foreach (var p in _path)
-            {
-                x = p.x; y = p.y;
-                _screen.Add(Project(x + b.w / 2f, y + b.h / 2f));
-            }
-            if (_door.HasValue)
-            {
-                float cx = x + b.w / 2f, cy = y + b.h / 2f;
-                switch (_door.Value)
-                {
-                    case GateSide.Top: cy = -ExitReach; break;
-                    case GateSide.Bottom: cy = DragSolver.BoardHeight + ExitReach; break;
-                    case GateSide.Left: cx = -ExitReach; break;
-                    default: cx = DragSolver.BoardWidth + ExitReach; break;
-                }
-                // Không có đường đi định sẵn: ngón tay hướng thẳng vào tâm cổng.
-                if (_path.Count == 0) SnapToGate(b, ref cx, ref cy);
-                _screen.Add(Project(cx, cy));
-            }
+            DragGuide.ScreenPath(_camera, b, _path, _door, _sim.Board.Gates, _screen);
             return _screen;
         }
-
-        void SnapToGate(BlockData b, ref float cx, ref float cy)
-        {
-            foreach (var g in _sim.Board.Gates)
-            {
-                if (g.side != _door.Value || g.color != b.color) continue;
-                float mid = g.start + g.len / 2f;
-                if (g.side == GateSide.Top || g.side == GateSide.Bottom) cx = mid; else cy = mid;
-                return;
-            }
-        }
-
-        Vector2 Project(float boardX, float boardY) =>
-            _camera.WorldToScreenPoint(BoardSpace.BoardToWorld(boardX, boardY, 0, 0, BlockView.DragY));
     }
 }

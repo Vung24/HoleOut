@@ -16,6 +16,7 @@ namespace HoleOut.Runtime
         [SerializeField] Button closeInstructionsButton;
         [SerializeField] CanvasGroup homeControls;
         [SerializeField] RectTransform safeArea;
+        [SerializeField] HomeShowcase showcase;
         [Tooltip("Thanh tab đáy; đóng popup thì quay về tab Trang chủ.")]
         [SerializeField] NavigationBar navigation;
         [SerializeField] EventSystem eventSystem;
@@ -61,7 +62,7 @@ namespace HoleOut.Runtime
         {
             SafeAreaLayout.Apply(safeArea);
             int index = campaign ? PlayerProgress.ResolveIndex(campaign.levels.ConvertAll(l => l ? l.name : "")) : PlayerProgress.LevelIndex;
-            if (playLabel) playLabel.text = $"Chơi màn {index + 1}";
+            if (playLabel) playLabel.text = $"Play Level {index + 1}";
         }
 
         void Update() => SafeAreaLayout.Apply(safeArea);
@@ -73,7 +74,7 @@ namespace HoleOut.Runtime
         {
             if (!daily || !economy || economy.dailyCoins.Length == 0) return;
             bool canClaim = DailyRules.CanClaim(DailyRewardSave.Load(), Today);
-            if (dailyClaimLabel) dailyClaimLabel.text = canClaim ? "Nhận" : "Đóng";
+            if (dailyClaimLabel) dailyClaimLabel.text = canClaim ? "Claim" : "Close";
             BuildDaily();
             SetDialog(daily, true, dailyClaimButton);
         }
@@ -92,7 +93,7 @@ namespace HoleOut.Runtime
             SetDialog(daily, false, dailyButton);
         }
 
-        /// <summary>7 ô theo chu kỳ: đã nhận (mờ, "Đã nhận"), hôm nay (nền nổi bật), sắp tới.</summary>
+        /// <summary>7 ô theo chu kỳ: đã nhận (mờ, "Claimed"), hôm nay (nền nổi bật), sắp tới.</summary>
         void BuildDaily()
         {
             if (!dailyGrid || !economy) return;
@@ -113,10 +114,10 @@ namespace HoleOut.Runtime
                 var cream = albumCellColor;
                 bg.color = isToday ? Color.white : claimed ? new Color(cream.r, cream.g, cream.b, dailyClaimedColor.a) : cream;
                 bg.raycastTarget = false;
-                AddLabel(cell.transform, "Ngày " + (i + 1), 26, new Vector2(0, 0.72f), new Vector2(1, 0.95f), isToday);
+                AddLabel(cell.transform, "Day " + (i + 1), 26, new Vector2(0, 0.72f), new Vector2(1, 0.95f), isToday);
                 if (claimed)
                 {
-                    AddLabel(cell.transform, "Đã nhận", 24, new Vector2(0, 0.18f), new Vector2(1, 0.65f), false);
+                    AddLabel(cell.transform, "Claimed", 24, new Vector2(0, 0.18f), new Vector2(1, 0.65f), false);
                     continue;
                 }
 
@@ -160,7 +161,11 @@ namespace HoleOut.Runtime
                 return;
 
             playButton.interactable = false;
-            if (!SceneLoader.Load(gameplayScene, fadeColor, playLabel ? playLabel.font : null))
+            if (SceneLoader.Load(gameplayScene, fadeColor, playLabel ? playLabel.font : null))
+            {
+                if (showcase) showcase.StopForSceneChange();
+            }
+            else
                 playButton.interactable = true;
         }
 
@@ -193,7 +198,7 @@ namespace HoleOut.Runtime
         void UpdateEntranceAnimation()
         {
             bool enabled = Preferences.EntranceAnimation;
-            entranceAnimationValue.text = enabled ? "Bật" : "Tắt";
+            entranceAnimationValue.text = enabled ? "On" : "Off";
             entranceAnimationButton.image.color = enabled ? optionOnColor : optionOffColor;
         }
 
@@ -259,6 +264,7 @@ namespace HoleOut.Runtime
         {
             dialog.SetActive(open);
             homeControls.interactable = !open;
+            if (showcase) showcase.SetPopupOpen(open);
             if (!open && navigation) navigation.SelectHome();
             eventSystem.SetSelectedGameObject(focus.gameObject);
         }

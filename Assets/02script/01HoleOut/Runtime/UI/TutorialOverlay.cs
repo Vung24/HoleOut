@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -101,9 +101,11 @@ namespace HoleOut.Runtime
             _messageTime += dt;
             if (_message) _message.localScale = Vector3.one * OutBack(Mathf.Clamp01(_messageTime / 0.3f));
 
-            if (_finger) _finger.gameObject.SetActive(_handShown);
-            if (_ring) _ring.gameObject.SetActive(_handShown);
-            if (_handShown) AnimateFinger(dt);
+            // Chỉ vẽ tay khi có đủ đường kéo (ít nhất 2 điểm).
+            bool hand = _handShown && _path.Count >= 2;
+            if (_finger) _finger.gameObject.SetActive(hand);
+            if (_ring) _ring.gameObject.SetActive(hand);
+            if (hand) AnimateFinger(dt);
         }
 
         void AnimateFinger(float dt)
@@ -178,7 +180,7 @@ namespace HoleOut.Runtime
                 if (d <= seg && seg > 0) return Vector2.Lerp(_path[i - 1], _path[i], d / seg);
                 d -= seg;
             }
-            return _path[_path.Count - 1];
+            return _path.Count > 0 ? _path[_path.Count - 1] : Vector2.zero;
         }
 
         static float Smooth(float x) => x * x * (3 - 2 * x);

@@ -11,7 +11,7 @@ namespace HoleOut.Runtime
     {
         public Action OnPrev, OnRetry, OnNext, OnContinue, OnHome;
         public Action<BoosterType> OnBooster;
-        /// <summary>Nhận thưởng thắng; tham số true là nhân đôi.</summary>
+        public Action OnBoosterCancel;
         public Action<bool> OnClaim;
         public Action OnButtonClick;
 
@@ -23,29 +23,44 @@ namespace HoleOut.Runtime
         [SerializeField] RectTransform _topBarBottom, _bottomBar, _safe;
         [SerializeField] SettingsView _settingsView = new();
         [SerializeField] BoosterBar _boosterBar = new();
-        [SerializeField] GameplayPopup _gameplayPopup = new();
-        [Tooltip("Thông báo nổi giữa màn (đợt khối...).")]
-        [SerializeField] FloatingNotice _notice = new();
+        [Tooltip("Lớp UI chứa các popup nạp từ Addressables (đặt dưới lớp coin bay).")]
+        [SerializeField] RectTransform _popupLayer;
+        [Tooltip("Prefab popup hết chỗ.")]
+        [SerializeField] AddressablePopup<GameplayPopup> _gameplayPopup = new();
         [Tooltip("Lớp hướng dẫn: phủ tối, ngón tay, lời nhắn (tùy chọn).")]
         [SerializeField] TutorialOverlay _tutorial;
-
+        [Tooltip("Pháo giấy/pháo hoa phát khi hiện bảng thắng (tùy chọn).")]
+        [SerializeField] WinCelebration _winCelebration;
+        [Tooltip("Coin bay từ nút nhận thưởng về bộ đếm (tùy chọn).")]
+        [SerializeField] CoinFly _coinFly;
+        [Tooltip("Bảng mua thêm lượt booster.")]
+        [SerializeField] AddressablePopup<BoosterPurchasePopup> _boosterPurchase = new();
+        [Tooltip("Màn thông báo lớn cho bảng thắng và mở khóa booster (tùy chọn; trống thì dùng popup chung).")]
+        [SerializeField] AddressablePopup<ShowcasePopup> _showcase = new();
+        [Tooltip("Icon booster bay từ nút tới điểm tác dụng khi dùng.")]
+        [SerializeField] BoosterFly _boosterFly = new();
+        [SerializeField] CoinCounter _coinCounter;
+        [Tooltip("Thông báo nổi giữa màn (đợt khối...).")]
+        [SerializeField] FloatingNotice _notice = new();
         static readonly Vector3[] Corners = new Vector3[4];
 
-        public bool PanelVisible => _gameplayPopup.Visible;
+        public bool PanelVisible => IsVisible(_gameplayPopup.Instance) || IsVisible(_boosterPurchase.Instance) || IsVisible(_showcase.Instance);
         public bool BlocksBoardInput => PanelVisible || _settingsView.Visible;
         public TMP_FontAsset LevelFont => _level.font;
 
         public void Init()
         {
             _settingsView.Bind(Bind, () => OnPrev?.Invoke(), () => OnNext?.Invoke(), Retry, () => OnHome?.Invoke());
-            _boosterBar.Bind(Bind, type => OnBooster?.Invoke(type));
-            _gameplayPopup.Bind(Bind);
+            _boosterBar.Bind(Bind, type => OnBooster?.Invoke(type), () => OnBoosterCancel?.Invoke());
+            _gameplayPopup.Preload(_popupLayer, p => p.Bind(Bind));
+            _boosterPurchase.Preload(_popupLayer, p => p.Bind(Bind));
+            _showcase.Preload(_popupLayer, p => p.Bind(Bind));
             ApplySafeArea();
         }
 
         public void SetLevel(int levelNumber)
         {
-            string label = "Màn " + levelNumber;
+            string label = "Level " + levelNumber;
             if (_level.text != label) _level.text = label;
             _settingsView.SetLevel(label);
         }
@@ -53,22 +68,28 @@ namespace HoleOut.Runtime
         /// <summary>Đổi nền ô tên màn theo số đợt; báo popup khi vào màn nhiều đợt nếu chưa có popup khác.</summary>
         public void SetWaves(int waveCount, bool announce)
         {
-            bool multi = waveCount > 1;
-            if (_levelPill)
-            {
-                if (!_defaultPill) _defaultPill = _levelPill.sprite;
-                _levelPill.sprite = multi && _multiWavePill ? _multiWavePill : _defaultPill;
-            }
-            if (multi && announce && !PanelVisible)
-            {
-                _settingsView.Hide();
-                _gameplayPopup.ShowWaves(waveCount);
-            }
+            // bool multi = waveCount > 1;
+            // if (_levelPill)
+            // {
+            //     if (!_defaultPill) _defaultPill = _levelPill.sprite;
+            //     _levelPill.sprite = multi && _multiWavePill ? _multiWavePill : _defaultPill;
+            // }
+            // if (multi && announce && !PanelVisible)
+            // {
+            //     _settingsView.Hide();
+            //     _gameplayPopup.ShowWaves(waveCount);
+            // }
         }
 
         public void SetBooster(BoosterType type, bool locked, int unlockLevel, int count, bool usable, bool selected, bool buyable = false)
         {
             _boosterBar.SetBooster(type, locked, unlockLevel, count, usable, selected, buyable);
+        }
+
+        /// <summary>Icon booster bay từ nút tới mục tiêu và diễn tác dụng; xem <see cref="BoosterFly"/>.</summary>
+        public void PlayBoosterFly(BoosterType type, BoosterAct act, Func<Vector2?> target, Func<bool> apply, Func<bool> busy)
+        {
+            StartCoroutine(_boosterFly.Run(_boosterBar.Face(type), _safe ? _safe : transform as RectTransform, act, target, apply, busy));
         }
 
         public void SetBoosterHint(string text) => _boosterBar.SetHint(text);
@@ -88,32 +109,60 @@ namespace HoleOut.Runtime
             if (_tutorial) _tutorial.Hide();
         }
 
-        public void ShowWon(int coins = 0, int doubledCoins = 0, string body = null)
+        public void ShowWon(int coins = 0, int doubledCoins = 0)
         {
             _settingsView.Hide();
-            _gameplayPopup.ShowWon(coins, doubledCoins, body,
-                doubled => OnClaim?.Invoke(doubled), () => OnNext?.Invoke(), () => OnRetry?.Invoke());
+            _showcase.Use(p => p.ShowWon(coins, doubledCoins,
+                doubled => OnClaim?.Invoke(doubled), () => OnNext?.Invoke(), () => OnRetry?.Invoke()));
+            if (_winCelebration) _winCelebration.Play();
+        }
+
+        /// <summary>Coin bay từ đống vàng trên bảng thắng về bộ đếm; <paramref name="onDone"/> chạy khi bay xong, nút bị khóa trong lúc bay.</summary>
+        public void PlayCoinGain(bool doubled, Action onDone = null)
+        {
+            var showcase = _showcase.Instance;
+            if (!_coinFly || !_coinCounter || !showcase) { onDone?.Invoke(); return; }
+            showcase.SetButtonsInteractable(false);
+            _coinFly.Play(showcase.CoinSource(!doubled), _coinCounter.Icon, onDone);
         }
 
         public void ShowBoosterUnlocked(BoosterType type)
         {
             _settingsView.Hide();
-            _gameplayPopup.ShowBoosterUnlocked(type);
+            _showcase.Use(p => p.ShowBoosterUnlocked(type));
         }
 
         public void ShowBoosterPurchase(BoosterType type, int price, bool affordable, Action onPurchase)
         {
             _settingsView.Hide();
-            _gameplayPopup.ShowBoosterPurchase(type, price, affordable, onPurchase);
+            if (_gameplayPopup.Instance) _gameplayPopup.Instance.Hide();
+            _boosterPurchase.Use(p => p.Show(type, price, affordable, onPurchase));
         }
 
         public void ShowJammed(bool canContinue)
         {
             _settingsView.Hide();
-            _gameplayPopup.ShowJammed(canContinue, () => OnContinue?.Invoke(), () => OnRetry?.Invoke());
+            _gameplayPopup.Use(p => p.ShowJammed(canContinue, () => OnContinue?.Invoke(), () => OnRetry?.Invoke()));
         }
 
-        public void HidePanel() => _gameplayPopup.Hide();
+        public void HidePanel()
+        {
+            if (_gameplayPopup.Instance) _gameplayPopup.Instance.Hide();
+            if (_boosterPurchase.Instance) _boosterPurchase.Instance.Hide();
+            if (_showcase.Instance) _showcase.Instance.Hide();
+            if (_winCelebration) _winCelebration.Stop();
+        }
+
+        void OnDestroy()
+        {
+            _gameplayPopup.Release();
+            _boosterPurchase.Release();
+            _showcase.Release();
+        }
+
+        static bool IsVisible(GameplayPopup p) => p && p.Visible;
+        static bool IsVisible(BoosterPurchasePopup p) => p && p.Visible;
+        static bool IsVisible(ShowcasePopup p) => p && p.Visible;
 
         /// <summary>Phần chiều cao màn hình (tính từ đỉnh) mà thanh HUD trên đang chiếm.</summary>
         public float TopBarFraction()

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using HoleOut.Core;
 using UnityEngine;
 
@@ -70,6 +70,19 @@ namespace HoleOut.Runtime
             rig.transform.SetPositionAndRotation(BoardSpace.ToWorld(r.Route[0]), BoardSpace.FaceCamera);
             rig.transform.localScale = Vector3.one * _agentScale;
             _runners[runnerId] = rig;
+        }
+
+        readonly List<Renderer> _rigRenderers = new List<Renderer>();
+
+        /// <summary>Renderer của các nhân vật đang chạy về một hố, để làm sáng trên lớp tối.</summary>
+        public void CollectForHole(int holeId, List<Renderer> into)
+        {
+            foreach (var r in _sim.Runners)
+            {
+                if (r.HoleId != holeId || !_runners.TryGetValue(r.Id, out var rig) || !rig) continue;
+                rig.GetComponentsInChildren(false, _rigRenderers);
+                into.AddRange(_rigRenderers);
+            }
         }
 
         public void OnLanded(int runnerId)

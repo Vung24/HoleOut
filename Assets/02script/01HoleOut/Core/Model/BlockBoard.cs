@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 
 namespace HoleOut.Core
 {
@@ -37,10 +37,10 @@ namespace HoleOut.Core
 
         public GateData FindExitGate(BlockData b, GateSide? preferred)
         {
-            if (preferred.HasValue) return DragSolver.FindGate(b, b.gx, b.gy, Gates, preferred.Value);
+            if (preferred.HasValue) return DragSolver.FindGate(b, b.gx, b.gy, Gates, preferred.Value, Blocks);
             for (int s = 0; s < 4; s++)
             {
-                var g = DragSolver.FindGate(b, b.gx, b.gy, Gates, (GateSide)s);
+                var g = DragSolver.FindGate(b, b.gx, b.gy, Gates, (GateSide)s, Blocks);
                 if (g != null) return g;
             }
             return null;

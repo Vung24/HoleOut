@@ -13,10 +13,14 @@ namespace HoleOut.Runtime
     {
         const float BlockHandoffStart = 0.6f;
         const float HoleTakeoffScale = 0.7f;
+        const float HolePopAmount = 0.35f;
+        const float ExitStretch = 0.12f;
+        const float BodyShrinkStart = 0.3f;
         // Hố đầy: phồng nhẹ khi cửa đóng, rồi co lại biến mất (theo Timer của trạng thái Closing).
         const float ClosePopDuration = 0.3f, ClosePopAmount = 0.12f, ShrinkStart = 0.48f, ShrinkDuration = 0.18f;
         // Booster nhấc: độ cao vòng bay của khối qua bàn.
         const float LiftArcHeight = 1.4f;
+        const float SlideRate = 14f;
 
         sealed class BlockExit
         {
@@ -27,6 +31,8 @@ namespace HoleOut.Runtime
             public Vector3 Scale;
             /// <summary>Khối được nhấc: bay từ vị trí cũ qua bàn tới Start trước khi thoát.</summary>
             public bool Lifted;
+            /// <summary>Trục kéo giãn thân khối khi lao ra (trục cục bộ của khối, 0 = X, 2 = Z).</summary>
+            public int StretchAxis;
             public Vector3 LiftFrom;
         }
 
@@ -91,13 +97,13 @@ namespace HoleOut.Runtime
         /// </summary>
         public void AddExit(BlockData block, BoardBlockRig rig, GateSide side, Vector3 start, float extension, bool lifted)
         {
-            var direction = side switch
+            var direction = BoardSpace.LeanRotation * (side switch
             {
                 GateSide.Top => Vector3.forward,
                 GateSide.Bottom => Vector3.back,
                 GateSide.Left => Vector3.left,
                 _ => Vector3.right
-            };
+            });
             int length = BoardRig.IsHorizontal(side) ? block.h : block.w;
             // Đưa tâm khối ra ngoài mép cổng trong khi thân thu vào quanh miệng hố.
             float distance = (length * 0.5f - extension) * BoardSpace.BoardCell + BoardRig.Margin;
@@ -107,6 +113,7 @@ namespace HoleOut.Runtime
             var from = start;
             if (rig)
             {
+                rig.ClearAxisMark();
                 rig.SetSelected(true);
                 from = rig.transform.position;
                 rig.transform.position = start;
@@ -116,7 +123,8 @@ namespace HoleOut.Runtime
             }
             _exits[block.id] = new BlockExit
             {
-                Rig = rig, Start = start, End = end, HoleOffset = offset, Scale = scale, Lifted = lifted, LiftFrom = from
+                Rig = rig, Start = start, End = end, HoleOffset = offset, Scale = scale, Lifted = lifted, LiftFrom = from,
+                StretchAxis = BoardRig.IsHorizontal(side) ? 2 : 0
             };
         }
 
@@ -185,16 +193,24 @@ namespace HoleOut.Runtime
                     float handoff = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(BlockHandoffStart, 1, slide));
                     if (exit != null)
                     {
-                        float travel = 1 - (1 - slide) * (1 - slide);
+                        // Lao ra: nhích chậm rồi tăng tốc vọt qua cổng, thân giãn theo hướng thoát.
+                        float travel = slide * slide;
                         pos = Vector3.Lerp(exit.Start, exit.End, travel) + exit.HoleOffset;
                         if (exit.Rig)
                         {
-                            float bodyScale = 1 - handoff;
-                            exit.Rig.transform.localScale = exit.Scale * bodyScale;
+                            // Thu thân dần từ sớm với đường cong êm hai đầu, giãn nhẹ lên đỉnh giữa quãng rồi tự hết.
+                            float shrink = Mathf.InverseLerp(BodyShrinkStart, 1, slide);
+                            float bodyScale = 1 - shrink * shrink * shrink * (shrink * (6 * shrink - 15) + 10);
+                            float stretch = ExitStretch * Mathf.Sin(Mathf.PI * slide);
+                            var size = exit.Scale * bodyScale;
+                            size[exit.StretchAxis] *= 1 + stretch;
+                            size[2 - exit.StretchAxis] *= 1 - stretch * 0.5f;
+                            exit.Rig.transform.localScale = size;
                             exit.Rig.transform.position = pos - exit.HoleOffset * bodyScale;
                         }
                     }
-                    scale = HoleTakeoffScale * handoff;
+                    // Hố hiện ra nảy nhẹ trước khi cất cánh.
+                    scale = HoleTakeoffScale * handoff * (1 + HolePopAmount * Mathf.Sin(Mathf.PI * handoff));
                 }
                 else
                 {
@@ -211,6 +227,8 @@ namespace HoleOut.Runtime
             {
                 FinishExit(exit);
                 _exits.Remove(h.Id);
+                // Khay đổi số chỗ (booster thêm chỗ): hố đang đậu trượt êm sang chỗ mới thay vì nhảy.
+                pos = Vector3.Lerp(rig.transform.position, slot, 1 - Mathf.Exp(-SlideRate * Time.deltaTime));
                 if (h.State == HoleState.Closing)
                 {
                     float t = (float)h.Timer;
@@ -222,6 +240,28 @@ namespace HoleOut.Runtime
             rig.transform.position = pos;
             rig.SetCount(h.RemainingCapacity);
             rig.transform.localScale = Vector3.one * Scale * scale * rig.CatchScale(_visuals.CatchPunch);
+        }
+
+        /// <summary>Renderer của các hố đã đáp lên khay (mục tiêu nam châm, để làm sáng trên lớp tối).</summary>
+        public void CollectDocked(List<Renderer> into)
+        {
+            if (_sim == null) return;
+            foreach (var h in _sim.Dock.Docked)
+            {
+                if (h.State != HoleState.Docked || !_holes.TryGetValue(h.Id, out var rig) || !rig) continue;
+                rig.GetComponentsInChildren(false, _rigRenderers);
+                into.AddRange(_rigRenderers);
+            }
+        }
+
+        readonly List<Renderer> _rigRenderers = new List<Renderer>();
+
+        /// <summary>Renderer của một hố (đang bay hay đã đáp), để làm sáng trên lớp tối.</summary>
+        public void CollectHole(int holeId, List<Renderer> into)
+        {
+            if (!_holes.TryGetValue(holeId, out var rig) || !rig) return;
+            rig.GetComponentsInChildren(false, _rigRenderers);
+            into.AddRange(_rigRenderers);
         }
 
         /// <summary>Id hố đã đáp lên khay nằm dưới tia chạm; -1 nếu không trúng.</summary>

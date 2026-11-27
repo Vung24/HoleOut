@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using HoleOut.Core;
 using TMPro;
@@ -41,7 +41,7 @@ namespace HoleOut.Runtime
         [Header("Prefab")]
         public AgentRig agentPrefab;
         public HoleRig holePrefab;
-        public GameObject dockSlotPrefab;
+        public DockSocket dockSlotPrefab;
         public GameObject holeCompleteEffect;
         [Tooltip("Bàn khối 6×4 dựng sẵn. Tạo bằng Tools/HoleOut/Build Level Prefabs.")]
         public BoardRig boardPrefab;
@@ -127,10 +127,22 @@ namespace HoleOut.Runtime
         [Range(0, 20f)] public float blockDropHeight = 4f;
         [Tooltip("Độ trễ rơi theo mỗi ô chéo tính từ góc bàn (giây).")]
         [Range(0, 0.3f)] public float blockDropStagger = 0.035f;
+        [Tooltip("Góc nghiêng khối theo tốc độ kéo (độ trên mỗi đơn vị/giây); 0 = tắt.")]
+        [Range(0, 6f)] public float blockTiltPerSpeed = 2.2f;
+        [Tooltip("Góc nghiêng tối đa của khối khi kéo (độ).")]
+        [Range(0, 20f)] public float blockTiltMax = 10f;
+        [Tooltip("Độ cứng lò xo nghiêng: lớn thì bám nhanh, lắc ngắn.")]
+        [Range(20, 600f)] public float blockTiltStiffness = 260f;
+        [Tooltip("Độ tắt dần của lò xo nghiêng: nhỏ thì lắc nhiều nhịp như thạch.")]
+        [Range(2, 40f)] public float blockTiltDamping = 11f;
         [Tooltip("Ô nền bàn khối, lát mỗi ô một sprite. Trống thì chỉ dùng mặt khay.")]
         public Sprite boardCellSprite;
         [Tooltip("Vỏ băng phủ khối đóng băng: nứt khi khối khác rời bàn, vỡ khi hết lớp.")]
         public IceSettings ice = new IceSettings();
+        [Tooltip("Particle phát khi khối bí ẩn lộ màu (VFX/BlockMechanics/Hidden/BurstSecret).")]
+        public GameObject mysteryRevealEffect;
+        [Range(0.1f, 3f), Tooltip("Tỉ lệ particle lộ màu so với một ô của bàn.")]
+        public float mysteryEffectScale = 0.8f;
         [Tooltip("Mũi tên khắc chìm hai đầu trên khối chỉ trượt theo một trục.")]
         public AxisMarkSettings axisMark = new AxisMarkSettings();
 

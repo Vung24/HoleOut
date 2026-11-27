@@ -12,7 +12,7 @@ namespace HoleOut.Runtime
     {
         readonly PictureVisuals _visuals;
         readonly Transform _poolRoot;
-        readonly GameObject _seatedTemplate;
+        readonly SeatedCell _seatedTemplate;
         readonly Stack<AgentRig> _agents = new Stack<AgentRig>();
         readonly Stack<MeshRenderer> _seated = new Stack<MeshRenderer>();
         readonly MaterialPropertyBlock _seatedBlock = new MaterialPropertyBlock();
@@ -31,8 +31,8 @@ namespace HoleOut.Runtime
             // Mẫu khối ngồi: gốc tại chân nhân vật, con giữ biến đổi cục bộ như trong prefab.
             var src = visuals.AgentPrefab.seated;
             var mesh = src.GetComponent<MeshFilter>().sharedMesh;
-            _seatedTemplate = new GameObject("SeatedTemplate");
-            _seatedTemplate.SetActive(false);
+            _seatedTemplate = new GameObject("SeatedTemplate").AddComponent<SeatedCell>();
+            _seatedTemplate.gameObject.SetActive(false);
             _seatedTemplate.transform.SetParent(root, false);
             var child = new GameObject("Seated", typeof(MeshFilter), typeof(MeshRenderer));
             child.transform.SetParent(_seatedTemplate.transform, false);
@@ -40,7 +40,8 @@ namespace HoleOut.Runtime
             child.transform.localRotation = src.transform.localRotation;
             child.transform.localScale = src.transform.localScale;
             child.GetComponent<MeshFilter>().sharedMesh = mesh;
-            child.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            _seatedTemplate.body = child.GetComponent<MeshRenderer>();
+            _seatedTemplate.body.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             SeatedFootprint = mesh.bounds.size.x * src.transform.localScale.x;
             SeatedHeight = mesh.bounds.size.z * src.transform.localScale.z;
         }
@@ -65,14 +66,7 @@ namespace HoleOut.Runtime
         /// <summary>Ô ngồi; gốc biến đổi là <c>transform.parent</c> của renderer trả về.</summary>
         public MeshRenderer AcquireSeated(string color, Transform parent, Vector3 scale)
         {
-            MeshRenderer r;
-            if (_seated.Count > 0) r = _seated.Pop();
-            else
-            {
-                // The template is built at runtime; resolve the new instance once and keep it in the pool.
-                var go = Object.Instantiate(_seatedTemplate, _poolRoot);
-                r = go.GetComponentInChildren<MeshRenderer>(true);
-            }
+            var r = _seated.Count > 0 ? _seated.Pop() : Object.Instantiate(_seatedTemplate, _poolRoot).body;
             var root = r.transform.parent;
             root.SetParent(parent, false);
             root.localScale = scale;

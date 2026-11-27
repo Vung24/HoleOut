@@ -85,13 +85,13 @@ namespace HoleOut.Runtime
 
         void OnPreferenceChanged(PreferenceKey p)
         {
-            if (p == PreferenceKey.Sound) UpdateMusic();
+            if (p == PreferenceKey.Music) UpdateMusic();
         }
 
         void UpdateMusic()
         {
             if (_music == null) return;
-            if (music != null && Preferences.Sound)
+            if (music != null && Preferences.Music)
             {
                 _music.clip = music;
                 _music.volume = musicVolume;

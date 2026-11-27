@@ -36,15 +36,15 @@ namespace HoleOut.Runtime
         /// <summary>Bộ màu chuẩn của tranh. M (cũng là ô bí ẩn) và E dùng chung màu Gray.</summary>
         public static readonly Swatch[] Standard =
         {
-            new Swatch(0, "L", "Blue", 0x009EFF, 0x2AC8FF, 0x008AE4, 0x0073FF),
-            new Swatch(1, "A", "Dark Blue", 0x004EED, 0x3879FF, 0x003AD4, 0x0E39CC),
+            new Swatch(0, "L", "Blue", 0x2E9BEF, 0x6FBDF5, 0x1F7FCC, 0x1F73E0),
+            new Swatch(1, "A", "Dark Blue", 0x3550DB, 0x6C82EC, 0x263CB4, 0x2238BC),
             new Swatch(2, "D", "Black", 0x403F40, 0x686868, 0x2F2E30, 0x2F2F2F),
             new Swatch(3, "G", "Green", 0x74C927, 0x9AE55C, 0x52B827, 0x3FAC1D),
             new Swatch(4, "O", "Orange", 0xFF8000, 0xFFAE22, 0xF85C00, 0xFF6200),
             new Swatch(5, "B", "Pink", 0xF751D5, 0xFF87E4, 0xE83DB8, 0xC04983),
             new Swatch(6, "P", "Purple", 0x9F13E2, 0xBE58E7, 0x8F03C6, 0x7829E1),
             new Swatch(7, "R", "Red", 0xE50025, 0xFF5E7B, 0xB4001C, 0xA00D0D),
-            new Swatch(8, "Q", "Turquoise", 0x00D4E1, 0x7EE6FA, 0x009DCD, 0x2FAACF),
+            new Swatch(8, "Q", "Turquoise", 0x1FC7B4, 0x74E0D2, 0x129C90, 0x1AA899),
             new Swatch(9, "Y", "Yellow", 0xF7D205, 0xFCEF8A, 0xF7AC05, 0xD2A626),
             new Swatch(10, "W", "White", 0xF1E6EC, 0xFAF6F8, 0xD8C8D7, 0xCCCCCC),
             new Swatch(11, "T", "Brown", 0x743310, 0xA86A4B, 0x5E260C, 0x613E23),

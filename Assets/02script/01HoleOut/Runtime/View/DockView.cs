@@ -41,15 +41,16 @@ namespace HoleOut.Runtime
             if (rimMaterial && rimMaterial.HasProperty(BaseColorId)) _rimColor = rimMaterial.GetColor(BaseColorId);
             else _rim = null;
 
-            var probe = visuals.SlotPrefab.GetComponentInChildren<MeshRenderer>(true);
+            var probe = visuals.SlotPrefab.Socket;
             _slotUnit = probe ? Mathf.Max(0.01f, probe.bounds.size.x) : 1;
             for (int i = 0; i < _slots.Length; i++)
             {
-                var slot = Object.Instantiate(visuals.SlotPrefab, _root).transform;
+                var socket = Object.Instantiate(visuals.SlotPrefab, _root);
+                var slot = socket.transform;
                 slot.name = "Socket" + (i + 1);
                 _slots[i] = slot;
-                // Hốc là mesh của prefab ô chờ (renderer đầu tiên); bóng tròn bên dưới không đổi màu.
-                _socketRenderers[i] = slot.GetComponentInChildren<MeshRenderer>(true);
+                // Hốc là renderer gắn sẵn trong DockSocket; bóng tròn bên dưới không đổi màu.
+                _socketRenderers[i] = socket.Socket;
             }
             var socketMaterial = _socketRenderers[0] ? _socketRenderers[0].sharedMaterial : null;
             _socketColor = socketMaterial && socketMaterial.HasProperty(BaseColorId) ? socketMaterial.GetColor(BaseColorId) : Color.black;
@@ -101,23 +102,47 @@ namespace HoleOut.Runtime
             r.SetPropertyBlock(_warnProps);
         }
 
-        /// <summary>Đặt lại hốc khi số vị trí thay đổi; không làm gì nếu giữ nguyên.</summary>
+        // Đổi số chỗ giữa màn (booster thêm chỗ): các hốc cũ trượt sang chỗ mới, hốc mới phồng ra.
+        const float RelayoutTime = 0.35f;
+        readonly Vector3[] _fromPos = new Vector3[Dock.MaxSlotsLimit];
+        readonly Vector3[] _toPos = new Vector3[Dock.MaxSlotsLimit];
+        readonly bool[] _appearing = new bool[Dock.MaxSlotsLimit];
+        float _slotScale, _relayoutStart = -999f;
+
+        /// <summary>Đặt lại hốc khi số vị trí thay đổi; lần đầu đặt thẳng, các lần sau chuyển động mượt.</summary>
         public void Render(GameSimulation sim)
         {
             int count = sim.Dock.SlotCount;
-            if (count == _shownCount) return;
-            _shownCount = count;
-            float spacing = count > 1 ? (float)Vec2.Distance(sim.Layout.DockSlot(0, count), sim.Layout.DockSlot(1, count)) : 1.2f;
-            float scale = spacing * _socketFill / _slotUnit;
-            for (int i = 0; i < _slots.Length; i++)
+            if (count != _shownCount)
             {
-                var slot = _slots[i];
-                slot.gameObject.SetActive(i < count);
-                if (i >= count) continue;
-                slot.position = BoardSpace.ToWorld(sim.Layout.DockSlot(i, count), 0.01f);
-                slot.localScale = Vector3.one * scale;
+                bool animate = _shownCount > 0 && count > _shownCount;
+                float spacing = count > 1 ? (float)Vec2.Distance(sim.Layout.DockSlot(0, count), sim.Layout.DockSlot(1, count)) : 1.2f;
+                _slotScale = spacing * _socketFill / _slotUnit;
+                for (int i = 0; i < _slots.Length; i++)
+                {
+                    if (i >= count) { _slots[i].gameObject.SetActive(false); continue; }
+                    _toPos[i] = BoardSpace.ToWorld(sim.Layout.DockSlot(i, count), 0.01f);
+                    _appearing[i] = animate && i >= _shownCount;
+                    _fromPos[i] = animate && !_appearing[i] ? _slots[i].position : _toPos[i];
+                    _slots[i].gameObject.SetActive(true);
+                }
+                _relayoutStart = animate ? Time.time : -999f;
+                _shownCount = count;
+            }
+            float k = Mathf.Clamp01((Time.time - _relayoutStart) / RelayoutTime);
+            if (k >= 1 && _relayoutDone) return;
+            _relayoutDone = k >= 1;
+            float move = BoardSpace.Smooth(k);
+            // Hốc mới: phồng quá 1 một chút rồi về đúng cỡ.
+            float pop = k < 0.7f ? Mathf.Lerp(0, 1.15f, k / 0.7f) : Mathf.Lerp(1.15f, 1, (k - 0.7f) / 0.3f);
+            for (int i = 0; i < count; i++)
+            {
+                _slots[i].position = Vector3.Lerp(_fromPos[i], _toPos[i], move);
+                _slots[i].localScale = Vector3.one * _slotScale * (_appearing[i] ? pop : 1);
             }
         }
+
+        bool _relayoutDone;
 
         public void Clear()
         {

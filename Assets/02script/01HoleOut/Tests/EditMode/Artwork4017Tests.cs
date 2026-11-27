@@ -63,10 +63,11 @@ namespace HoleOut.Tests
                 float spacing = (float)Vec2.Distance(layout.DockSlot(0, Dock.MaxSlotsLimit), layout.DockSlot(1, Dock.MaxSlotsLimit));
                 float holeScale = spacing * visuals.dockHoleFill / hole.baseRenderer.bounds.size.x;
                 float openingRadius = Mathf.Min(hole.stencil.bounds.extents.x, hole.stencil.bounds.extents.z) * holeScale;
+                // RunnerView cho nhân vật đáp vào tâm hố (r.Target), nên làn vào không cộng thêm.
                 // Giới hạn bảo thủ cho toàn bộ phần hạ xuống: chưa tính thân thu nhỏ ở cuối cú nhảy.
                 double remainingTravel = (MotionConfig.LedgeOffset - MotionConfig.RouteOvershoot) * 0.25;
-                Assert.Less(MotionConfig.EntryRadius + remainingTravel + bodyRadius, openingRadius,
-                    "Làn đáp, đoạn tiến ngang cuối và thân đang nhảy phải nằm lọt trong miệng hố.");
+                Assert.Less(remainingTravel + bodyRadius, openingRadius,
+                    "Đoạn tiến ngang cuối và thân đang nhảy phải nằm lọt trong miệng hố.");
             }
             finally
             {
@@ -76,19 +77,22 @@ namespace HoleOut.Tests
         }
 
         [Test]
-        public void Picture_ContainsAll1600CellsAndSixExactColors()
+        public void Picture_IsTrimmedTo625CellsWithSixExactColors()
         {
             var level = AssetDatabase.LoadAssetAtPath<LevelSO>(Path);
             Assert.IsNotNull(level);
-            Assert.AreEqual(40, level.data.Columns);
-            Assert.AreEqual(40, level.data.Rows);
+            // Tranh gốc 40 × 40 được lược còn đúng cỡ khung tranh 25 × 25.
+            Assert.AreEqual(25, level.data.Columns);
+            Assert.AreEqual(25, level.data.Rows);
             Assert.AreEqual(PictureDisplayMode.FullPicture, level.data.displayMode);
             Assert.IsTrue(level.visuals.useSeatedMaterial);
             var cells = string.Concat(level.data.grid);
+            Assert.AreEqual(625, cells.Length);
             foreach (var (code, count, hex) in new[]
             {
-                ("D", 137, "403F40"), ("G", 71, "74C927"), ("O", 940, "FF8000"),
-                ("Y", 215, "F7D205"), ("K", 188, "067F13"), ("C", 49, "E4C891")
+                // Số ô sau khi lược, đối chiếu riêng từ Artwork4017.json theo quy tắc lược của builder.
+                ("D", 77, "403F40"), ("G", 39, "74C927"), ("O", 210, "FF8000"),
+                ("Y", 177, "F7D205"), ("K", 79, "067F13"), ("C", 43, "E4C891")
             })
             {
                 Assert.AreEqual(count, cells.Count(c => c.ToString() == code), code);
@@ -108,8 +112,8 @@ namespace HoleOut.Tests
             var layout = (DefaultBoardLayout)sim.Layout;
             var (min, max) = DefaultBoardLayout.FrameBounds();
             double half = layout.Cell / 2;
-            foreach (int col in new[] { 0, 39 })
-                foreach (int row in new[] { 0, 39 })
+            foreach (int col in new[] { 0, level.data.Columns - 1 })
+                foreach (int row in new[] { 0, level.data.Rows - 1 })
                 {
                     var p = layout.CellToWorld(col, row);
                     Assert.GreaterOrEqual(p.X - half, min.X - 1e-6);

@@ -7,8 +7,8 @@ using UnityEngine.UI;
 
 namespace HoleOut.Runtime
 {
-    [Serializable]
-    internal sealed class GameplayPopup
+    /// <summary>Popup chung có thẻ: hết chỗ trên khay (thêm khay/chơi lại). Nạp từ prefab qua Addressables.</summary>
+    public sealed class GameplayPopup : MonoBehaviour
     {
         [SerializeField] GameObject _panel;
         [SerializeField] TMP_Text _panelTitle, _panelBody;
@@ -18,11 +18,17 @@ namespace HoleOut.Runtime
         [SerializeField] Color _primaryColor = new Color32(119, 88, 204, 255);
         [SerializeField] Color _disabledPrimaryColor = new Color32(170, 170, 190, 255);
 
+        [Tooltip("Thẻ popup; khi chỉ có một nút, thẻ thu ngắn bằng khoảng cách giữa hai nút xếp dọc.")]
+        [SerializeField] RectTransform _card;
+
         Action _onPrimary, _onSecondary;
-        RectTransform _primaryRect;
-        Vector2 _primaryBasePos;
+        RectTransform _primaryRect, _secondaryRect;
+        Vector2 _primaryBasePos, _secondaryBasePos, _cardBaseSize;
 
         public bool Visible => _panel != null && _panel.activeSelf;
+
+        /// <summary>Khung nút chính hoặc nút phụ, làm điểm bắt đầu cho hiệu ứng coin bay.</summary>
+        public RectTransform ButtonRect(bool primary) => (RectTransform)(primary ? _primary : _secondary).transform;
 
         public void Bind(Action<Button, UnityAction> bind)
         {
@@ -30,50 +36,16 @@ namespace HoleOut.Runtime
             bind(_secondary, () => _onSecondary?.Invoke());
         }
 
-        public void ShowWon(int coins, int doubledCoins, string body,
-            Action<bool> onClaim, Action onNext, Action onRetry)
-        {
-            const string defaultBody = "Cả đám đông đã về hố!";
-            if (coins > 0)
-                Show("Hoàn thành!", string.IsNullOrEmpty(body) ? defaultBody : body,
-                    $"x2  +{doubledCoins}", true, () => onClaim(true), $"Nhận +{coins}", () => onClaim(false));
-            else
-                Show("Hoàn thành!", defaultBody, "Màn tiếp", true, onNext, "Chơi lại", onRetry);
-        }
-
-        public void ShowBoosterUnlocked(BoosterType type)
-        {
-            Show("Booster mới!", DescribeBooster(type), "Đã hiểu", true, Hide, null, null);
-        }
-
-        public void ShowBoosterPurchase(BoosterType type, int price, bool affordable, Action onPurchase)
-        {
-            string priceText = affordable ? $"Giá: {price} coin." : $"Cần {price} coin để mua.";
-            Show("Mua thêm lượt", $"{DescribeBooster(type)}\n{priceText}", "Mua", affordable, () =>
-            {
-                Hide();
-                onPurchase();
-            }, "Đóng", Hide);
-        }
-
-        static string DescribeBooster(BoosterType type) =>
-            type switch
-            {
-                BoosterType.Lift => "Nhấc khối: chạm một khối để đưa thẳng ra cổng cùng màu.",
-                BoosterType.ExtraSlot => "Thêm khay: mở thêm một chỗ trên khay chờ.",
-                _ => "Nam châm: chạm một hố trên khay để hút ngay nhân vật cùng màu."
-            };
-
         public void ShowWaves(int waveCount)
         {
-            Show("Nhiều đợt!", $"Màn này có {waveCount} đợt khối.\nDọn sạch bàn để đợt tiếp theo xuất hiện.",
-                "Chơi", true, Hide, null, null);
+            Show("Multiple Waves!", $"This level has {waveCount} block waves.\nClear the board to bring in the next wave.",
+                "Play", true, Hide, null, null);
         }
 
         public void ShowJammed(bool canContinue, Action onContinue, Action onRetry)
         {
-            Show("Hết chỗ!", canContinue ? "Khay chờ đã đầy.\nThêm 1 khay để chơi tiếp?" : "Khay chờ đã đầy và không thể thêm khay.",
-                canContinue ? "Thêm khay" : "Đã tối đa", canContinue, onContinue, "Chơi lại", onRetry);
+            Show("Out of Space!", canContinue ? "The tray is full.\nAdd 1 slot to keep playing?" : "The tray is full and no more slots can be added.",
+                canContinue ? "Extra Slot" : "Maxed Out", canContinue, onContinue, "Retry", onRetry);
         }
 
         public void Hide()
@@ -92,12 +64,19 @@ namespace HoleOut.Runtime
             if (!_primaryRect)
             {
                 _primaryRect = (RectTransform)_primary.transform;
+                _secondaryRect = (RectTransform)_secondary.transform;
                 _primaryBasePos = _primaryRect.anchoredPosition;
+                _secondaryBasePos = _secondaryRect.anchoredPosition;
+                if (_card) _cardBaseSize = _card.sizeDelta;
             }
 
             bool hasSecondary = secondary != null;
             _secondary.gameObject.SetActive(hasSecondary);
-            _primaryRect.anchoredPosition = hasSecondary ? _primaryBasePos : new Vector2(0, _primaryBasePos.y);
+            // Hai nút xếp dọc: thiếu nút phụ thì nút chính xuống chỗ nút phụ và thẻ ngắn lại tương ứng.
+            _primaryRect.anchoredPosition = hasSecondary ? _primaryBasePos : _secondaryBasePos;
+            if (_card)
+                _card.sizeDelta = hasSecondary ? _cardBaseSize
+                    : _cardBaseSize - new Vector2(0, Mathf.Abs(_primaryBasePos.y - _secondaryBasePos.y));
             if (hasSecondary) _secondaryText.text = secondary;
             _onPrimary = onPrimary;
             _onSecondary = onSecondary;

@@ -12,7 +12,7 @@ namespace HoleOut.EditorTools
 {
     public static class BoardBlockPrefabBuilder
     {
-        public const string PrefabPath = "Assets/03prefab/HoleOut/BoardBlock.prefab";
+        public const string PrefabPath = "Assets/03prefab/Gameplay/BoardBlock.prefab";
         const string Art = "Assets/04art/BoardArtKit/Textures/Blocks/Blue/";
         const string ResourcesPath = "Assets/04art/BoardBlock";
 
@@ -65,7 +65,7 @@ namespace HoleOut.EditorTools
             return prefab;
         }
 
-        static string ShapePath(string shapeName) => "Assets/03prefab/HoleOut/BoardBlock_" + shapeName + ".prefab";
+        static string ShapePath(string shapeName) => "Assets/03prefab/Gameplay/BoardBlock_" + shapeName + ".prefab";
 
         /// <summary>
         /// Tạo prefab khối mới theo các ô nối cạnh; mỗi ô một đơn vị.

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 
 namespace HoleOut.Core
 {
@@ -30,7 +30,7 @@ namespace HoleOut.Core
             {
                 int p = queue.Dequeue();
                 int x = p % DragSolver.BoardWidth, y = p / DragSolver.BoardWidth;
-                if (AtGate(b, x, y, gates)) { found = true; break; }
+                if (GateAt(b, x, y, gates, blocks).HasValue) { found = true; break; }
                 for (int d = 0; d < 4; d++)
                 {
                     int nx = x + Dx[d], ny = y + Dy[d];
@@ -41,12 +41,10 @@ namespace HoleOut.Core
             return found;
         }
 
-        static bool AtGate(BlockData b, int x, int y, IReadOnlyList<GateData> gates) => GateAt(b, x, y, gates).HasValue;
-
-        static GateSide? GateAt(BlockData b, int x, int y, IReadOnlyList<GateData> gates)
+        static GateSide? GateAt(BlockData b, int x, int y, IReadOnlyList<GateData> gates, IReadOnlyList<BlockData> blocks)
         {
             for (int s = 0; s < 4; s++)
-                if (DragSolver.FindGate(b, x, y, gates, (GateSide)s) != null) return (GateSide)s;
+                if (DragSolver.FindGate(b, x, y, gates, (GateSide)s, blocks) != null) return (GateSide)s;
             return null;
         }
 
@@ -65,7 +63,7 @@ namespace HoleOut.Core
             {
                 int p = queue.Dequeue();
                 int x = p % W, y = p / W;
-                var door = GateAt(b, x, y, gates);
+                var door = GateAt(b, x, y, gates, blocks);
                 if (door.HasValue)
                 {
                     var path = new List<GridPoint>();

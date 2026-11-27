@@ -12,11 +12,11 @@ namespace HoleOut.EditorTools
     /// <summary>
     /// Tạo prefab hình ảnh cho Hole Out từ art có sẵn của dự án (nhân vật, hố, khay, hiệu ứng)
     /// rồi bỏ các script gameplay cũ khỏi bản sao. Đọc material theo màu từ ColorSO.
-    /// Kết quả: Assets/03prefab/HoleOut/*.prefab và Assets/07data/HoleOutVisuals.asset.
+    /// Kết quả: Assets/03prefab/Gameplay/*.prefab và Assets/07data/HoleOutVisuals.asset.
     /// </summary>
     public static class VisualsBuilder
     {
-        const string PrefabFolder = "Assets/03prefab/HoleOut";
+        const string PrefabFolder = "Assets/03prefab/Gameplay";
         const string MaterialFolder = "Assets/04art/Material/HoleOut";
         public const string VisualsPath = "Assets/07data/HoleOutVisuals.asset";
         const string ColorSoPath = "Assets/07data/MonoBehaviour/ColorSO.asset";
@@ -47,8 +47,10 @@ namespace HoleOut.EditorTools
             visuals.agentPrefab = BuildAgent();
             visuals.font = BuildFont();
             visuals.holePrefab = BuildHole(visuals.font);
-            visuals.dockSlotPrefab = BuildClean("Assets/03prefab/Slot.prefab", "HoleOutDockSlot", new string[0], null);
-            visuals.holeCompleteEffect = BuildClean("Assets/03prefab/HoleComplete.prefab", "HoleOutHoleComplete", new string[0], null);
+            visuals.dockSlotPrefab = BuildClean("Assets/03prefab/Gameplay/Source/Slot.prefab", "HoleOutDockSlot", new string[0],
+                go => go.AddComponent<DockSocket>().EditorSetSocket(go.GetComponentInChildren<MeshRenderer>(true)))
+                .GetComponent<DockSocket>();
+            visuals.holeCompleteEffect = BuildClean("Assets/03prefab/Gameplay/Source/HoleComplete.prefab", "HoleOutHoleComplete", new string[0], null);
             visuals.boardMaterial = LitMaterial("HoleOutBoard", new Color(0.42f, 0.5f, 0.62f));
             visuals.pictureMaterial = LitMaterial("HoleOutPicture", new Color(0.96f, 0.93f, 0.86f));
             visuals.groundMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/04art/Material/Ground.mat");
@@ -145,7 +147,7 @@ namespace HoleOut.EditorTools
 
         static AgentRig BuildAgent()
         {
-            var go = BuildCleanInstance("Assets/03prefab/AiAgent.prefab", AgentDropChildren);
+            var go = BuildCleanInstance("Assets/03prefab/Gameplay/Source/AiAgent.prefab", AgentDropChildren);
             var rig = go.AddComponent<AgentRig>();
             foreach (var t in go.GetComponentsInChildren<Transform>(true))
             {
@@ -161,13 +163,15 @@ namespace HoleOut.EditorTools
 
         /// <summary>
         /// Bóng tròn mềm dưới chân nhân vật (mesh + texture bóng giả có sẵn). Không dùng bóng đèn thật:
-        /// hướng bóng giữ cố định xuống-phải cho khớp mặt trước tối của ô tranh và bóng khối/khay chờ.
+        /// bóng đổ ra sau và hơi lệch phải để khớp mép sáng phía trước của nhân vật.
         /// </summary>
         public static void AddAgentShadow(AgentRig rig)
         {
             // Dưới đất: nhân vật/ô phía trước che bóng như bình thường.
-            rig.shadow = ShadowQuad(rig, "BlobShadow", new Vector3(0.3f, 0.3f, 1),
-                ShadowMaterial("HoleOutAgentShadow", new Color(0.13f, 0.17f, 0.38f, 0.38f), UnityEngine.Rendering.CompareFunction.LessEqual));
+            var material = ShadowMaterial("HoleOutAgentShadow", new Color(0.025f, 0.035f, 0.08f, 0.68f),
+                UnityEngine.Rendering.CompareFunction.LessEqual);
+            material.enableInstancing = true;
+            rig.shadow = ShadowQuad(rig, "BlobShadow", new Vector3(0.30f, 0.63f, 1), material);
         }
 
         static Renderer ShadowQuad(AgentRig rig, string name, Vector3 scale, Material mat)
@@ -203,7 +207,7 @@ namespace HoleOut.EditorTools
 
         static HoleRig BuildHole(TMP_FontAsset font)
         {
-            var go = BuildCleanInstance("Assets/03prefab/BoxSpawner.prefab", HoleDropChildren);
+            var go = BuildCleanInstance("Assets/03prefab/Gameplay/Source/BoxSpawner.prefab", HoleDropChildren);
             var rig = go.AddComponent<HoleRig>();
             foreach (var t in go.GetComponentsInChildren<Transform>(true))
             {
@@ -379,6 +383,7 @@ namespace HoleOut.EditorTools
                 ApplySwatch(m, swatch);
                 EditorUtility.SetDirty(m);
                 look.seated = m;
+                look.color = m.GetColor("_BaseColor");
             }
         }
 
@@ -388,12 +393,24 @@ namespace HoleOut.EditorTools
         /// <summary>Độ sáng mặt trước ô tranh so với màu viền; tối hơn để các hàng tách rõ.</summary>
         public const float PictureFrontShade = 0.72f;
 
+        /// <summary>Giảm độ bão hòa và độ sáng màu khối để tranh lớn đỡ chói khi chơi lâu.</summary>
+        public const float PictureSaturation = 0.94f, PictureBrightness = 0.98f, PictureGlintStrength = 0.85f;
+
+        public static Color Soften(Color c)
+        {
+            Color.RGBToHSV(c, out float h, out float sat, out float v);
+            var r = Color.HSVToRGB(h, sat * PictureSaturation, v * PictureBrightness);
+            r.a = c.a;
+            return r;
+        }
+
         /// <summary>Gán màu mặt trên, vạch sáng, viền và mặt trước của shader ô tranh từ một màu chuẩn.</summary>
         public static void ApplySwatch(Material m, PaletteSO.Swatch swatch)
         {
-            var edge = PaletteSO.FromHex(swatch.edge);
-            m.SetColor("_BaseColor", PaletteSO.FromHex(swatch.body));
-            m.SetColor("_HighlightColor", PaletteSO.FromHex(swatch.highlight));
+            var edge = Soften(PaletteSO.FromHex(swatch.edge));
+            m.SetColor("_BaseColor", Soften(PaletteSO.FromHex(swatch.body)));
+            m.SetColor("_HighlightColor", Soften(PaletteSO.FromHex(swatch.highlight)));
+            m.SetFloat("_GlintStrength", PictureGlintStrength);
             m.SetColor("_EdgeColor", edge);
             var front = edge * PictureFrontShade;
             front.a = 1;

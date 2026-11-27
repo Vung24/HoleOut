@@ -12,7 +12,7 @@ namespace HoleOut.EditorTools
     {
         public const string ScenePath = "Assets/01scene/HoleOut.unity";
 
-        const string HudPrefabPath = "Assets/03prefab/HoleOut/HoleOutHUD.prefab";
+        const string HudPrefabPath = "Assets/03prefab/UI/HUD/HoleOutHUD.prefab";
 
         [MenuItem("Tools/HoleOut/Create HoleOut Scene")]
         public static void CreateScene()

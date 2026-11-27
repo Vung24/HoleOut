@@ -1,7 +1,6 @@
 using System.Collections;
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace HoleOut.Runtime
 {
@@ -28,7 +27,7 @@ namespace HoleOut.Runtime
         public float Duration => _popIn + _hold + _rise;
 
         /// <param name="template">Bong bóng mẫu; bản sao tạo một lần rồi giữ reference.</param>
-        public void Show(MonoBehaviour host, RectTransform parent, GameObject template, string message)
+        public void Show(MonoBehaviour host, RectTransform parent, HintBubble template, string message)
         {
             if (!parent || !template) return;
             if (!_rect && !Create(parent, template)) return;
@@ -37,19 +36,20 @@ namespace HoleOut.Runtime
             _run = host.StartCoroutine(Play());
         }
 
-        bool Create(RectTransform parent, GameObject template)
+        bool Create(RectTransform parent, HintBubble template)
         {
-            var go = Object.Instantiate(template, parent, false);
+            var bubble = Object.Instantiate(template, parent, false);
+            var go = bubble.gameObject;
             go.name = "FloatingNotice";
             _rect = (RectTransform)go.transform;
             _rect.anchorMin = _rect.anchorMax = new Vector2(0.5f, _startHeight);
             _rect.pivot = new Vector2(0.5f, 0.5f);
             // Bản sao chỉ để hiển thị: bỏ nút đóng và chặn chạm.
-            foreach (var b in go.GetComponentsInChildren<Button>(true)) b.gameObject.SetActive(false);
+            if (bubble.Close) bubble.Close.gameObject.SetActive(false);
             if (!go.TryGetComponent(out _group)) _group = go.AddComponent<CanvasGroup>();
             _group.blocksRaycasts = false;
             _group.interactable = false;
-            _text = go.GetComponentInChildren<TMP_Text>(true);
+            _text = bubble.Text;
             go.SetActive(false);
             return _text;
         }

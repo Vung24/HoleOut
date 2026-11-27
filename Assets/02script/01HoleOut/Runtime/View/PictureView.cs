@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using HoleOut.Core;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace HoleOut.Runtime
 {
@@ -17,6 +18,14 @@ namespace HoleOut.Runtime
         readonly float _cell;
         readonly float _agentScale;
         readonly Vector3 _seatedScale;
+        // Unity mặc định nhận tối đa 511 ma trận trong mỗi lượt vẽ instancing.
+        const int ShadowsPerBatch = 511;
+        readonly List<Matrix4x4> _seatShadows = new List<Matrix4x4>();
+        readonly AgentRig _shadowSource;
+        readonly Mesh _shadowMesh;
+        readonly RenderParams _shadowParams;
+        readonly Quaternion _shadowRotation;
+        readonly Vector3 _shadowScale;
 
         readonly Dictionary<int, MeshRenderer> _seated = new Dictionary<int, MeshRenderer>();
         readonly Dictionary<int, AgentRig> _standing = new Dictionary<int, AgentRig>();
@@ -49,6 +58,21 @@ namespace HoleOut.Runtime
             _agentScale = agentScale;
             _seatedScale = seatedScale;
             _introDone = !playIntro;
+            _shadowSource = visuals.AgentPrefab;
+            if (_shadowSource.shadow)
+            {
+                var shadow = _shadowSource.shadow;
+                if (shadow.TryGetComponent<MeshFilter>(out var filter))
+                    _shadowMesh = filter.sharedMesh;
+                _shadowParams = new RenderParams(shadow.sharedMaterial)
+                {
+                    layer = shadow.gameObject.layer,
+                    shadowCastingMode = ShadowCastingMode.Off,
+                    receiveShadows = false
+                };
+                _shadowRotation = Quaternion.Euler(_shadowSource.shadowRotation);
+                _shadowScale = shadow.transform.localScale;
+            }
         }
 
         public void SetViewArea(Rect area)
@@ -89,6 +113,7 @@ namespace HoleOut.Runtime
             bool intro = !_introDone;
             _standingAlive.Clear();
             _seatedAlive.Clear();
+            _seatShadows.Clear();
 
             for (int w = p.WindowLow; w < p.Rows && w <= p.WindowHigh + 1; w++)
             {
@@ -125,6 +150,14 @@ namespace HoleOut.Runtime
                             seatRoot.localRotation = seatedRotation;
                             seatRoot.localScale = _seatedScale;
                         }
+                        if (_shadowMesh && seatRoot.gameObject.activeSelf)
+                        {
+                            var ground = seatRoot.localPosition;
+                            ground.y = 0;
+                            float scale = seatRoot.lossyScale.x;
+                            var center = _shadowSource.ShadowPosition(_content.TransformPoint(ground), scale);
+                            _seatShadows.Add(Matrix4x4.TRS(center, _shadowRotation, _shadowScale * scale));
+                        }
                         _seatedAlive.Add(idx);
                         continue;
                     }
@@ -139,6 +172,7 @@ namespace HoleOut.Runtime
                         if (rig.gameObject.activeSelf != show) rig.gameObject.SetActive(show);
                         if (ip.Phase == CrowdIntro.Phase.Running) rig.Run(); else rig.Stop();
                         rig.transform.localPosition = ip.Position;
+                        rig.AnchorShadow(_content.TransformPoint(new Vector3(ip.Position.x, 0, ip.Position.z)));
                         rig.transform.localRotation = ip.Rotation;
                         rig.transform.localScale = ip.Phase == CrowdIntro.Phase.Running ? ip.Squash * _agentScale : Vector3.one * _agentScale;
                         continue;
@@ -146,6 +180,7 @@ namespace HoleOut.Runtime
                     if (!rig.gameObject.activeSelf) rig.gameObject.SetActive(true);
                     float bob = p.ReadyHole(c, w) >= 0 ? Mathf.Abs(Mathf.Sin(time * 6.5f + c * 1.3f + w)) * 0.05f * stand : 0;
                     rig.transform.localPosition = pos + Vector3.up * bob;
+                    rig.AnchorShadow(_content.TransformPoint(pos));
                     rig.transform.localRotation = faceCamera;
                     rig.transform.localScale = Vector3.one * _agentScale;
                 }
@@ -159,8 +194,27 @@ namespace HoleOut.Runtime
 
             foreach (var kv in _seated) if (!_seatedAlive.Contains(kv.Key)) _dead.Add(kv.Key);
             foreach (var idx in _dead) if (_seated.TryGetValue(idx, out var seat)) { _pool.ReleaseSeated(seat); _seated.Remove(idx); }
+
+            DrawSeatShadows();
         }
 
+        void DrawSeatShadows()
+        {
+            if (_seatShadows.Count == 0 || !_shadowParams.material) return;
+            if (SystemInfo.supportsInstancing && _shadowParams.material.enableInstancing)
+            {
+                for (int start = 0; start < _seatShadows.Count; start += ShadowsPerBatch)
+                {
+                    int count = Mathf.Min(ShadowsPerBatch, _seatShadows.Count - start);
+                    Graphics.RenderMeshInstanced(_shadowParams, _shadowMesh, 0, _seatShadows, count, start);
+                }
+            }
+            else
+            {
+                foreach (var matrix in _seatShadows)
+                    Graphics.RenderMesh(_shadowParams, _shadowMesh, 0, matrix);
+            }
+        }
 
         /// <summary>Lập lịch chạy vào cho mọi ô đang hiện; vùng màn hình đổi sang không gian cục bộ của gốc tranh.</summary>
         CrowdIntro BuildIntro()

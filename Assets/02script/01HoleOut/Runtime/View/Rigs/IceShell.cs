@@ -4,57 +4,57 @@ using UnityEngine;
 namespace HoleOut.Runtime
 {
     /// <summary>
-    /// Vỏ băng phủ một khối trên bàn. Chỉ phản ánh số lớp băng do mô phỏng giữ:
-    /// <see cref="Crack"/> khi mất một lớp, <see cref="Shatter"/> khi hết băng.
-    /// Dựng trong hệ tọa độ gốc của rig khối (1 đơn vị = 1 ô).
+    /// Prefab vỏ băng (Mechanics/IceShell) gắn vào khối đóng băng. Chỉ phản ánh số lớp băng do mô phỏng giữ:
+    /// <see cref="Attach"/> khi khối có băng, <see cref="Crack"/> khi mất một lớp, <see cref="Shatter"/> khi hết băng.
+    /// Mesh dựng theo các ô của khối lúc gắn; material và thông số chỉnh trên prefab và HoleOutVisuals.
     /// </summary>
     public sealed class IceShell : MonoBehaviour
     {
         static readonly int CrackId = Shader.PropertyToID("_Crack");
         static readonly int FlashId = Shader.PropertyToID("_Flash");
-        static Mesh _shardMesh;
+
+        [SerializeField] MeshRenderer shellRenderer;
 
         IceSettings _settings;
-        MeshRenderer _renderer;
         MaterialPropertyBlock _props;
         Transform _label;
         Vector3 _labelBase;
         int _initial;
         float _crack, _crackFrom, _crackTo;
         float _animStart = -1;
-        Bounds _bounds;
+        Mesh _mesh;
 
-        /// <summary>Dựng vỏ băng theo các ô của khối (lấy từ BoxCollider của rig) và cao hơn vành hố.</summary>
-        public static IceShell Create(Transform rigRoot, IReadOnlyList<Vector2> cells, float top, Transform label, IceSettings settings, int layers)
+        /// <summary>Phủ vỏ lên khối: <paramref name="cells"/> là tâm các ô trong hệ gốc rig, <paramref name="top"/> là đỉnh vành hố.</summary>
+        public void Attach(IReadOnlyList<Vector2> cells, float top, IceSettings settings, int layers, Transform label)
         {
-            var go = new GameObject("IceShell", typeof(MeshFilter), typeof(MeshRenderer));
-            go.transform.SetParent(rigRoot, false);
-            var shell = go.AddComponent<IceShell>();
-            shell._settings = settings;
-            shell._label = label;
-            shell._initial = Mathf.Max(1, layers);
-            // Gốc vỏ đặt ở tâm khối để nảy phồng quanh tâm.
             var center = Vector2.zero;
             foreach (var c in cells) center += c;
             center /= Mathf.Max(1, cells.Count);
-            go.transform.localPosition = new Vector3(center.x, 0, center.y);
-            var mesh = BuildMesh(cells, center, settings.margin, top);
-            go.GetComponent<MeshFilter>().sharedMesh = mesh;
-            var bounds = mesh.bounds;
-            bounds.center += go.transform.localPosition;
-            shell._bounds = bounds;
-            shell._renderer = go.GetComponent<MeshRenderer>();
-            shell._renderer.sharedMaterial = settings.material;
-            shell._renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            shell._renderer.receiveShadows = false;
-            shell._props = new MaterialPropertyBlock();
-            shell.Apply(0, 0);
-            return shell;
+            transform.localPosition = new Vector3(center.x, 0, center.y);
+            transform.localRotation = Quaternion.identity;
+            if (_mesh) Destroy(_mesh);
+            _mesh = BuildMesh(cells, center, settings.margin, top + settings.topClearance, settings.cornerRadius, settings.bevelWidth);
+            GetComponent<MeshFilter>().sharedMesh = _mesh;
+            Begin(settings, layers, label);
+        }
+
+        void Begin(IceSettings settings, int layers, Transform label)
+        {
+            _settings = settings;
+            _label = label;
+            _initial = Mathf.Max(1, layers);
+            _crack = 0;
+            _animStart = -1;
+            transform.localScale = Vector3.one;
+            if (_props == null) _props = new MaterialPropertyBlock();
+            gameObject.SetActive(true);
+            Apply(0, 0);
         }
 
         /// <summary>Mất một lớp: chớp sáng, nảy nhẹ, số phồng lên và vết nứt lan thêm.</summary>
         public void Crack(int layersLeft)
         {
+            PlayEffect(_settings.crackEffect);
             if (_label && _animStart >= 0) _label.localScale = _labelBase;
             _crackFrom = _crack;
             _crackTo = _settings.maxCrack * (1 - Mathf.Clamp01((float)layersLeft / _initial));
@@ -62,20 +62,28 @@ namespace HoleOut.Runtime
             if (_label) _labelBase = _label.localScale;
         }
 
-        /// <summary>Hết băng: vỏ biến mất, các mảnh băng văng ra rồi tan.</summary>
+        /// <summary>Hết băng: vỏ biến mất, prefab mảnh băng văng ra rồi tự hủy.</summary>
         public void Shatter()
         {
             if (_label && _animStart >= 0) _label.localScale = _labelBase;
-            if (_settings.shardCount > 0)
+            _animStart = -1;
+            PlayEffect(_settings.shatterEffect);
+            if (_settings.shatterPrefab)
             {
                 var root = transform.parent;
-                var burst = new GameObject("IceShatter");
-                burst.transform.SetParent(root.parent, false);
+                var burst = Instantiate(_settings.shatterPrefab, root.parent);
                 burst.transform.SetPositionAndRotation(root.position, root.rotation);
                 burst.transform.localScale = root.localScale;
-                burst.AddComponent<IceShatter>().Play(_settings, _bounds, _crack);
+                var bounds = shellRenderer.localBounds;
+                bounds.center = root.InverseTransformPoint(transform.TransformPoint(bounds.center));
+                burst.Play(_settings, bounds, _crack);
             }
             Destroy(gameObject);
+        }
+
+        void OnDestroy()
+        {
+            if (_mesh) Destroy(_mesh);
         }
 
         void Update()
@@ -99,7 +107,16 @@ namespace HoleOut.Runtime
             Apply(_crack, 1 - k);
         }
 
-        Vector3 Scaled(float peak, float amount)
+        /// <summary>Particle đặt ở tâm vỏ, ngoài rig khối để không bị nảy phồng theo vỏ và sống tiếp khi vỏ biến mất.</summary>
+        void PlayEffect(GameObject prefab)
+        {
+            if (!prefab) return;
+            var root = transform.parent;
+            float cell = root.lossyScale.x;
+            OneShotEffect.Play(prefab, root.parent, shellRenderer.bounds.center, root.rotation, cell * _settings.effectScale);
+        }
+
+        static Vector3 Scaled(float peak, float amount)
         {
             float s = 1 + (peak - 1) * amount;
             return new Vector3(s, s, s);
@@ -109,20 +126,24 @@ namespace HoleOut.Runtime
         {
             _props.SetFloat(CrackId, crack);
             _props.SetFloat(FlashId, flash);
-            _renderer.SetPropertyBlock(_props);
+            shellRenderer.SetPropertyBlock(_props);
         }
 
-        void OnDestroy()
-        {
-            var mf = GetComponent<MeshFilter>();
-            if (mf && mf.sharedMesh) Destroy(mf.sharedMesh);
-        }
+#if UNITY_EDITOR
+        /// <summary>Gắn renderer khi dựng prefab trong Editor.</summary>
+        public void EditorInit(MeshRenderer renderer) => shellRenderer = renderer;
+#endif
 
-        /// <summary>Mỗi ô một hộp; bỏ mặt tiếp giáp giữa hai ô của cùng khối để vỏ liền một khối trong suốt.</summary>
-        static Mesh BuildMesh(IReadOnlyList<Vector2> cells, Vector2 origin, float margin, float top)
+        /// <summary>
+        /// Bo góc ngoài, vát mép trên và bỏ mặt tiếp giáp giữa các ô để vỏ băng liền khối.
+        /// Tọa độ tính từ <paramref name="origin"/> (tâm khối) để vỏ nảy phồng quanh tâm.
+        /// </summary>
+        public static Mesh BuildMesh(IReadOnlyList<Vector2> cells, Vector2 origin, float margin, float top,
+            float cornerRadius = 0.14f, float bevelWidth = 0.045f)
         {
             var vertices = new List<Vector3>();
             var normals = new List<Vector3>();
+            var colors = new List<Color>();
             var triangles = new List<int>();
             bool Has(Vector2 c)
             {
@@ -130,40 +151,83 @@ namespace HoleOut.Runtime
                 return false;
             }
             var shift = new Vector3(origin.x, 0, origin.y);
-            void Face(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 n)
+            void Triangle(Vector3 a, Vector3 b, Vector3 c, float edge)
             {
-                a -= shift; b -= shift; c -= shift; d -= shift;
+                var cross = Vector3.Cross(b - a, c - a);
+                if (cross.sqrMagnitude < 1e-12f) return;
                 int i = vertices.Count;
-                vertices.Add(a); vertices.Add(b); vertices.Add(c); vertices.Add(d);
-                for (int k = 0; k < 4; k++) normals.Add(n);
-                triangles.Add(i); triangles.Add(i + 1); triangles.Add(i + 2);
-                triangles.Add(i); triangles.Add(i + 2); triangles.Add(i + 3);
+                vertices.Add(a - shift); vertices.Add(b - shift); vertices.Add(c - shift);
+                for (int k = 0; k < 3; k++)
+                {
+                    normals.Add(cross.normalized);
+                    colors.Add(new Color(edge, 0, 0, 1));
+                    triangles.Add(i + k);
+                }
             }
-            foreach (var c in cells)
+            void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, float edge)
             {
-                bool l = Has(c + Vector2.left), r = Has(c + Vector2.right), d = Has(c + Vector2.down), u = Has(c + Vector2.up);
-                float x0 = c.x - 0.5f - (l ? 0 : margin), x1 = c.x + 0.5f + (r ? 0 : margin);
-                float z0 = c.y - 0.5f - (d ? 0 : margin), z1 = c.y + 0.5f + (u ? 0 : margin);
-                const float y0 = 0.01f;
-                float y1 = top;
-                Face(new Vector3(x0, y1, z0), new Vector3(x0, y1, z1), new Vector3(x1, y1, z1), new Vector3(x1, y1, z0), Vector3.up);
-                if (!d) Face(new Vector3(x0, y0, z0), new Vector3(x0, y1, z0), new Vector3(x1, y1, z0), new Vector3(x1, y0, z0), Vector3.back);
-                if (!u) Face(new Vector3(x1, y0, z1), new Vector3(x1, y1, z1), new Vector3(x0, y1, z1), new Vector3(x0, y0, z1), Vector3.forward);
-                if (!l) Face(new Vector3(x0, y0, z1), new Vector3(x0, y1, z1), new Vector3(x0, y1, z0), new Vector3(x0, y0, z0), Vector3.left);
-                if (!r) Face(new Vector3(x1, y0, z0), new Vector3(x1, y1, z0), new Vector3(x1, y1, z1), new Vector3(x1, y0, z1), Vector3.right);
+                Triangle(a, b, c, edge);
+                Triangle(a, c, d, edge);
+            }
+            float radius = Mathf.Clamp(cornerRadius, 0.04f, 0.24f);
+            float bevel = Mathf.Clamp(bevelWidth, 0.005f, Mathf.Min(radius * 0.8f, top * 0.3f));
+            foreach (var cell in cells)
+            {
+                bool l = Has(cell + Vector2.left), r = Has(cell + Vector2.right);
+                bool d = Has(cell + Vector2.down), u = Has(cell + Vector2.up);
+                float x0 = cell.x - 0.5f - (l ? 0 : margin), x1 = cell.x + 0.5f + (r ? 0 : margin);
+                float z0 = cell.y - 0.5f - (d ? 0 : margin), z1 = cell.y + 0.5f + (u ? 0 : margin);
+                var lower = new List<Vector3>();
+                var upper = new List<Vector3>();
+                for (int corner = 0; corner < 4; corner++)
+                {
+                    bool px = corner == 0 || corner == 3, pz = corner < 2;
+                    bool exposedX = px ? !r : !l, exposedZ = pz ? !u : !d;
+                    float cr = exposedX && exposedZ ? radius : 0;
+                    float cx = px ? x1 - cr : x0 + cr, cz = pz ? z1 - cr : z0 + cr;
+                    int steps = cr > 0 ? 5 : 0;
+                    for (int step = 0; step <= steps; step++)
+                    {
+                        float angle = (corner * 90 + (steps > 0 ? step * 90f / steps : 0)) * Mathf.Deg2Rad;
+                        var p = new Vector3(cx + Mathf.Cos(angle) * cr, 0.01f, cz + Mathf.Sin(angle) * cr);
+                        lower.Add(p);
+                        upper.Add(cr > 0
+                            ? new Vector3(cx + Mathf.Cos(angle) * (cr - bevel), top, cz + Mathf.Sin(angle) * (cr - bevel))
+                            : new Vector3(p.x + (exposedX ? (px ? -bevel : bevel) : 0), top,
+                                p.z + (exposedZ ? (pz ? -bevel : bevel) : 0)));
+                    }
+                }
+                var center = new Vector3(cell.x, top, cell.y);
+                for (int i = 0; i < lower.Count; i++)
+                {
+                    int j = (i + 1) % lower.Count;
+                    var a = lower[i]; var b = lower[j];
+                    bool internalEdge = (l && Mathf.Abs(a.x - x0) < 0.001f && Mathf.Abs(b.x - x0) < 0.001f)
+                        || (r && Mathf.Abs(a.x - x1) < 0.001f && Mathf.Abs(b.x - x1) < 0.001f)
+                        || (d && Mathf.Abs(a.z - z0) < 0.001f && Mathf.Abs(b.z - z0) < 0.001f)
+                        || (u && Mathf.Abs(a.z - z1) < 0.001f && Mathf.Abs(b.z - z1) < 0.001f);
+                    if (!internalEdge)
+                    {
+                        var shoulderA = new Vector3(a.x, top - bevel, a.z);
+                        var shoulderB = new Vector3(b.x, top - bevel, b.z);
+                        Quad(a, shoulderA, shoulderB, b, 0.25f);
+                        Quad(shoulderA, upper[i], upper[j], shoulderB, 1);
+                    }
+                    Triangle(center, upper[j], upper[i], 0);
+                }
             }
             var mesh = new Mesh { name = "IceShellMesh" };
             mesh.SetVertices(vertices);
             mesh.SetNormals(normals);
+            mesh.SetColors(colors);
             mesh.SetTriangles(triangles, 0);
             mesh.RecalculateBounds();
             return mesh;
         }
 
-        /// <summary>Mảnh băng dùng chung: khối tám mặt nhỏ, góc cạnh như đá vụn.</summary>
-        public static Mesh ShardMesh()
+        /// <summary>Mảnh băng: khối tám mặt nhỏ, góc cạnh như đá vụn.</summary>
+        public static Mesh BuildShardMesh()
         {
-            if (_shardMesh) return _shardMesh;
             var v = new[]
             {
                 new Vector3(0, 0.6f, 0), new Vector3(0, -0.5f, 0),
@@ -180,81 +244,12 @@ namespace HoleOut.Runtime
                 vertices.Add(a); vertices.Add(b); vertices.Add(c);
                 triangles.Add(i); triangles.Add(i + 1); triangles.Add(i + 2);
             }
-            _shardMesh = new Mesh { name = "IceShardMesh" };
-            _shardMesh.SetVertices(vertices);
-            _shardMesh.SetTriangles(triangles, 0);
-            _shardMesh.RecalculateNormals();
-            _shardMesh.RecalculateBounds();
-            return _shardMesh;
-        }
-    }
-
-    /// <summary>Các mảnh băng văng ra từ vỏ vừa vỡ, rơi theo trọng lực, thu nhỏ rồi tự hủy.</summary>
-    public sealed class IceShatter : MonoBehaviour
-    {
-        struct Shard
-        {
-            public Transform t;
-            public Vector3 velocity, spin;
-            public float size;
-        }
-
-        readonly List<Shard> _shards = new List<Shard>();
-        IceSettings _settings;
-        float _start;
-
-        public void Play(IceSettings settings, Bounds bounds, float crack)
-        {
-            _settings = settings;
-            _start = Time.time;
-            var props = new MaterialPropertyBlock();
-            props.SetFloat("_Crack", crack);
-            props.SetFloat("_Flash", 0.4f);
-            var center = bounds.center;
-            for (int i = 0; i < settings.shardCount; i++)
-            {
-                var go = new GameObject("Shard", typeof(MeshFilter), typeof(MeshRenderer));
-                go.transform.SetParent(transform, false);
-                var p = new Vector3(
-                    Random.Range(bounds.min.x, bounds.max.x),
-                    Random.Range(bounds.center.y, bounds.max.y),
-                    Random.Range(bounds.min.z, bounds.max.z));
-                go.transform.localPosition = p;
-                go.transform.localRotation = Random.rotation;
-                go.GetComponent<MeshFilter>().sharedMesh = IceShell.ShardMesh();
-                var r = go.GetComponent<MeshRenderer>();
-                r.sharedMaterial = settings.material;
-                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                r.SetPropertyBlock(props);
-                var outward = new Vector3(p.x - center.x, 0, p.z - center.z);
-                if (outward.sqrMagnitude < 1e-4f) outward = Random.insideUnitSphere;
-                outward.y = 0;
-                var dir = (outward.normalized + Vector3.up * Random.Range(0.8f, 1.5f)).normalized;
-                _shards.Add(new Shard
-                {
-                    t = go.transform,
-                    velocity = dir * settings.shardSpeed * Random.Range(0.7f, 1.2f),
-                    spin = Random.insideUnitSphere * 720f,
-                    size = settings.shardSize * Random.Range(0.6f, 1.3f),
-                });
-            }
-        }
-
-        void Update()
-        {
-            float dt = Mathf.Min(Time.deltaTime, 0.05f);
-            float k = (Time.time - _start) / _settings.shatterDuration;
-            if (k >= 1) { Destroy(gameObject); return; }
-            float scale = 1 - k * k;
-            for (int i = 0; i < _shards.Count; i++)
-            {
-                var s = _shards[i];
-                s.velocity += Vector3.down * _settings.shardGravity * dt;
-                s.t.localPosition += s.velocity * dt;
-                s.t.localRotation *= Quaternion.Euler(s.spin * dt);
-                s.t.localScale = Vector3.one * (s.size * scale);
-                _shards[i] = s;
-            }
+            var mesh = new Mesh { name = "IceShardMesh" };
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
         }
     }
 }

@@ -14,10 +14,10 @@ namespace HoleOut.Runtime
         public ParticleSystem dust;
         [Tooltip("Bóng tròn mềm dưới chân, nằm phẳng trên mặt khay.")]
         public Renderer shadow;
-        [Tooltip("Độ lệch bóng theo trục thế giới (đơn vị prefab). Cùng hướng xuống-phải với bóng khối trên bàn và khay chờ.")]
-        public Vector3 shadowOffset = new Vector3(0.08f, 0, -0.14f);
-        [Tooltip("Hướng mesh bóng để nằm phẳng, mặt hướng lên.")]
-        public Vector3 shadowRotation = new Vector3(270, 0, 0);
+        [Tooltip("Độ lệch bóng theo trục thế giới (đơn vị prefab). Bóng đổ ra sau và hơi lệch phải.")]
+        public Vector3 shadowOffset = new Vector3(0.28f, 0, 0.59f);
+        [Tooltip("Hướng mesh bóng để nằm phẳng, trục dài theo hướng bóng đổ.")]
+        public Vector3 shadowRotation = new Vector3(270, 25, 0);
         [Header("Hình khối cho shader ô tranh")]
         [Tooltip("Thân nhân vật dùng chung shader với ô tranh nhưng là mesh có xương: shader nhận kích thước theo đơn vị thế giới. " +
                  "Đây là nửa bề rộng/chiều cao thân theo đơn vị prefab, nhân với tỉ lệ hiện tại, để vệt sáng mép trên đầu và bo cạnh rơi đúng chỗ.")]
@@ -92,9 +92,12 @@ namespace HoleOut.Runtime
             if (!shadow || !shadow.gameObject.activeSelf) return;
             float s = transform.lossyScale.x;
             var ground = anchored ? _shadowAnchor : transform.position;
-            shadow.transform.SetPositionAndRotation(ground + (shadowOffset + Vector3.up * 0.005f) * s,
+            shadow.transform.SetPositionAndRotation(ShadowPosition(ground, s),
                 Quaternion.Euler(shadowRotation));
         }
+
+        internal Vector3 ShadowPosition(Vector3 ground, float scale) =>
+            ground + (shadowOffset + Vector3.up * 0.005f) * scale;
 
         Vector3 _shadowAnchor;
         bool _shadowAnchored;

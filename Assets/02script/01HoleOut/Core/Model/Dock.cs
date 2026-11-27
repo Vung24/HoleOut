@@ -33,7 +33,7 @@ namespace HoleOut.Core
     {
         public const int MaxSlotsLimit = 6;
         public const double FlightRate = 4.8;
-        public const double FlightStart = -0.8;
+        public const double FlightStart = -1.5;
         public const double CloseDuration = 0.66;
 
         public int SlotCount { get; private set; }

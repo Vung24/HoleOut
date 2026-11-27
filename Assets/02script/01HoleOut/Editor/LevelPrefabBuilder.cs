@@ -15,7 +15,7 @@ namespace HoleOut.EditorTools
     /// </summary>
     public static class LevelPrefabBuilder
     {
-        const string PrefabFolder = "Assets/03prefab/HoleOut";
+        const string PrefabFolder = "Assets/03prefab/Gameplay";
         const string MaterialFolder = "Assets/04art/Material/HoleOut";
         const string MeshFolder = "Assets/04art/Mesh/";
 
