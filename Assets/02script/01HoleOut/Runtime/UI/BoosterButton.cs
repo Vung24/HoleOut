@@ -19,17 +19,50 @@ namespace HoleOut.Runtime
         [SerializeField] GameObject _selected;
         [SerializeField] CanvasGroup _group;
 
+        [Tooltip("Thời gian nhịp nảy khi icon booster mới bay về nút (giây).")]
+        [SerializeField, Min(0.05f)] float _popTime = 0.35f;
+        [Tooltip("Độ phồng tối đa của nhịp nảy (0.12 = to thêm 12%).")]
+        [SerializeField, Range(0, 0.15f)] float _popAmount = 0.12f;
+
         public RectTransform Face => _face;
 
         // Ảnh booster nằm trên chính _face; lấy một lần khi cần.
         Image _faceImage;
+        // Canvas con để nút vẽ nổi trên lớp tối của hướng dẫn; chỉ tạo khi cần làm sáng nút.
+        Canvas _spotlight;
+        bool _hidden;
+        float _popAt = float.NegativeInfinity;
+        Vector3 _faceScale;
+        bool _faceScaleReady;
 
         const float DisabledAlpha = 0.55f;
+
+        /// <summary>Ẩn nút trong lúc icon booster mới đang bay về; hiện lại thì nảy một nhịp.</summary>
+        public void SetHidden(bool hidden)
+        {
+            if (_hidden && !hidden) _popAt = Time.unscaledTime;
+            _hidden = hidden;
+        }
+
+        /// <summary>Vẽ nút nổi trên lớp tối của hướng dẫn (dùng khi chỉ người chơi bấm booster).</summary>
+        public void SetSpotlight(bool on)
+        {
+            if (!on && !_spotlight) return;
+            if (!_spotlight)
+            {
+                _spotlight = gameObject.AddComponent<Canvas>();
+                // Canvas lồng có thứ tự riêng chỉ nhận chạm khi có raycaster riêng.
+                gameObject.AddComponent<GraphicRaycaster>();
+            }
+            _spotlight.overrideSorting = on;
+            if (on && _spotlight.rootCanvas) _spotlight.sortingOrder = _spotlight.rootCanvas.sortingOrder + 1;
+        }
 
         /// <param name="unlockLevel">Màn mở khóa; chỉ hiện khi <paramref name="locked"/>.</param>
         /// <param name="buyable">Hết lượt nhưng mua được bằng coin: huy hiệu đổi sang ảnh mua thêm và nút vẫn bấm được.</param>
         public void Show(bool locked, int unlockLevel, int count, bool usable, bool selected, bool buyable = false)
         {
+            if (!_faceScaleReady) { _faceScale = _face.localScale; _faceScaleReady = true; }
             _lockBadge.SetActive(locked);
             _countBadge.SetActive(!locked);
             if (locked) SetText(_lockLevel, "Level " + unlockLevel);
@@ -46,11 +79,13 @@ namespace HoleOut.Runtime
             if (!_faceImage) _faceImage = _face.GetComponent<Image>();
             if (_faceImage.enabled == locked) _faceImage.enabled = !locked;
             bool available = (count > 0 || buyable) && (usable || selected);
-            _group.alpha = locked || available ? 1 : DisabledAlpha;
+            _group.alpha = _hidden ? 0 : locked || available ? 1 : DisabledAlpha;
             if (_selected.activeSelf != selected) _selected.SetActive(selected);
             // Nút đang chọn nhún nhẹ để báo đang chờ chạm mục tiêu.
             float pulse = selected ? 1 + 0.05f * Mathf.Sin(Time.unscaledTime * 8) : 1;
-            _face.localScale = Vector3.one * pulse;
+            float pop = (Time.unscaledTime - _popAt) / _popTime;
+            if (pop >= 0 && pop < 1) pulse *= 1 + Mathf.Min(_popAmount, 0.15f) * Mathf.Sin(pop * Mathf.PI);
+            _face.localScale = _faceScale * pulse;
         }
 
         static void SetText(TMP_Text t, string s) { if (t.text != s) t.text = s; }

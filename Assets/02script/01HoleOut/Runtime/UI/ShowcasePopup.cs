@@ -19,8 +19,10 @@ namespace HoleOut.Runtime
         [SerializeField] GameObject _reward;
         [Tooltip("Đống vàng: điểm xuất phát của coin bay về bộ đếm.")]
         [SerializeField] RectTransform _rewardCoins;
-        [Tooltip("Hình booster theo thứ tự BoosterType: Lift, ExtraSlot, Magnet.")]
+        [Tooltip("Icon booster (không nền) theo thứ tự BoosterType: Lift, ExtraSlot, Magnet.")]
         [SerializeField] Sprite[] _boosterArt = Array.Empty<Sprite>();
+        [Tooltip("Hiệu ứng sáng phía sau icon, chỉ bật ở bảng mở khóa booster.")]
+        [SerializeField] GameObject _boosterGlow;
         [SerializeField] Button _primary, _secondary;
         [SerializeField] TMP_Text _primaryText, _secondaryText;
         [Tooltip("Nội dung nút nhận x2 (chữ, icon coin, số coin, nhãn quảng cáo); thay chữ thường của nút phụ.")]
@@ -66,11 +68,17 @@ namespace HoleOut.Runtime
                     "Next Level", onNext, "Retry", onRetry);
         }
 
-        public void ShowBoosterUnlocked(BoosterType type)
+        /// <param name="onContinue">Gọi khi bấm Tiếp tục, trước khi bảng đóng, kèm hình icon để làm bản sao bay về thanh.</param>
+        public void ShowBoosterUnlocked(BoosterType type, Action<RectTransform> onContinue)
         {
             int i = (int)type;
             var art = i >= 0 && i < _boosterArt.Length ? _boosterArt[i] : null;
-            Show("New Booster", art, BoosterName(type), "unlocked!", BoosterUse(type), "Continue", Hide, null, null);
+            Show("New Booster", art, BoosterName(type), "unlocked!", BoosterUse(type), "Continue", () =>
+            {
+                onContinue?.Invoke(_art.gameObject.activeSelf ? (RectTransform)_art.transform : null);
+                Hide();
+            }, null, null);
+            if (_boosterGlow) _boosterGlow.SetActive(art);
         }
 
         public void Hide()
@@ -83,6 +91,7 @@ namespace HoleOut.Runtime
         {
             _title.text = title;
             if (_reward) _reward.SetActive(reward);
+            if (_boosterGlow) _boosterGlow.SetActive(false);
             SetButtonsInteractable(true);
             SetText(_heading, heading);
             SetText(_subheading, subheading);

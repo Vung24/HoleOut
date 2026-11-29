@@ -130,7 +130,7 @@ MonoBehaviour:
         shape: 0
         color: R
         capacity: 43
-        mystery: 0
+        mystery: 1
         ice: 0
         axis: 0
       - id: 8
@@ -141,7 +141,7 @@ MonoBehaviour:
         shape: 0
         color: R
         capacity: 54
-        mystery: 0
+        mystery: 1
         ice: 0
         axis: 0
       - id: 9
@@ -180,7 +180,7 @@ MonoBehaviour:
   tutorialFirstDrag: 0
   solution:
     levelId: holeout-p52-mushroom
-    dataVersion: 1771179973
+    dataVersion: 738419953
     verifiedMode: 1
     seed: 1
     steps:
@@ -470,7 +470,8 @@ MonoBehaviour:
       - x: 0
         y: 3
       door: 1
-  lastReplay: "\u0110\u1EA1t: 35 b\u01B0\u1EDBc, 56.0s m\xF4 ph\u1ECFng"
+  lastReplay: "G\u1EAFn Mystery: R54 (b\xED \u1EA9n), R43 (b\xED \u1EA9n). Ch\u01A1i
+    l\u1EA1i 3 l\u1EA7n \u0111\u1EC1u th\u1EAFng."
   targetTier: "V\u1EEBa"
   lastReport:
     solvable: 1
@@ -521,7 +522,7 @@ MonoBehaviour:
       wrongCapacityTraps: 0
       losingChoices: 0
       choices: 9
-      directBlocks: 2
+      directBlocks: 1
       baitBlocks: 0
       wrongCapacityBait: 0
       unlockMoves: 7
@@ -622,5 +623,7 @@ MonoBehaviour:
       wrongCapacityBait: 0
       unlockMoves: 0
       freeSlotsAfter: 4
-    notes: []
-  lastReportVersion: 1771179973
+    notes:
+    - "C\xF3 kh\u1ED1i b\xED \u1EA9n: ph\u1EA7n b\xE0n coi m\u1ECDi kh\u1ED1i \u0111\xE3
+      l\u1ED9 m\xE0u."
+  lastReportVersion: 738419953

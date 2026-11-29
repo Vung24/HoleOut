@@ -56,6 +56,9 @@ namespace HoleOut.Runtime
 
         public void Bind(GameSimulation sim, GameView view, int levelNumber)
         {
+            if (_dimShown) _hud.HideTutorial();
+            _capture.Release();
+            _dimShown = false;
             _sim = sim;
             _view = view;
             _levelNumber = levelNumber;
@@ -68,16 +71,30 @@ namespace HoleOut.Runtime
         }
 
         public void CancelPending() => _pending = null;
-        /// <summary>Màn mở khóa booster: lần đầu tiên hiện bảng giới thiệu (mỗi booster một lần).</summary>
-        public void AnnounceUnlock()
+
+        /// <summary>Người chơi đã bấm booster: đang chờ chạm mục tiêu hoặc icon đang bay tới chỗ tác dụng.</summary>
+        public bool Engaged => _pending.HasValue || _flying;
+
+        /// <summary>Đang hướng dẫn chạm mục tiêu: thêm tay chỉ vào mục tiêu (hố cho nam châm) trên lớp tối.</summary>
+        public bool GuideTarget { get; set; }
+
+        readonly List<Vector2> _tap = new List<Vector2>(2);
+
+        /// <summary>
+        /// Booster đã mở khóa nhưng chưa hoàn tất dùng thử; ưu tiên booster mở sớm nhất.
+        /// </summary>
+        public BoosterType? TakeUnlock()
         {
+            BoosterSettings next = null;
             foreach (var s in _settings)
             {
-                if (s.unlockLevel != _levelNumber || BoosterInventory.Announced(s.type)) continue;
-                BoosterInventory.MarkAnnounced(s.type);
-                _hud.ShowBoosterUnlocked(s.type);
-                return;
+                if (s.unlockLevel > _levelNumber || BoosterInventory.Announced(s.type)) continue;
+                if (next == null || s.unlockLevel == _levelNumber ||
+                    (next.unlockLevel != _levelNumber && s.unlockLevel < next.unlockLevel)) next = s;
             }
+            if (next == null) return null;
+            if (BoosterInventory.Count(next) < next.startCount) BoosterInventory.Set(next.type, next.startCount);
+            return next.type;
         }
 
         /// <summary>Bàn chơi nhận thao tác: đang chơi, đã hết cảnh mở màn, không có bảng che.</summary>
@@ -118,7 +135,7 @@ namespace HoleOut.Runtime
             }
         }
 
-        bool CanUse(BoosterType type) => BlockedReason(type) == null;
+        public bool CanUse(BoosterType type) => BlockedReason(type) == null;
 
         void RecordBlockedPress(BoosterType type, string reason)
         {
@@ -208,6 +225,7 @@ namespace HoleOut.Runtime
         /// <summary>Chạm khi booster chờ mục tiêu. Chạm trượt mục tiêu giữ nguyên lượt chọn.</summary>
         public void HandleTarget(Vector2 screen)
         {
+            if (!_pending.HasValue) return;
             var type = _pending.Value;
             var s = Settings(type);
             if (type == BoosterType.Lift)
@@ -217,7 +235,7 @@ namespace HoleOut.Runtime
                 if (b != null && _sim.TryLiftBlock(b.id, out var side))
                 {
                     _view.NoteLift(b, side);
-                    BoosterInventory.TryConsume(s);
+                    Consume(s);
                     _pending = null;
                 }
                 return;
@@ -231,7 +249,7 @@ namespace HoleOut.Runtime
             FlyThen(s, BoosterAct.Hover, () => hole && hole.gameObject.activeInHierarchy ? hole.position : (Vector3?)null,
                 () => _sim.TryMagnet(holeId) > 0,
                 // Còn nhân vật đang bay vào hố thì nam châm còn ở lại.
-                () => _sim == simulation && _sim.Dock.FindDocked(holeId) is { Incoming: > 0 });
+                () => _sim == simulation && _sim.IsMagnetActive(holeId));
         }
 
         /// <summary>
@@ -251,9 +269,14 @@ namespace HoleOut.Runtime
                 if (_sim != simulation) return false;
                 _flying = false;
                 if (_sim.Status != GameStatus.Playing || !apply()) return false;
-                BoosterInventory.TryConsume(s);
+                Consume(s);
                 return true;
             }, busy ?? (() => false));
+        }
+
+        static void Consume(BoosterSettings s)
+        {
+            if (BoosterInventory.TryConsume(s)) BoosterInventory.MarkAnnounced(s.type);
         }
 
         /// <summary>Đồng bộ nút, gợi ý và đánh dấu mục tiêu theo trạng thái hiện tại.</summary>
@@ -274,6 +297,19 @@ namespace HoleOut.Runtime
             RefreshDim();
         }
 
+        /// <summary>Cú chạm mẫu lên hố đầu tiên trên khay khi chờ mục tiêu nam châm; null nếu không có.</summary>
+        List<Vector2> TargetTap()
+        {
+            if (_pending != BoosterType.Magnet || _sim.Dock.Docked.Count == 0) return null;
+            var hole = _view.HoleTransform(_sim.Dock.Docked[0].Id);
+            if (!hole) return null;
+            Vector2 p = _camera.WorldToScreenPoint(hole.position);
+            _tap.Clear();
+            _tap.Add(p);
+            _tap.Add(p);
+            return _tap;
+        }
+
         /// <summary>Đang chờ chạm mục tiêu: phủ tối màn hình, chỉ các mục tiêu sáng (dùng chung lớp tối của hướng dẫn).</summary>
         void RefreshDim()
         {
@@ -281,7 +317,7 @@ namespace HoleOut.Runtime
             {
                 _targets.Clear();
                 _view.CollectBoosterTargets(_targets, _pending == BoosterType.Lift, _pending == BoosterType.Magnet);
-                _hud.ShowTutorial(null, _capture.Render(_targets), null);
+                _hud.ShowTutorial(null, _capture.Render(_targets), GuideTarget ? TargetTap() : null);
                 _dimShown = true;
             }
             else if (_dimShown)

@@ -11,7 +11,7 @@ namespace HoleOut.Runtime
     {
         public BoosterType type;
         [Min(1)] public int unlockLevel = 1;
-        [Min(0)] public int startCount = 3;
+        [Min(0)] public int startCount = 2;
 
         public BoosterSettings() { }
         public BoosterSettings(BoosterType type, int unlockLevel, int startCount)
@@ -29,15 +29,25 @@ namespace HoleOut.Runtime
         static string AnnouncedKey(BoosterType type) => "HoleOut.BoosterAnnounced." + type;
 
         /// <summary>Đã giới thiệu booster này cho người chơi (bảng mở khóa chỉ hiện một lần).</summary>
-        public static bool Announced(BoosterType type) => PlayerPrefs.GetInt(AnnouncedKey(type), 0) != 0;
+        // Giá trị 1 thuộc bảng thông báo cũ, chưa có bước dùng thử.
+        const int IntroVersion = 2;
+        public static bool Announced(BoosterType type) => PlayerPrefs.GetInt(AnnouncedKey(type), 0) >= IntroVersion;
 
         public static void MarkAnnounced(BoosterType type)
         {
-            PlayerPrefs.SetInt(AnnouncedKey(type), 1);
+            PlayerPrefs.SetInt(AnnouncedKey(type), IntroVersion);
             PlayerPrefs.Save();
         }
 
         public static int Count(BoosterSettings s) => PlayerPrefs.GetInt(Key(s.type), s.startCount);
+
+        /// <summary>Xóa tiến độ giới thiệu và số lượt để chơi thử lại từ màn mở khóa.</summary>
+        public static void ResetIntro(BoosterType type)
+        {
+            PlayerPrefs.DeleteKey(AnnouncedKey(type));
+            PlayerPrefs.DeleteKey(Key(type));
+            PlayerPrefs.Save();
+        }
 
         public static bool TryConsume(BoosterSettings s)
         {

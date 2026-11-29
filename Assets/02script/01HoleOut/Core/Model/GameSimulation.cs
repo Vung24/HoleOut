@@ -46,6 +46,8 @@ namespace HoleOut.Core
         readonly SeededRandom _rng;
         readonly DiveBag _dives;
         int _runnerSerial;
+        readonly Dictionary<int, Queue<(int col, int w)>> _magnetJobs = new Dictionary<int, Queue<(int, int)>>();
+        readonly HashSet<int> _magnetCells = new HashSet<int>();
 
         // Trạng thái kéo hiện tại.
         int _dragId = -1;
@@ -134,10 +136,11 @@ namespace HoleOut.Core
             _hasDragResult = false;
         }
 
-        bool LaunchBlock(BlockData b, GateSide side, double launchStart = Dock.FlightStart)
+        bool LaunchBlock(BlockData b, GateSide side, double launchStart = Dock.FlightStart, bool lifted = false)
         {
             if (Dock.IsFull) return false;
-            var gate = Board.FindExitGate(b, side);
+            // Khối được nhấc bay phía trên vật cản cả khi đi qua cổng.
+            var gate = DragSolver.FindGate(b, b.gx, b.gy, Board.Gates, side, lifted ? null : Board.Blocks);
             if (gate == null) return false;
             Board.Remove(b);
             Emit(GameEventType.BlockExited, b.id, (int)side);
@@ -221,7 +224,7 @@ namespace HoleOut.Core
             b.gx = gx;
             b.gy = gy;
             Emit(GameEventType.BlockLifted, b.id, (int)side);
-            return LaunchBlock(b, side, Dock.FlightStart - LiftDuration * Dock.FlightRate);
+            return LaunchBlock(b, side, Dock.FlightStart - LiftDuration * Dock.FlightRate, true);
         }
 
         /// <summary>Vị trí sát mép có cổng nhận khối, gần vị trí hiện tại nhất (khoảng cách ô theo trục).</summary>
@@ -282,39 +285,67 @@ namespace HoleOut.Core
         static Vec2 Shift(Vec2 p, double dx, double dz) => new Vec2(p.X + dx, p.Z + dz);
 
         /// <summary>
-        /// Nam châm: nhân vật cùng màu trong cửa sổ tranh (kể cả chưa có lối ra) bay thẳng vào hố đã chọn
-        /// tới khi đủ chỗ còn trống. Nhân vật đã giữ chỗ ở hố khác giữ nguyên lượt. Trả về số nhân vật được hút.
+        /// Nam châm giữ đủ nhân vật cùng màu trên toàn tranh để lấp chỗ trống của hố, rồi hút theo đợt.
+        /// Nhân vật đã giữ chỗ giữ nguyên lượt. Trả về số nhân vật nhận vào lượt hút này.
         /// </summary>
         public int TryMagnet(int holeId)
         {
-            if (!CanUseBooster || !Picture.IsSettled) return 0;
+            if (!CanUseBooster || IsMagnetActive(holeId)) return 0;
             var h = Dock.FindDocked(holeId);
             if (h == null || h.State != HoleState.Docked) return 0;
             Reserve();
             var p = Picture;
-            int room = Math.Min(h.Free, Math.Min(MaxRunnersPerHole - CountRunners(h.Id), MaxRunnersTotal - Runners.Count));
-            int pulled = 0;
-            for (int w = p.WindowLow; w <= p.WindowHigh && w < p.Rows && pulled < room; w++)
-                for (int c = 0; c < p.Columns && pulled < room; c++)
+            int room = h.Free;
+            var cells = new Queue<(int col, int w)>();
+            for (int w = 0; w < p.Rows && cells.Count < room; w++)
+                for (int c = 0; c < p.Columns && cells.Count < room; c++)
                 {
-                    if (!p.Occupied(c, w) || p.ColorAt(c, w) != h.Color || p.ReadyHole(c, w) >= 0) continue;
-                    var runner = PlanRunner(c, w, h, true);
-                    double stagger = Math.Min(MotionConfig.MaxBatchStagger, pulled * MotionConfig.BatchStagger);
-                    runner.AirStartAt += stagger;
-                    runner.AirEndAt += stagger;
-                    // Hết làn đáp trong thời gian chờ cho phép: dừng hút, phần còn lại ở yên trong tranh.
-                    if (!ScheduleDive(runner, h)) { room = pulled; break; }
-                    p.Remove(c, w);
-                    h.Incoming++;
-                    runner.DispatchedAt = Time;
-                    Runners.Add(runner);
-                    Emit(GameEventType.RunnerDispatched, runner.Id, h.Id);
-                    pulled++;
+                    if (!p.Occupied(c, w) || p.ColorAt(c, w) != h.Color || p.ReadyHole(c, w) >= 0 ||
+                        _magnetCells.Contains(p.Index(c, w))) continue;
+                    cells.Enqueue((c, w));
+                    _magnetCells.Add(p.Index(c, w));
                 }
+            int pulled = cells.Count;
             if (pulled == 0) return 0;
+            _magnetJobs.Add(h.Id, cells);
+            h.Held += pulled;
+            DispatchMagnet(h);
             p.UpdateExposure();
             Emit(GameEventType.MagnetPulled, h.Id, pulled);
             return pulled;
+        }
+
+        /// <summary>Còn người chờ hút hoặc đang bay vào hố trong lượt nam châm này.</summary>
+        public bool IsMagnetActive(int holeId)
+        {
+            if (_magnetJobs.ContainsKey(holeId)) return true;
+            foreach (var r in Runners) if (r.HoleId == holeId && r.Lifted) return true;
+            return false;
+        }
+
+        void DispatchMagnet(Hole h)
+        {
+            if (!_magnetJobs.TryGetValue(h.Id, out var cells)) return;
+            for (int batch = 0; cells.Count > 0 && batch < MaxDispatchPerStep; batch++)
+            {
+                if (Runners.Count >= MaxRunnersTotal || CountRunners(h.Id) >= MaxRunnersPerHole) break;
+                var (col, w) = cells.Peek();
+                var runner = PlanRunner(col, w, h, true);
+                double stagger = Math.Min(MotionConfig.MaxBatchStagger, batch * MotionConfig.BatchStagger);
+                runner.AirStartAt += stagger;
+                runner.AirEndAt += stagger;
+                // Làn đáp bận thì giữ người ở tranh và thử tiếp ở bước mô phỏng sau.
+                if (!ScheduleDive(runner, h)) break;
+                cells.Dequeue();
+                _magnetCells.Remove(Picture.Index(col, w));
+                Picture.Remove(col, w);
+                h.Held--;
+                h.Incoming++;
+                runner.DispatchedAt = Time;
+                Runners.Add(runner);
+                Emit(GameEventType.RunnerDispatched, runner.Id, h.Id);
+            }
+            if (cells.Count == 0) _magnetJobs.Remove(h.Id);
         }
 
         // ───────────── Vòng cập nhật ─────────────
@@ -359,6 +390,7 @@ namespace HoleOut.Core
 
             if (Status == GameStatus.Playing)
             {
+                foreach (var h in Dock.Docked) DispatchMagnet(h);
                 for (int batch = 0; batch < MaxDispatchPerStep; batch++)
                 {
                     if (!TryDispatch(batch)) break;
@@ -411,14 +443,14 @@ namespace HoleOut.Core
         /// </summary>
         void Reserve()
         {
-            foreach (var h in Dock.Docked) h.Held = 0;
+            foreach (var h in Dock.Docked) h.Held = _magnetJobs.TryGetValue(h.Id, out var cells) ? cells.Count : 0;
             Picture.UpdateExposure();
             var p = Picture;
 
             for (int c = 0; c < p.Columns; c++)
                 for (int w = 0; w < p.Rows; w++)
                 {
-                    if (!p.Occupied(c, w)) continue;
+                    if (!p.Occupied(c, w) || _magnetCells.Contains(p.Index(c, w))) continue;
                     int ready = p.ReadyHole(c, w);
                     if (!p.CanLeave(c, w)) { if (ready >= 0) p.SetReadyHole(c, w, -1); continue; }
                     if (ready < 0) continue;
@@ -430,7 +462,7 @@ namespace HoleOut.Core
             for (int w = 0; w < p.Rows; w++)
                 for (int c = 0; c < p.Columns; c++)
                 {
-                    if (!p.Occupied(c, w) || !p.CanLeave(c, w) || p.ReadyHole(c, w) >= 0) continue;
+                    if (!p.Occupied(c, w) || _magnetCells.Contains(p.Index(c, w)) || !p.CanLeave(c, w) || p.ReadyHole(c, w) >= 0) continue;
                     var h = FirstFreeHole(p.ColorAt(c, w));
                     if (h == null) continue;
                     p.SetReadyHole(c, w, h.Id);
@@ -604,7 +636,7 @@ namespace HoleOut.Core
         /// <summary>Chỉ đánh giá trong Playing; hoãn cả thắng và kẹt khi có hố đang đóng.</summary>
         void CheckEnd()
         {
-            if (Status != GameStatus.Playing || Dock.AnyClosing()) return;
+            if (Status != GameStatus.Playing || Dock.AnyClosing() || _magnetJobs.Count > 0) return;
 
             if (Picture.Remaining == 0 && Runners.Count == 0)
             {

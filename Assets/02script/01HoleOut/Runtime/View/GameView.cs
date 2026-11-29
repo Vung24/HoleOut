@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using HoleOut.Core;
 using UnityEngine;
 
@@ -316,14 +316,21 @@ namespace HoleOut.Runtime
                 {
                     case GameEventType.HoleLaunched: _holes.OnLaunched(e.Id); break;
                     case GameEventType.HoleDocked: _holes.OnDocked(e.Id); break;
-                    case GameEventType.HoleClosing: _holes.OnClosing(e.Id); break;
+                    case GameEventType.HoleClosing: _picture.Cheer(_holes.ColorOf(e.Id), Time.time); _holes.OnClosing(e.Id); break;
                     case GameEventType.HoleReleased: PlayCompleteFx(e.Id); _holes.OnReleased(e.Id); break;
-                    case GameEventType.RunnerDispatched: _runners.OnDispatched(e.Id); break;
+                    case GameEventType.RunnerDispatched: FlinchAround(e.Id); _runners.OnDispatched(e.Id); break;
                     case GameEventType.RunnerLanded: _runners.OnLanded(e.Id); PlayCatchFx(e.Value); break;
                     case GameEventType.BlockBlocked: _blocks.PlayDockFull(e.Id); _dockView.PlayFull(Time.time); break;
                     case GameEventType.BlockRevealed: _blocks.PlayReveal(e.Id); break;
                 }
             }
+        }
+
+        /// <summary>Con vừa rời tranh làm các con quanh ô cũ nhún lan ra (chỉ hiển thị).</summary>
+        void FlinchAround(int runnerId)
+        {
+            foreach (var r in _sim.Runners)
+                if (r.Id == runnerId) { _picture.Flinch(r.Column, _sim.Picture.Rows - 1 - r.SourceRow, Time.time); return; }
         }
 
         // Hiệu ứng hố chỉ phản ánh sự kiện; bỏ hai lệnh gọi này không ảnh hưởng trạng thái hố.

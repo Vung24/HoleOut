@@ -72,6 +72,7 @@ namespace HoleOut.Runtime
         public float CellDepthRatio => _source.pictureCellDepthRatio;
         public float CellTilt => _source.pictureCellTilt;
         public IntroSettings Intro => _source.intro;
+        public StandSettings Stand => _source.stand;
     }
 
     /// <summary>Khay chờ, hố trên khay và hiệu ứng khi hố nhận nhân vật.</summary>

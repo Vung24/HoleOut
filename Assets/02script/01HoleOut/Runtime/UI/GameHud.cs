@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using HoleOut.Core;
 using TMPro;
 using UnityEngine;
@@ -98,10 +98,13 @@ namespace HoleOut.Runtime
         public void ShowNotice(string message) =>
             _notice.Show(this, _safe ? _safe : transform as RectTransform, _boosterBar.HintTemplate, message);
 
-        /// <summary>Hiện hướng dẫn: ảnh vật thể làm sáng trên lớp tối và đường kéo theo pixel màn hình; null để bỏ từng phần.</summary>
-        public void ShowTutorial(string message, Texture focus, System.Collections.Generic.IReadOnlyList<Vector2> fingerPath)
+        /// <summary>
+        /// Hiện hướng dẫn: ảnh vật thể làm sáng trên lớp tối và đường kéo theo pixel màn hình; null để bỏ từng phần.
+        /// <paramref name="dim"/> giữ lớp tối kể cả khi không có ảnh vật thể (ví dụ chỉ làm sáng nút UI).
+        /// </summary>
+        public void ShowTutorial(string message, Texture focus, System.Collections.Generic.IReadOnlyList<Vector2> fingerPath, bool dim = false)
         {
-            if (_tutorial) _tutorial.Show(message, focus, fingerPath);
+            if (_tutorial) _tutorial.Show(message, focus, fingerPath, dim);
         }
 
         public void HideTutorial()
@@ -123,13 +126,38 @@ namespace HoleOut.Runtime
             var showcase = _showcase.Instance;
             if (!_coinFly || !_coinCounter || !showcase) { onDone?.Invoke(); return; }
             showcase.SetButtonsInteractable(false);
-            _coinFly.Play(showcase.CoinSource(!doubled), _coinCounter.Icon, onDone);
+            // Bộ đếm giữ số cũ và nổi trên lớp tối tới khi coin bay về.
+            _coinCounter.Hold();
+            _coinCounter.SetRaised(true);
+            _coinFly.Play(showcase.CoinSource(!doubled), _coinCounter.Icon,
+                () => { _coinCounter.SetRaised(false); onDone?.Invoke(); }, _coinCounter.Arrive);
         }
 
-        public void ShowBoosterUnlocked(BoosterType type)
+        /// <summary>
+        /// Bảng mở khóa booster; bấm Tiếp tục thì icon bay về nút trên thanh, nút nảy một nhịp rồi gọi <paramref name="landed"/>.
+        /// </summary>
+        public void ShowBoosterUnlocked(BoosterType type, Action landed)
         {
             _settingsView.Hide();
-            _showcase.Use(p => p.ShowBoosterUnlocked(type));
+            _showcase.Use(p => p.ShowBoosterUnlocked(type, art =>
+            {
+                _boosterBar.SetHidden(type, true);
+                StartCoroutine(_boosterFly.Arrive(art, _boosterBar.Face(type), _safe ? _safe : transform as RectTransform, () =>
+                {
+                    _boosterBar.SetHidden(type, false);
+                    landed?.Invoke();
+                }));
+            }));
+        }
+
+        /// <summary>Vẽ nút booster nổi trên lớp tối của hướng dẫn.</summary>
+        public void SetBoosterSpotlight(BoosterType type, bool on) => _boosterBar.SetSpotlight(type, on);
+
+        /// <summary>Tâm nút booster theo pixel màn hình (canvas HUD là Overlay); null nếu thiếu nút.</summary>
+        public Vector2? BoosterScreenPoint(BoosterType type)
+        {
+            var face = _boosterBar.Face(type);
+            return face ? RectTransformUtility.WorldToScreenPoint(null, face.position) : (Vector2?)null;
         }
 
         public void ShowBoosterPurchase(BoosterType type, int price, bool affordable, Action onPurchase)
@@ -210,8 +238,9 @@ namespace HoleOut.Runtime
         {
             if (!rect || Screen.width <= 0 || Screen.height <= 0) return;
             Rect area = Screen.safeArea;
-            var min = new Vector2(area.xMin / Screen.width, area.yMin / Screen.height);
-            var max = new Vector2(area.xMax / Screen.width, area.yMax / Screen.height);
+            // Simulator có thể trả vùng an toàn của thiết bị trong lúc Game View vừa đổi kích thước.
+            var min = new Vector2(Mathf.Clamp01(area.xMin / Screen.width), Mathf.Clamp01(area.yMin / Screen.height));
+            var max = new Vector2(Mathf.Clamp01(area.xMax / Screen.width), Mathf.Clamp01(area.yMax / Screen.height));
             if (rect.anchorMin == min && rect.anchorMax == max) return;
             rect.anchorMin = min;
             rect.anchorMax = max;

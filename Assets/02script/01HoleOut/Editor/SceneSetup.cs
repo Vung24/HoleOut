@@ -14,6 +14,14 @@ namespace HoleOut.EditorTools
 
         const string HudPrefabPath = "Assets/03prefab/UI/HUD/HoleOutHUD.prefab";
 
+        [MenuItem("Tools/HoleOut/Reset Booster Intro")]
+        public static void ResetBoosterIntro()
+        {
+            foreach (BoosterType type in System.Enum.GetValues(typeof(BoosterType)))
+                BoosterInventory.ResetIntro(type);
+            Debug.Log("[HoleOut] Đã xóa tiến độ giới thiệu và số lượt booster. Nạp lại màn để dùng thử.");
+        }
+
         [MenuItem("Tools/HoleOut/Create HoleOut Scene")]
         public static void CreateScene()
         {

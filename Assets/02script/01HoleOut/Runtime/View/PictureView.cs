@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using HoleOut.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -32,6 +32,16 @@ namespace HoleOut.Runtime
         readonly HashSet<int> _standingAlive = new HashSet<int>();
         readonly HashSet<int> _seatedAlive = new HashSet<int>();
         readonly List<int> _dead = new List<int>();
+
+        // Trạng thái diễn của từng nhân vật đứng (lò xo đứng dậy, hướng nhìn, nhảy tưng); chỉ là hiển thị.
+        struct StandState { public float Height, Velocity, Yaw, HopTimer, HopLeft, Seed; }
+        readonly Dictionary<int, StandState> _standStates = new Dictionary<int, StandState>();
+        float _lastTime = -1;
+
+        // Phản ứng đám đông: gợn khi một con rời tranh, cả nhóm cùng màu nhảy reo khi hố đầy. Chỉ là độ lệch hiển thị.
+        struct Reaction { public float Col, Row, Start, Height, Radius; public string Color; }
+        readonly List<Reaction> _reactions = new List<Reaction>();
+        const int MaxReactions = 12;
 
         // Intro: nhân vật chạy từ ngoài màn hình vào ô của mình (lịch trong CrowdIntro).
         CrowdIntro _intro;
@@ -86,7 +96,62 @@ namespace HoleOut.Runtime
         {
             if (!_standing.TryGetValue(index, out rig)) return false;
             _standing.Remove(index);
+            _standStates.Remove(index);
             return true;
+        }
+
+        /// <summary>Một con vừa rời ô (<paramref name="col"/>, <paramref name="w"/>): các con quanh đó nhún lan ra.</summary>
+        public void Flinch(int col, int w, float time)
+        {
+            var cfg = _visuals.Stand;
+            if (cfg.flinchHeight > 0) AddReaction(new Reaction { Col = col, Row = w, Start = time, Height = cfg.flinchHeight, Radius = cfg.flinchRadius });
+        }
+
+        /// <summary>Hố màu <paramref name="color"/> vừa đầy: mọi con cùng màu còn trong tranh nhảy reo, lan từ mép dưới lên.</summary>
+        public void Cheer(string color, float time)
+        {
+            var cfg = _visuals.Stand;
+            if (cfg.cheerHeight > 0 && color != null)
+                AddReaction(new Reaction { Col = -1, Row = _sim.Picture.WindowLow, Start = time, Height = cfg.cheerHeight, Radius = float.MaxValue, Color = color });
+        }
+
+        void AddReaction(Reaction r)
+        {
+            if (_reactions.Count >= MaxReactions) _reactions.RemoveAt(0);
+            _reactions.Add(r);
+        }
+
+        /// <summary>Tổng độ nhún phản ứng của ô (c, w) lúc <paramref name="time"/>, tính theo ô.</summary>
+        float ReactionLift(int c, int w, string color, float time)
+        {
+            if (_reactions.Count == 0) return 0;
+            var cfg = _visuals.Stand;
+            float lift = 0;
+            for (int i = 0; i < _reactions.Count; i++)
+            {
+                var r = _reactions[i];
+                if (r.Color != null && r.Color != color) continue;
+                // Reo theo màu lan từ mép dưới lên (chỉ theo hàng); gợn lan tròn quanh ô vừa trống.
+                float d = r.Col < 0 ? Mathf.Abs(w - r.Row) : Mathf.Sqrt((c - r.Col) * (c - r.Col) + (w - r.Row) * (w - r.Row));
+                if (d > r.Radius || (r.Col >= 0 && d < 0.5f)) continue;
+                float t = (time - r.Start - d * cfg.reactDelayPerCell) / cfg.reactDuration;
+                if (t <= 0 || t >= 1) continue;
+                float falloff = r.Col < 0 ? 1 : 1 - d / (r.Radius + 1);
+                lift += Mathf.Sin(t * Mathf.PI) * r.Height * falloff;
+            }
+            return lift;
+        }
+
+        void PruneReactions(float time)
+        {
+            var cfg = _visuals.Stand;
+            float rows = _sim.Picture.Rows;
+            for (int i = _reactions.Count - 1; i >= 0; i--)
+            {
+                var r = _reactions[i];
+                float reach = Mathf.Min(r.Radius, rows);
+                if (time - r.Start > cfg.reactDuration + reach * cfg.reactDelayPerCell) _reactions.RemoveAt(i);
+            }
         }
 
         public void Clear()
@@ -94,6 +159,8 @@ namespace HoleOut.Runtime
             foreach (var rig in _standing.Values) _pool.ReleaseAgent(rig);
             foreach (var r in _seated.Values) _pool.ReleaseSeated(r);
             _standing.Clear();
+            _standStates.Clear();
+            _reactions.Clear();
             _seated.Clear();
         }
 
@@ -102,6 +169,9 @@ namespace HoleOut.Runtime
             var p = _sim.Picture;
             int vis = p.VisibleRows;
             var faceCamera = BoardSpace.FaceCamera;
+            float dt = _lastTime < 0 ? 0 : Mathf.Min(0.05f, time - _lastTime);
+            _lastTime = time;
+            PruneReactions(time);
             // Ô ngồi ngả về phía camera để lộ mặt trước khối, bàn kéo khối vẫn giữ góc nhìn dốc.
             float tilt = _visuals.CellTilt;
             var seatedRotation = Quaternion.Euler(tilt, 0, 0) * faceCamera;
@@ -128,7 +198,7 @@ namespace HoleOut.Runtime
                     if (stand <= 0.01f)
                     {
                         // Ngồi: khối instancing; trả nhân vật về pool nếu vừa ngồi xuống.
-                        if (_standing.TryGetValue(idx, out var old)) { _pool.ReleaseAgent(old); _standing.Remove(idx); }
+                        if (_standing.TryGetValue(idx, out var old)) { _pool.ReleaseAgent(old); _standing.Remove(idx); _standStates.Remove(idx); }
                         if (!_seated.TryGetValue(idx, out var seat))
                             _seated[idx] = seat = _pool.AcquireSeated(p.ColorAt(c, w), _content, _seatedScale);
                         var seatRoot = seat.transform.parent;
@@ -146,7 +216,7 @@ namespace HoleOut.Runtime
                         else
                         {
                             if (!seatRoot.gameObject.activeSelf) seatRoot.gameObject.SetActive(true);
-                            seatRoot.localPosition = pos;
+                            seatRoot.localPosition = pos + Vector3.up * (ReactionLift(c, w, p.ColorAt(c, w), time) * _cell);
                             seatRoot.localRotation = seatedRotation;
                             seatRoot.localScale = _seatedScale;
                         }
@@ -178,24 +248,91 @@ namespace HoleOut.Runtime
                         continue;
                     }
                     if (!rig.gameObject.activeSelf) rig.gameObject.SetActive(true);
-                    float bob = p.ReadyHole(c, w) >= 0 ? Mathf.Abs(Mathf.Sin(time * 6.5f + c * 1.3f + w)) * 0.05f * stand : 0;
-                    rig.transform.localPosition = pos + Vector3.up * bob;
-                    rig.AnchorShadow(_content.TransformPoint(pos));
-                    rig.transform.localRotation = faceCamera;
-                    rig.transform.localScale = Vector3.one * _agentScale;
+                    PoseStanding(idx, rig, pos + Vector3.up * (ReactionLift(c, w, p.ColorAt(c, w), time) * _cell), stand, p.ReadyHole(c, w), time, dt);
                 }
             }
 
             // Nhân vật đứng nhưng không còn trong cửa sổ (đã rời tranh hoặc tranh vừa trượt).
             _dead.Clear();
             foreach (var kv in _standing) if (!_standingAlive.Contains(kv.Key)) _dead.Add(kv.Key);
-            foreach (var idx in _dead) { _pool.ReleaseAgent(_standing[idx]); _standing.Remove(idx); }
+            foreach (var idx in _dead) { _pool.ReleaseAgent(_standing[idx]); _standing.Remove(idx); _standStates.Remove(idx); }
             _dead.Clear();
 
             foreach (var kv in _seated) if (!_seatedAlive.Contains(kv.Key)) _dead.Add(kv.Key);
             foreach (var idx in _dead) if (_seated.TryGetValue(idx, out var seat)) { _pool.ReleaseSeated(seat); _seated.Remove(idx); }
 
             DrawSeatShadows();
+        }
+
+        /// <summary>
+        /// Diễn nhân vật đã có đường ra hố: nhổm khi chưa có hố cùng màu, đứng hẳn và nhún khi có;
+        /// bật dậy bằng lò xo, thở và đung đưa lệch nhịp, quay về phía khay chờ (hoặc hố của mình), thỉnh thoảng nhảy tưng.
+        /// </summary>
+        void PoseStanding(int idx, AgentRig rig, Vector3 pos, float stand, int readyHole, float time, float dt)
+        {
+            var cfg = _visuals.Stand;
+            if (!_standStates.TryGetValue(idx, out var st))
+            {
+                // Nhịp riêng của mỗi con lấy từ chỉ số ô để cả hàng không đều tăm tắp.
+                float seed = Mathf.Repeat(idx * 0.618034f, 1f) * 10f;
+                st = new StandState { Seed = seed, HopTimer = NextHop(cfg, seed) };
+            }
+            bool ready = readyHole >= 0;
+            float target = (ready ? 1f : cfg.waitingHeight) * stand;
+            st.Velocity += ((target - st.Height) * cfg.springStiffness - st.Velocity * cfg.springDamping) * dt;
+            st.Height += st.Velocity * dt;
+
+            // Quay về phía hố của mình nếu đã có, không thì về giữa khay chờ.
+            var goal = DockTarget(readyHole) - _content.localPosition;
+            float dx = goal.x - pos.x, dz = goal.z - pos.z;
+            float yawGoal = Mathf.Clamp(Mathf.Atan2(-dx, -dz) * Mathf.Rad2Deg, -cfg.lookAngle, cfg.lookAngle);
+            st.Yaw = Mathf.LerpAngle(st.Yaw, yawGoal, 1 - Mathf.Exp(-cfg.lookSharpness * dt));
+
+            // Nhảy tưng hiếm theo hẹn giờ ngẫu nhiên của từng con.
+            float hop = 0;
+            if (cfg.hopInterval.x > 0)
+            {
+                if (st.HopLeft > 0)
+                {
+                    st.HopLeft -= dt;
+                    hop = Mathf.Sin((1 - Mathf.Max(0, st.HopLeft) / cfg.hopDuration) * Mathf.PI) * cfg.hopHeight * _cell;
+                }
+                else if ((st.HopTimer -= dt) <= 0)
+                {
+                    st.HopLeft = cfg.hopDuration;
+                    st.HopTimer = NextHop(cfg, st.Seed + time);
+                }
+            }
+            _standStates[idx] = st;
+
+            float h = Mathf.Max(0.05f, st.Height);
+            float eager = ready ? Mathf.Abs(Mathf.Sin(time * cfg.eagerSpeed + st.Seed)) * cfg.eagerHop * _cell * Mathf.Clamp01(h) : 0;
+            float breath = 1 + cfg.breathAmount * Mathf.Sin(time * cfg.breathSpeed + st.Seed);
+            float stretch = 1 + Mathf.Clamp(st.Velocity * cfg.springStretch, -0.25f, 0.25f);
+            float crouch = Mathf.LerpUnclamped(0.45f, 1f, h);
+            float sy = crouch * breath * stretch;
+            float sx = 1 / Mathf.Sqrt(Mathf.Max(0.3f, breath * stretch));
+            float sway = Mathf.Sin(time * cfg.swaySpeed + st.Seed * 1.7f) * cfg.swayAngle;
+            float lean = ready ? 0 : cfg.waitingLean * Mathf.Clamp01(h / Mathf.Max(0.01f, cfg.waitingHeight));
+
+            rig.transform.localPosition = pos + Vector3.up * (eager + hop);
+            rig.AnchorShadow(_content.TransformPoint(pos));
+            rig.transform.localRotation = Quaternion.AngleAxis(st.Yaw, Vector3.up) * BoardSpace.FaceCamera * Quaternion.Euler(lean, 0, sway);
+            rig.transform.localScale = new Vector3(sx, sy, sx) * _agentScale;
+        }
+
+        static float NextHop(StandSettings cfg, float seed) =>
+            Mathf.Lerp(cfg.hopInterval.x, Mathf.Max(cfg.hopInterval.x, cfg.hopInterval.y), Mathf.Repeat(Mathf.Sin(seed * 12.9898f) * 43758.5453f, 1f));
+
+        /// <summary>Điểm trên khay chờ mà nhân vật nhìn về: hố đã chờ sẵn cho nó, hoặc giữa khay.</summary>
+        Vector3 DockTarget(int holeId)
+        {
+            var dock = _sim.Dock;
+            int count = dock.SlotCount;
+            if (holeId >= 0)
+                foreach (var h in dock.Docked)
+                    if (h.Id == holeId) return BoardSpace.ToWorld(_sim.Layout.DockSlot(h.SlotIndex, count));
+            return BoardSpace.ToWorld(new Vec2(0, _sim.Layout.DockSlot(0, Mathf.Max(1, count)).Z));
         }
 
         void DrawSeatShadows()

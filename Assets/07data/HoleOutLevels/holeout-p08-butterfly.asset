@@ -91,7 +91,7 @@ MonoBehaviour:
         ice: 0
         axis: 0
       - id: 4
-        gx: 5
+        gx: 3
         gy: 1
         w: 1
         h: 1
@@ -102,7 +102,7 @@ MonoBehaviour:
         ice: 0
         axis: 0
       - id: 5
-        gx: 0
+        gx: 3
         gy: 0
         w: 1
         h: 1
@@ -113,8 +113,8 @@ MonoBehaviour:
         ice: 0
         axis: 0
       - id: 6
-        gx: 5
-        gy: 3
+        gx: 4
+        gy: 0
         w: 1
         h: 1
         shape: 0
@@ -124,7 +124,7 @@ MonoBehaviour:
         ice: 0
         axis: 0
       - id: 7
-        gx: 4
+        gx: 1
         gy: 0
         w: 1
         h: 1
@@ -138,7 +138,7 @@ MonoBehaviour:
         gx: 0
         gy: 1
         w: 1
-        h: 2
+        h: 3
         shape: 0
         color: P
         capacity: 54
@@ -147,7 +147,7 @@ MonoBehaviour:
         axis: 0
       - id: 9
         gx: 0
-        gy: 3
+        gy: 0
         w: 1
         h: 1
         shape: 0
@@ -171,8 +171,8 @@ MonoBehaviour:
       len: 1
     - color: P
       side: 2
-      start: 2
-      len: 2
+      start: 1
+      len: 3
     - color: Q
       side: 0
       start: 2
@@ -182,35 +182,17 @@ MonoBehaviour:
       start: 1
       len: 1
     - color: Y
-      side: 2
-      start: 1
+      side: 0
+      start: 5
       len: 1
   charScale: 0
   tutorialFirstDrag: 0
   solution:
     levelId: holeout-p08-butterfly
-    dataVersion: 2046198980
+    dataVersion: 163164664
     verifiedMode: 1
     seed: 1
     steps:
-    - kind: 0
-      block: 2
-      path:
-      - x: 2
-        y: 3
-      door: 0
-    - kind: 0
-      block: 6
-      path:
-      - x: 4
-        y: 3
-      door: 0
-    - kind: 0
-      block: 6
-      path:
-      - x: 3
-        y: 3
-      door: 0
     - kind: 0
       block: 1
       path:
@@ -218,7 +200,43 @@ MonoBehaviour:
         y: 2
       door: 0
     - kind: 0
-      block: 7
+      block: 4
+      path:
+      - x: 4
+        y: 1
+      door: 0
+    - kind: 0
+      block: 4
+      path:
+      - x: 5
+        y: 1
+      door: 0
+    - kind: 0
+      block: 4
+      path:
+      - x: 5
+        y: 2
+      door: 0
+    - kind: 0
+      block: 5
+      path:
+      - x: 3
+        y: 1
+      door: 0
+    - kind: 0
+      block: 5
+      path:
+      - x: 4
+        y: 1
+      door: 0
+    - kind: 0
+      block: 5
+      path:
+      - x: 5
+        y: 1
+      door: 0
+    - kind: 0
+      block: 6
       path:
       - x: 5
         y: 0
@@ -235,12 +253,6 @@ MonoBehaviour:
       block: 2
       path:
       - x: 2
-        y: 2
-      door: 0
-    - kind: 0
-      block: 6
-      path:
-      - x: 2
         y: 3
       door: 0
     - kind: 1
@@ -255,17 +267,9 @@ MonoBehaviour:
       - x: 1
         y: 2
       door: 0
-    - kind: 0
-      block: 3
-      path:
-      - x: 1
-        y: 1
-      door: 0
     - kind: 1
       block: 2
       path:
-      - x: 1
-        y: 2
       - x: 1
         y: 3
       door: 1
@@ -273,11 +277,19 @@ MonoBehaviour:
       block: 4
       path:
       - x: 5
+        y: 3
+      door: 0
+    - kind: 0
+      block: 5
+      path:
+      - x: 5
         y: 2
       door: 0
     - kind: 1
       block: 3
       path:
+      - x: 1
+        y: 1
       - x: 2
         y: 1
       - x: 3
@@ -288,102 +300,110 @@ MonoBehaviour:
         y: 1
       door: 3
     - kind: 0
-      block: 5
+      block: 7
       path:
-      - x: 1
+      - x: 2
         y: 0
       door: 0
     - kind: 0
       block: 8
       path:
-      - x: 0
+      - x: 1
+        y: 1
+      door: 0
+    - kind: 0
+      block: 8
+      path:
+      - x: 1
         y: 0
       door: 0
     - kind: 1
       block: 4
       path:
       - x: 4
-        y: 2
+        y: 3
       - x: 3
-        y: 2
+        y: 3
       - x: 2
-        y: 2
+        y: 3
       - x: 1
-        y: 2
+        y: 3
       - x: 0
-        y: 2
+        y: 3
       door: 2
     - kind: 1
       block: 5
       path:
+      - x: 5
+        y: 3
+      - x: 4
+        y: 3
+      - x: 3
+        y: 3
+      - x: 2
+        y: 3
       - x: 1
-        y: 1
-      - x: 1
-        y: 2
+        y: 3
       - x: 0
-        y: 2
+        y: 3
       door: 2
-    - kind: 1
-      block: 6
+    - kind: 0
+      block: 7
       path:
-      - x: 2
-        y: 2
-      - x: 2
-        y: 1
-      - x: 2
-        y: 0
-      - x: 1
+      - x: 3
         y: 0
       door: 0
     - kind: 0
       block: 8
       path:
+      - x: 2
+        y: 0
+      door: 0
+    - kind: 1
+      block: 6
+      path:
+      - x: 5
+        y: 1
+      - x: 5
+        y: 2
+      - x: 5
+        y: 3
+      - x: 4
+        y: 3
+      - x: 3
+        y: 3
+      - x: 2
+        y: 3
+      - x: 1
+        y: 3
+      - x: 1
+        y: 2
+      - x: 1
+        y: 1
       - x: 1
         y: 0
       door: 0
     - kind: 1
       block: 7
       path:
-      - x: 5
-        y: 1
-      - x: 5
-        y: 2
       - x: 4
-        y: 2
-      - x: 3
-        y: 2
-      - x: 2
-        y: 2
-      - x: 1
-        y: 2
-      - x: 0
-        y: 2
-      - x: 0
-        y: 1
-      door: 2
-    - kind: 0
-      block: 9
-      path:
-      - x: 1
-        y: 3
+        y: 0
+      - x: 5
+        y: 0
       door: 0
     - kind: 1
       block: 8
       path:
+      - x: 2
+        y: 1
       - x: 1
         y: 1
       - x: 0
         y: 1
-      - x: 0
-        y: 2
       door: 2
     - kind: 1
       block: 9
       path:
-      - x: 1
-        y: 2
-      - x: 1
-        y: 1
       - x: 1
         y: 0
       door: 0

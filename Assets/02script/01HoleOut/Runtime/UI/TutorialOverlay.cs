@@ -36,8 +36,9 @@ namespace HoleOut.Runtime
         [SerializeField] TMP_Text _messageText;
 
         readonly List<Vector2> _path = new List<Vector2>();
-        bool _visible, _handShown, _focusShown;
+        bool _visible, _handShown, _dimShown;
         float _dimLevel, _handTime, _messageTime;
+        Canvas _fingerCanvas, _ringCanvas;
 
         RectTransform Rect => (RectTransform)transform;
         Camera UiCamera => _canvas && _canvas.renderMode != RenderMode.ScreenSpaceOverlay ? _canvas.worldCamera : null;
@@ -50,9 +51,10 @@ namespace HoleOut.Runtime
 
         /// <summary>
         /// Cập nhật mỗi frame. <paramref name="focus"/>: ảnh vật thể sáng trên lớp tối (null thì tắt lớp tối);
-        /// <paramref name="fingerPath"/>: đường kéo theo pixel màn hình (null thì ẩn ngón tay).
+        /// <paramref name="fingerPath"/>: đường kéo theo pixel màn hình (null thì ẩn ngón tay); hai điểm trùng nhau là một cú chạm;
+        /// <paramref name="dim"/>: giữ lớp tối kể cả khi không có ảnh vật thể.
         /// </summary>
-        public void Show(string message, Texture focus, IReadOnlyList<Vector2> fingerPath)
+        public void Show(string message, Texture focus, IReadOnlyList<Vector2> fingerPath, bool dim = false)
         {
             if (!_visible)
             {
@@ -64,8 +66,9 @@ namespace HoleOut.Runtime
             if (_messageText && _messageText.text != message) _messageText.text = message;
             if (_message) _message.gameObject.SetActive(!string.IsNullOrEmpty(message));
 
-            _focusShown = focus;
-            if (_focus && focus && _focus.texture != focus) _focus.texture = focus;
+            _dimShown = focus || dim;
+            // Không có ảnh vật thể thì giữ ảnh cũ để lớp tối mờ dần khớp vật thật; riêng khi vẫn phủ tối thì bỏ ảnh cũ.
+            if (_focus && (focus || dim) && _focus.texture != focus) _focus.texture = focus;
 
             bool hand = fingerPath != null && fingerPath.Count >= 2;
             if (hand)
@@ -75,6 +78,15 @@ namespace HoleOut.Runtime
                 if (!_handShown) _handTime = 0;
             }
             _handShown = hand;
+        }
+
+        void RaiseHand(RectTransform part, ref Canvas canvas)
+        {
+            if (!part || !_canvas) return;
+            // Khởi tạo trên reference đã gắn sẵn sau khi tay được bật, rồi giữ thứ tự qua các lần ẩn/hiện.
+            if (!canvas && !part.TryGetComponent(out canvas)) canvas = part.gameObject.AddComponent<Canvas>();
+            canvas.overrideSorting = true;
+            canvas.sortingOrder = _canvas.rootCanvas.sortingOrder + 2;
         }
 
         public void Hide()
@@ -87,7 +99,7 @@ namespace HoleOut.Runtime
         void LateUpdate()
         {
             float dt = Time.unscaledDeltaTime;
-            _dimLevel = Mathf.MoveTowards(_dimLevel, _focusShown ? 1 : 0, dt / _fadeDuration);
+            _dimLevel = Mathf.MoveTowards(_dimLevel, _dimShown ? 1 : 0, dt / _fadeDuration);
             float level = Smooth(_dimLevel);
             SetAlpha(_dim, _dimAlpha * level);
             // Ảnh vật thể trùng khít vật thật bên dưới nên chỉ cần mờ theo lớp tối.
@@ -105,7 +117,12 @@ namespace HoleOut.Runtime
             bool hand = _handShown && _path.Count >= 2;
             if (_finger) _finger.gameObject.SetActive(hand);
             if (_ring) _ring.gameObject.SetActive(hand);
-            if (hand) AnimateFinger(dt);
+            if (hand)
+            {
+                RaiseHand(_finger, ref _fingerCanvas);
+                RaiseHand(_ring ? _ring.rectTransform : null, ref _ringCanvas);
+                AnimateFinger(dt);
+            }
         }
 
         void AnimateFinger(float dt)

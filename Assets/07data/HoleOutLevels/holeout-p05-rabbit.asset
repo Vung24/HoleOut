@@ -56,6 +56,7 @@ MonoBehaviour:
         capacity: 105
         mystery: 0
         ice: 0
+        axis: 0
       - id: 1
         gx: 3
         gy: 3
@@ -66,6 +67,7 @@ MonoBehaviour:
         capacity: 31
         mystery: 0
         ice: 0
+        axis: 0
       - id: 2
         gx: 2
         gy: 3
@@ -76,6 +78,7 @@ MonoBehaviour:
         capacity: 50
         mystery: 0
         ice: 0
+        axis: 0
       - id: 3
         gx: 2
         gy: 0
@@ -86,6 +89,7 @@ MonoBehaviour:
         capacity: 67
         mystery: 0
         ice: 0
+        axis: 0
       - id: 4
         gx: 1
         gy: 0
@@ -96,8 +100,9 @@ MonoBehaviour:
         capacity: 83
         mystery: 0
         ice: 0
+        axis: 0
       - id: 5
-        gx: 4
+        gx: 5
         gy: 1
         w: 1
         h: 1
@@ -106,6 +111,7 @@ MonoBehaviour:
         capacity: 6
         mystery: 0
         ice: 0
+        axis: 0
       - id: 6
         gx: 0
         gy: 1
@@ -116,6 +122,7 @@ MonoBehaviour:
         capacity: 18
         mystery: 0
         ice: 0
+        axis: 0
       - id: 7
         gx: 3
         gy: 0
@@ -126,6 +133,7 @@ MonoBehaviour:
         capacity: 46
         mystery: 0
         ice: 0
+        axis: 0
       - id: 8
         gx: 5
         gy: 2
@@ -136,6 +144,7 @@ MonoBehaviour:
         capacity: 78
         mystery: 0
         ice: 0
+        axis: 0
     gates:
     - color: B
       side: 3
@@ -165,10 +174,14 @@ MonoBehaviour:
   tutorialFirstDrag: 0
   solution:
     levelId: holeout-p05-rabbit
-    dataVersion: 1518848879
+    dataVersion: 740881576
     verifiedMode: 1
     seed: 1
     steps:
+    - kind: 1
+      block: 5
+      path: []
+      door: 3
     - kind: 0
       block: 1
       path:
@@ -199,23 +212,13 @@ MonoBehaviour:
       - x: 2
         y: 2
       door: 1
-    - kind: 0
-      block: 5
-      path:
-      - x: 4
-        y: 2
-      door: 0
     - kind: 1
       block: 1
       path:
       - x: 4
         y: 3
-      - x: 3
-        y: 3
-      - x: 3
+      - x: 4
         y: 2
-      - x: 3
-        y: 1
       - x: 4
         y: 1
       - x: 4
@@ -271,37 +274,19 @@ MonoBehaviour:
       block: 8
       path:
       - x: 5
-        y: 2
-      door: 0
-    - kind: 1
-      block: 5
-      path:
-      - x: 4
-        y: 1
-      - x: 5
-        y: 1
-      door: 3
-    - kind: 0
-      block: 8
-      path:
-      - x: 4
-        y: 2
+        y: 0
       door: 0
     - kind: 1
       block: 6
       path:
-      - x: 0
-        y: 1
       - x: 1
-        y: 1
+        y: 2
       - x: 2
-        y: 1
+        y: 2
       - x: 3
-        y: 1
+        y: 2
       - x: 4
-        y: 1
-      - x: 5
-        y: 1
+        y: 2
       - x: 5
         y: 2
       door: 3
@@ -322,6 +307,12 @@ MonoBehaviour:
     - kind: 1
       block: 8
       path:
+      - x: 5
+        y: 1
+      - x: 5
+        y: 2
+      - x: 4
+        y: 2
       - x: 3
         y: 2
       - x: 2
@@ -329,12 +320,12 @@ MonoBehaviour:
       - x: 1
         y: 2
       door: 1
-  lastReplay: "Ch\u01B0a \u0111\u1EA1t c\u1EA5p Th\u01B0\u1EDDng sau 1 l\u1EA7n th\u1EED;
-    gi\u1EEF b\u1EA3n kh\xF3 nh\u1EA5t (\u0111o \u0111\u01B0\u1EE3c: D\u1EC5). B\u1EA5m
-    \"Th\u1EED c\xE1ch kh\xE1c\" ho\u1EB7c d\xF9ng tranh nhi\u1EC1u m\xE0u h\u01A1n.
-    9 kh\u1ED1i, 19 b\u01B0\u1EDBc, ch\u01A1i l\u1EA1i 3 l\u1EA7n \u0111\u1EC1u th\u1EAFng.
-    Ch\u1ECDn b\u1EEBa th\u1EAFng 47.7% \xB7 b\u1EABy sai s\u1ED1 0 \xB7 ch\u01A1i
-    tham thua 0/4."
+  lastReplay: "\u0110\u1EA1t. seed 1 dt 1/30: \u0110\u1EA1t: 17 b\u01B0\u1EDBc, 63.9s
+    m\xF4 ph\u1ECFng; seed 1 dt 1/60: \u0110\u1EA1t: 17 b\u01B0\u1EDBc, 62.6s m\xF4
+    ph\u1ECFng; seed 2 dt 1/30: \u0110\u1EA1t: 17 b\u01B0\u1EDBc, 63.2s m\xF4 ph\u1ECFng;
+    seed 2 dt 1/60: \u0110\u1EA1t: 17 b\u01B0\u1EDBc, 62.9s m\xF4 ph\u1ECFng; seed
+    3 dt 1/30: \u0110\u1EA1t: 17 b\u01B0\u1EDBc, 64.9s m\xF4 ph\u1ECFng; seed 3 dt
+    1/60: \u0110\u1EA1t: 17 b\u01B0\u1EDBc, 63.6s m\xF4 ph\u1ECFng"
   targetTier: "Th\u01B0\u1EDDng"
   lastReport:
     solvable: 1

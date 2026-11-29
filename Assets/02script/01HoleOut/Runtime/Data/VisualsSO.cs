@@ -70,6 +70,8 @@ namespace HoleOut.Runtime
         [Header("Intro")]
         [Tooltip("Nhân vật chạy từ ngoài màn hình vào tranh khi bắt đầu màn.")]
         public IntroSettings intro = new IntroSettings();
+        [Tooltip("Nhân vật đã có đường ra hố: nhổm/đứng, thở, đung đưa, quay về khay chờ.")]
+        public StandSettings stand = new StandSettings();
 
         [Header("Khay chờ")]
         [Range(0.4f, 0.95f), Tooltip("Đường kính hố so với khoảng cách giữa các vị trí chờ.")]

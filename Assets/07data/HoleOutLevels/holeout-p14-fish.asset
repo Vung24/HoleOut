@@ -56,6 +56,7 @@ MonoBehaviour:
         capacity: 36
         mystery: 0
         ice: 0
+        axis: 0
       - id: 1
         gx: 0
         gy: 0
@@ -66,6 +67,7 @@ MonoBehaviour:
         capacity: 103
         mystery: 0
         ice: 0
+        axis: 0
       - id: 2
         gx: 1
         gy: 1
@@ -76,6 +78,7 @@ MonoBehaviour:
         capacity: 181
         mystery: 0
         ice: 0
+        axis: 0
       - id: 3
         gx: 4
         gy: 0
@@ -86,6 +89,7 @@ MonoBehaviour:
         capacity: 1
         mystery: 0
         ice: 0
+        axis: 0
       - id: 4
         gx: 4
         gy: 2
@@ -96,6 +100,7 @@ MonoBehaviour:
         capacity: 5
         mystery: 0
         ice: 0
+        axis: 0
       - id: 5
         gx: 3
         gy: 3
@@ -106,6 +111,7 @@ MonoBehaviour:
         capacity: 10
         mystery: 0
         ice: 0
+        axis: 0
       - id: 6
         gx: 5
         gy: 3
@@ -116,6 +122,7 @@ MonoBehaviour:
         capacity: 1
         mystery: 0
         ice: 0
+        axis: 0
       - id: 7
         gx: 3
         gy: 0
@@ -126,6 +133,7 @@ MonoBehaviour:
         capacity: 147
         mystery: 0
         ice: 0
+        axis: 1
     gates:
     - color: A
       side: 3
@@ -159,7 +167,7 @@ MonoBehaviour:
   tutorialFirstDrag: 0
   solution:
     levelId: holeout-p14-fish
-    dataVersion: 1228150316
+    dataVersion: 687305360
     verifiedMode: 1
     seed: 1
     steps:
@@ -216,56 +224,62 @@ MonoBehaviour:
         y: 1
       door: 3
     - kind: 0
-      block: 4
+      block: 3
       path:
-      - x: 4
-        y: 2
+      - x: 5
+        y: 0
       door: 0
     - kind: 0
-      block: 4
+      block: 3
+      path:
+      - x: 5
+        y: 1
+      door: 0
+    - kind: 0
+      block: 3
       path:
       - x: 5
         y: 2
       door: 0
     - kind: 0
+      block: 4
+      path:
+      - x: 4
+        y: 2
+      door: 0
+    - kind: 0
       block: 5
       path:
-      - x: 2
+      - x: 4
         y: 3
       door: 0
     - kind: 0
       block: 7
       path:
-      - x: 3
-        y: 1
-      door: 0
-    - kind: 0
-      block: 3
-      path:
-      - x: 4
-        y: 1
+      - x: 2
+        y: 0
       door: 0
     - kind: 0
       block: 7
       path:
-      - x: 3
-        y: 2
+      - x: 1
+        y: 0
       door: 0
     - kind: 0
-      block: 3
+      block: 7
       path:
-      - x: 4
-        y: 2
+      - x: 0
+        y: 0
       door: 0
     - kind: 1
       block: 2
       path:
-      - x: 0
-        y: 1
-      - x: 0
-        y: 0
       - x: 1
-        y: 0
+        y: 2
+      - x: 2
+        y: 2
+      - x: 2
+        y: 1
       - x: 2
         y: 0
       - x: 3
@@ -276,43 +290,29 @@ MonoBehaviour:
     - kind: 1
       block: 3
       path:
+      - x: 5
+        y: 1
       - x: 4
         y: 1
       - x: 3
         y: 1
-      - x: 2
-        y: 1
-      - x: 2
+      - x: 3
         y: 2
-      - x: 1
-        y: 2
+      - x: 3
+        y: 3
+      - x: 2
+        y: 3
       - x: 1
         y: 3
       - x: 0
         y: 3
       door: 1
-    - kind: 0
-      block: 5
-      path:
-      - x: 2
-        y: 2
-      door: 0
     - kind: 1
       block: 4
       path:
-      - x: 5
-        y: 1
-      - x: 4
-        y: 1
       - x: 3
-        y: 1
-      - x: 2
-        y: 1
-      - x: 1
-        y: 1
-      - x: 1
         y: 2
-      - x: 1
+      - x: 3
         y: 3
       - x: 2
         y: 3
@@ -322,41 +322,17 @@ MonoBehaviour:
       path:
       - x: 5
         y: 2
-      door: 0
-    - kind: 0
-      block: 6
-      path:
-      - x: 5
-        y: 1
       door: 0
     - kind: 1
       block: 5
       path:
-      - x: 2
-        y: 1
-      - x: 3
-        y: 1
-      - x: 4
-        y: 1
-      - x: 4
-        y: 2
-      - x: 5
-        y: 2
       - x: 5
         y: 3
       door: 1
-    - kind: 0
-      block: 7
-      path:
-      - x: 3
-        y: 1
-      door: 0
     - kind: 1
       block: 6
       path:
       - x: 5
-        y: 2
-      - x: 5
         y: 3
       - x: 4
         y: 3
@@ -366,15 +342,17 @@ MonoBehaviour:
     - kind: 1
       block: 7
       path:
+      - x: 1
+        y: 0
+      - x: 2
+        y: 0
       - x: 3
         y: 0
       - x: 4
         y: 0
       door: 3
-  lastReplay: "\u0110\u1EA1t c\u1EA5p D\u1EC5 (\u0111o \u0111\u01B0\u1EE3c: D\u1EC5).
-    8 kh\u1ED1i, 22 b\u01B0\u1EDBc, ch\u01A1i l\u1EA1i 3 l\u1EA7n \u0111\u1EC1u th\u1EAFng.
-    Ch\u1ECDn b\u1EEBa th\u1EAFng 49.3% \xB7 b\u1EABy sai s\u1ED1 0 \xB7 ch\u01A1i
-    tham thua 0/4."
+  lastReplay: "G\u1EAFn Axis: A147 (ngang). Ch\u01A1i l\u1EA1i 3 l\u1EA7n \u0111\u1EC1u
+    th\u1EAFng."
   targetTier: "D\u1EC5"
   lastReport:
     solvable: 1
@@ -403,7 +381,7 @@ MonoBehaviour:
     boardAnalyzed: 1
     boardError: 
     baitSteps: 0
-    totalUnlockMoves: 14
+    totalUnlockMoves: 12
     longestBreather: 8
     steps:
     - blockId: 0
@@ -440,7 +418,7 @@ MonoBehaviour:
       directBlocks: 1
       baitBlocks: 0
       wrongCapacityBait: 0
-      unlockMoves: 7
+      unlockMoves: 8
       freeSlotsAfter: 5
     - blockId: 3
       wave: 0
@@ -449,7 +427,7 @@ MonoBehaviour:
       wrongCapacityTraps: 0
       losingChoices: 0
       choices: 5
-      directBlocks: 0
+      directBlocks: 2
       baitBlocks: 0
       wrongCapacityBait: 0
       unlockMoves: 0
@@ -461,10 +439,10 @@ MonoBehaviour:
       wrongCapacityTraps: 0
       losingChoices: 0
       choices: 4
-      directBlocks: 1
+      directBlocks: 2
       baitBlocks: 0
       wrongCapacityBait: 0
-      unlockMoves: 1
+      unlockMoves: 0
       freeSlotsAfter: 5
     - blockId: 5
       wave: 0
@@ -473,10 +451,10 @@ MonoBehaviour:
       wrongCapacityTraps: 0
       losingChoices: 0
       choices: 3
-      directBlocks: 1
+      directBlocks: 2
       baitBlocks: 0
       wrongCapacityBait: 0
-      unlockMoves: 2
+      unlockMoves: 1
       freeSlotsAfter: 4
     - blockId: 6
       wave: 0
@@ -485,10 +463,10 @@ MonoBehaviour:
       wrongCapacityTraps: 0
       losingChoices: 0
       choices: 2
-      directBlocks: 0
+      directBlocks: 1
       baitBlocks: 0
       wrongCapacityBait: 0
-      unlockMoves: 1
+      unlockMoves: 0
       freeSlotsAfter: 4
     - blockId: 7
       wave: 0
@@ -503,4 +481,4 @@ MonoBehaviour:
       unlockMoves: 0
       freeSlotsAfter: 5
     notes: []
-  lastReportVersion: 1228150316
+  lastReportVersion: 687305360

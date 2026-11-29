@@ -40,9 +40,9 @@ namespace HoleOut.Runtime
         [Tooltip("Màn mở khóa và số lượt tặng ban đầu của từng booster.")]
         [SerializeField] List<BoosterSettings> boosters = new List<BoosterSettings>
         {
-            new BoosterSettings(BoosterType.Magnet, 5, 3),
-            new BoosterSettings(BoosterType.Lift, 7, 3),
-            new BoosterSettings(BoosterType.ExtraSlot, 9, 3),
+            new BoosterSettings(BoosterType.Magnet, 5, 2),
+            new BoosterSettings(BoosterType.Lift, 7, 2),
+            new BoosterSettings(BoosterType.ExtraSlot, 9, 2),
         };
         [SerializeField] GameHud _hud;
         [Tooltip("Âm thanh và rung theo sự kiện (tùy chọn).")]
@@ -62,6 +62,7 @@ namespace HoleOut.Runtime
         VisualsSO _activeVisuals;
         BoardInput _input;
         BoosterController _boosters;
+        BoosterIntro _boosterIntro;
         DragTutorial _tutorial;
         IdleDragHint _idleHint;
         CameraFitter _cameraFitter;
@@ -69,6 +70,8 @@ namespace HoleOut.Runtime
         int _runId;
         // Đợt chờ báo khi khối đã rơi xong lên bàn; 0 = không có.
         int _waveToAnnounce;
+        // Câu giới thiệu cơ chế khối mới của màn, báo sau khi khối rơi xong; null = không có.
+        string _mechanicIntro;
         LevelOutcome _outcome;
         float _wonAt = -1;
         // Bảng thắng nạp bất đồng bộ: chỉ gọi hiện một lần, tránh phát lại pháo giấy mỗi frame khi popup chưa nạp xong.
@@ -92,6 +95,7 @@ namespace HoleOut.Runtime
             _input = new BoardInput(viewCamera, dragFollowSpeed);
             int focusLayer = LayerMask.NameToLayer(tutorialFocusLayer);
             _boosters = new BoosterController(boosters, _hud, _input, viewCamera, focusLayer);
+            _boosterIntro = new BoosterIntro(_hud, _boosters);
             _tutorial = new DragTutorial(_hud, viewCamera, focusLayer);
             _idleHint = new IdleDragHint(_hud, viewCamera);
             _cameraFitter = new CameraFitter(viewCamera, _hud);
@@ -199,10 +203,14 @@ namespace HoleOut.Runtime
             _idleHint.Begin(_levelIndex < idleHintLevels, idleHintDelay, _sim, level.solution);
             _hud.HidePanel();
             _hud.SetLevel(_levelIndex + 1);
-            _boosters.AnnounceUnlock();
+            // Màn mở khóa booster: bảng giới thiệu, icon bay về thanh, rồi chỉ người chơi bấm dùng thử.
+            _boosterIntro.End();
+            var unlocked = _boosters.TakeUnlock();
+            if (unlocked.HasValue) _boosterIntro.Begin(unlocked.Value, _sim);
             _hud.SetWaves(_sim.Board.WaveTotal, true);
             _sim.WaveDelay = waveDelay;
             _waveToAnnounce = 1;
+            _mechanicIntro = MechanicIntro.For(levels, _levelIndex);
             UpdateHud();
             _cameraFitter.Fit(_view, cameraPitch);
         }
@@ -232,8 +240,11 @@ namespace HoleOut.Runtime
             {
                 AnnounceWave(_waveToAnnounce);
                 _waveToAnnounce = 0;
+                if (_mechanicIntro != null) { _hud.ShowNotice(_mechanicIntro); _mechanicIntro = null; }
             }
             UpdateHud();
+            // Sau UpdateHud: lớp tối chỉ nút booster không bị lớp tối chờ mục tiêu của booster đè mất.
+            _boosterIntro.Tick(_boosters.BoardInputOpen);
         }
 
         void LateUpdate()

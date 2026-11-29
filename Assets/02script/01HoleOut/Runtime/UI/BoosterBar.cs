@@ -30,10 +30,22 @@ namespace HoleOut.Runtime
         }
 
         /// <summary>Mặt nút booster (icon) để làm bản sao bay; null nếu thiếu nút.</summary>
-        public RectTransform Face(BoosterType type)
+        public RectTransform Face(BoosterType type) => Button(type) ? Button(type).Face : null;
+
+        public void SetHidden(BoosterType type, bool hidden)
+        {
+            if (Button(type)) Button(type).SetHidden(hidden);
+        }
+
+        public void SetSpotlight(BoosterType type, bool on)
+        {
+            if (Button(type)) Button(type).SetSpotlight(on);
+        }
+
+        BoosterButton Button(BoosterType type)
         {
             int i = (int)type;
-            return i >= 0 && i < _boosters.Length && _boosters[i] ? _boosters[i].Face : null;
+            return i >= 0 && i < _boosters.Length ? _boosters[i] : null;
         }
 
         /// <summary>Bong bóng gợi ý, dùng làm mẫu cho thông báo nổi cùng kiểu.</summary>

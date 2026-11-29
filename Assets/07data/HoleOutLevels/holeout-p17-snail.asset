@@ -77,7 +77,7 @@ MonoBehaviour:
         color: L
         capacity: 29
         mystery: 0
-        ice: 0
+        ice: 1
         axis: 0
       - id: 3
         gx: 4
@@ -193,7 +193,7 @@ MonoBehaviour:
   tutorialFirstDrag: 0
   solution:
     levelId: holeout-p17-snail
-    dataVersion: 1548977094
+    dataVersion: 811976360
     verifiedMode: 1
     seed: 1
     steps:
@@ -493,7 +493,8 @@ MonoBehaviour:
       - x: 3
         y: 0
       door: 3
-  lastReplay: "\u0110\u1EA1t: 38 b\u01B0\u1EDBc, 55.3s m\xF4 ph\u1ECFng"
+  lastReplay: "G\u1EAFn Ice: L29 (b\u0103ng 1). Ch\u01A1i l\u1EA1i 3 l\u1EA7n \u0111\u1EC1u
+    th\u1EAFng."
   targetTier: "Th\u01B0\u1EDDng"
   lastReport:
     solvable: 1
@@ -502,7 +503,7 @@ MonoBehaviour:
     referenceSource: solution
     referenceOrder: 00000000010000000200000003000000040000000900000005000000060000000700000008000000
     randomSamples: 300
-    randomWins: 30
+    randomWins: 31
     greedy:
     - policy: 0
       won: 1
@@ -522,7 +523,7 @@ MonoBehaviour:
     boardAnalyzed: 1
     boardError: 
     baitSteps: 1
-    totalUnlockMoves: 30
+    totalUnlockMoves: 28
     longestBreather: 5
     steps:
     - blockId: 0
@@ -531,11 +532,11 @@ MonoBehaviour:
       capacity: 47
       wrongCapacityTraps: 0
       losingChoices: 0
-      choices: 10
+      choices: 9
       directBlocks: 0
       baitBlocks: 0
       wrongCapacityBait: 0
-      unlockMoves: 7
+      unlockMoves: 4
       freeSlotsAfter: 3
     - blockId: 1
       wave: 0
@@ -544,10 +545,10 @@ MonoBehaviour:
       wrongCapacityTraps: 0
       losingChoices: 0
       choices: 9
-      directBlocks: 1
+      directBlocks: 0
       baitBlocks: 0
       wrongCapacityBait: 0
-      unlockMoves: 3
+      unlockMoves: 2
       freeSlotsAfter: 4
     - blockId: 2
       wave: 0
@@ -559,7 +560,7 @@ MonoBehaviour:
       directBlocks: 1
       baitBlocks: 0
       wrongCapacityBait: 0
-      unlockMoves: 2
+      unlockMoves: 6
       freeSlotsAfter: 3
     - blockId: 3
       wave: 0
@@ -571,7 +572,7 @@ MonoBehaviour:
       directBlocks: 1
       baitBlocks: 0
       wrongCapacityBait: 0
-      unlockMoves: 10
+      unlockMoves: 8
       freeSlotsAfter: 2
     - blockId: 4
       wave: 0
@@ -580,10 +581,10 @@ MonoBehaviour:
       wrongCapacityTraps: 0
       losingChoices: 0
       choices: 6
-      directBlocks: 0
+      directBlocks: 1
       baitBlocks: 0
       wrongCapacityBait: 0
-      unlockMoves: 5
+      unlockMoves: 3
       freeSlotsAfter: 1
     - blockId: 9
       wave: 0
@@ -595,7 +596,7 @@ MonoBehaviour:
       directBlocks: 2
       baitBlocks: 2
       wrongCapacityBait: 0
-      unlockMoves: 3
+      unlockMoves: 2
       freeSlotsAfter: 3
     - blockId: 5
       wave: 0
@@ -607,7 +608,7 @@ MonoBehaviour:
       directBlocks: 2
       baitBlocks: 0
       wrongCapacityBait: 0
-      unlockMoves: 0
+      unlockMoves: 2
       freeSlotsAfter: 4
     - blockId: 6
       wave: 0
@@ -619,7 +620,7 @@ MonoBehaviour:
       directBlocks: 1
       baitBlocks: 0
       wrongCapacityBait: 0
-      unlockMoves: 0
+      unlockMoves: 1
       freeSlotsAfter: 4
     - blockId: 7
       wave: 0
@@ -646,4 +647,4 @@ MonoBehaviour:
       unlockMoves: 0
       freeSlotsAfter: 4
     notes: []
-  lastReportVersion: 1076543468
+  lastReportVersion: 811976360

@@ -1671,6 +1671,8 @@ MonoBehaviour:
   _lockLevel: {fileID: 1469628090}
   _selected: {fileID: 639186435}
   _group: {fileID: 673115870}
+  _popTime: 0.35
+  _popAmount: 0.12
 --- !u!225 &673115870
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -1715,6 +1717,10 @@ PrefabInstance:
     - target: {fileID: 1272107315218308, guid: 26c846402a74e1a4e884686cef993586, type: 3}
       propertyPath: m_Name
       value: CoinSpark
+      objectReference: {fileID: 0}
+    - target: {fileID: 1437593662639665, guid: 26c846402a74e1a4e884686cef993586, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 198218710525092276, guid: 26c846402a74e1a4e884686cef993586, type: 3}
       propertyPath: playOnAwake
@@ -1766,15 +1772,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 224558014740914198, guid: 26c846402a74e1a4e884686cef993586, type: 3}
       propertyPath: m_LocalScale.x
-      value: 0
+      value: 1.3
       objectReference: {fileID: 0}
     - target: {fileID: 224558014740914198, guid: 26c846402a74e1a4e884686cef993586, type: 3}
       propertyPath: m_LocalScale.y
-      value: 0
+      value: 1.3
       objectReference: {fileID: 0}
     - target: {fileID: 224558014740914198, guid: 26c846402a74e1a4e884686cef993586, type: 3}
       propertyPath: m_LocalScale.z
-      value: 0
+      value: 1.3
       objectReference: {fileID: 0}
     - target: {fileID: 224558014740914198, guid: 26c846402a74e1a4e884686cef993586, type: 3}
       propertyPath: m_LocalPosition.x
@@ -1872,6 +1878,8 @@ MonoBehaviour:
   _lockLevel: {fileID: 1074311934}
   _selected: {fileID: 20953030}
   _group: {fileID: 742387893}
+  _popTime: 0.35
+  _popAmount: 0.12
 --- !u!114 &742387892
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2288,7 +2296,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 140, y: 140}
+  m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &830566550
 CanvasRenderer:
@@ -4054,7 +4062,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 295, y: 268}
+  m_SizeDelta: {x: 190, y: 173}
   m_Pivot: {x: 0.09, y: 0.92}
 --- !u!114 &1430645345 stripped
 MonoBehaviour:
@@ -4569,13 +4577,13 @@ MonoBehaviour:
   boosters:
   - type: 2
     unlockLevel: 5
-    startCount: 3
+    startCount: 2
   - type: 0
     unlockLevel: 7
-    startCount: 3
+    startCount: 2
   - type: 1
     unlockLevel: 9
-    startCount: 3
+    startCount: 2
   _hud: {fileID: 1561409146}
   _feedback: {fileID: 1533975391}
   tutorialFocusLayer: TutorialFocus
@@ -4655,7 +4663,7 @@ MonoBehaviour:
     chainPitchStep: 0
     chainPitchMax: 0.5
   - type: 19
-    clip: {fileID: 8300000, guid: 98098010426294b449d238205851d9bb, type: 3}
+    clip: {fileID: 8300000, guid: 568752353ec172a479fb4a4beff096fd, type: 3}
     volume: 1
     pitchJitter: 0.05
     minInterval: 0.05
@@ -4939,7 +4947,8 @@ MonoBehaviour:
     arriveScale: 0.8
     fadeTime: 0.22
     hoverHeight: 0.05
-    maxHover: 3
+    arriveTime: 0.55
+    arriveFill: 0.65
   _coinCounter: {fileID: 2082000015}
   _notice:
     _popIn: 0.2
@@ -5255,6 +5264,8 @@ MonoBehaviour:
   _lockLevel: {fileID: 817914252}
   _selected: {fileID: 1482482030}
   _group: {fileID: 1747586161}
+  _popTime: 0.35
+  _popAmount: 0.12
 --- !u!225 &1747586161
 CanvasGroup:
   m_ObjectHideFlags: 0

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
@@ -25,15 +25,16 @@ namespace HoleOut.Runtime
         void Awake() => ParticleBurst.Clear(arrivalEffect);
 
         /// <param name="onDone">Gọi khi đồng coin cuối đã tới đích (gọi ngay nếu không bay được).</param>
-        public void Play(RectTransform from, RectTransform to, Action onDone = null)
+        /// <param name="onArrive">Gọi mỗi khi một đồng coin chạm đích.</param>
+        public void Play(RectTransform from, RectTransform to, Action onDone = null, Action onArrive = null)
         {
-            if (!layer || !from || !to) { onDone?.Invoke(); return; }
+            if (!layer || !from || !to) { onArrive?.Invoke(); onDone?.Invoke(); return; }
             Vector2 start = layer.InverseTransformPoint(from.TransformPoint(from.rect.center));
             Vector2 end = layer.InverseTransformPoint(to.TransformPoint(to.rect.center));
-            StartCoroutine(Run(start, end, onDone));
+            StartCoroutine(Run(start, end, onDone, onArrive));
         }
 
-        IEnumerator Run(Vector2 start, Vector2 end, Action onDone)
+        IEnumerator Run(Vector2 start, Vector2 end, Action onDone, Action onArrive)
         {
             var coins = new RectTransform[count];
             var offsets = new Vector2[count];
@@ -72,9 +73,10 @@ namespace HoleOut.Runtime
                         float e = k * k * k;
                         coins[i].anchoredPosition = Vector2.Lerp(burst, end, e);
                         coins[i].localScale = Vector3.one * Mathf.Lerp(1f, 0.7f, e);
-                        if (k >= 1)
+                        if (k >= 1 && coins[i].gameObject.activeSelf)
                         {
                             coins[i].gameObject.SetActive(false);
+                            onArrive?.Invoke();
                             if (!arrived) { arrived = true; ParticleBurst.Restart(arrivalEffect); }
                         }
                     }

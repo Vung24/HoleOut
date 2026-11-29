@@ -32,8 +32,42 @@ namespace HoleOut.Runtime
         [Header("Nam châm")]
         [Tooltip("Độ cao lơ lửng trên hố, theo phần chiều cao màn hình.")]
         [SerializeField] float hoverHeight = 0.05f;
-        [Tooltip("Giữ tối đa bao lâu khi vẫn còn nhân vật đang bị hút.")]
-        [Min(0.1f)] [SerializeField] float maxHover = 3f;
+
+        [Header("Booster mới về thanh")]
+        [Min(0.05f)] [SerializeField] float arriveTime = 0.55f;
+        [Tooltip("Cỡ icon khi chạm nút, so với chiều rộng mặt nút.")]
+        [SerializeField] float arriveFill = 0.65f;
+
+        /// <summary>
+        /// Icon booster mới mở khóa bay từ hình trên popup về mặt nút trên thanh; chạm nút thì gọi <paramref name="landed"/>
+        /// (nút tự nảy một nhịp). <paramref name="art"/> phải còn hiện lúc gọi vì bản sao lấy từ nó trước khi popup đóng.
+        /// </summary>
+        public IEnumerator Arrive(RectTransform art, RectTransform face, RectTransform layer, Action landed)
+        {
+            if (!art || !face || !layer) { landed(); yield break; }
+            var clone = UnityEngine.Object.Instantiate(art, layer, true);
+            clone.SetAsLastSibling();
+            foreach (var g in clone.GetComponentsInChildren<UnityEngine.UI.Graphic>()) g.raycastTarget = false;
+            Vector3 start = clone.position, baseScale = clone.localScale;
+            float startWidth = clone.rect.width * clone.lossyScale.x;
+            yield return null;
+
+            for (float t = 0; t < arriveTime; t += Time.unscaledDeltaTime)
+            {
+                if (!clone || !face) break;
+                float k = t / arriveTime, e = k * k * (3 - 2 * k), u = 1 - e;
+                Vector3 end = face.position;
+                Vector3 control = (start + end) * 0.5f + Vector3.up * (arc * Screen.height);
+                clone.position = u * u * start + 2 * u * e * control + e * e * end;
+                float endScale = startWidth > 0 ? face.rect.width * face.lossyScale.x * arriveFill / startWidth : 1;
+                // Phồng nhẹ lúc rời popup rồi thu dần về cỡ icon trên nút.
+                float lift = 1 + 0.15f * Mathf.Sin(Mathf.Min(1, k * 2) * Mathf.PI);
+                clone.localScale = baseScale * Mathf.Lerp(1, endScale, e) * lift;
+                yield return null;
+            }
+            if (clone) UnityEngine.Object.Destroy(clone.gameObject);
+            landed();
+        }
 
         /// <param name="target">Điểm màn hình của mục tiêu, gọi mỗi frame; null khi mục tiêu không còn.</param>
         /// <param name="apply">Áp dụng booster lúc chạm đích; false thì icon tan luôn.</param>
@@ -85,7 +119,7 @@ namespace HoleOut.Runtime
             {
                 // Lơ lửng rung nhẹ trên hố tới khi hút xong.
                 Quaternion rest = clone.localRotation;
-                for (float t = 0; t < maxHover && busy(); t += Time.unscaledDeltaTime)
+                for (float t = 0; busy(); t += Time.unscaledDeltaTime)
                 {
                     if (!clone) yield break;
                     clone.position = At(Track()) + Vector3.up * (0.006f * Screen.height * Mathf.Sin(t * 6));

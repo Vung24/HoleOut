@@ -100,7 +100,7 @@ MonoBehaviour:
         shape: 0
         color: D
         capacity: 2
-        mystery: 0
+        mystery: 1
         ice: 0
         axis: 0
       - id: 5
@@ -111,7 +111,7 @@ MonoBehaviour:
         shape: 0
         color: Y
         capacity: 52
-        mystery: 0
+        mystery: 1
         ice: 0
         axis: 0
     gates:
@@ -139,7 +139,7 @@ MonoBehaviour:
   tutorialFirstDrag: 0
   solution:
     levelId: holeout-p39-star
-    dataVersion: 1365840990
+    dataVersion: 1249045862
     verifiedMode: 1
     seed: 1
     steps:
@@ -273,7 +273,8 @@ MonoBehaviour:
       - x: 5
         y: 0
       door: 3
-  lastReplay: "\u0110\u1EA1t: 14 b\u01B0\u1EDBc, 60.7s m\xF4 ph\u1ECFng"
+  lastReplay: "G\u1EAFn Mystery: Y52 (b\xED \u1EA9n), D2 (b\xED \u1EA9n). Ch\u01A1i
+    l\u1EA1i 3 l\u1EA7n \u0111\u1EC1u th\u1EAFng."
   targetTier: "D\u1EC5"
   lastReport:
     solvable: 1
@@ -302,7 +303,7 @@ MonoBehaviour:
     boardAnalyzed: 1
     boardError: 
     baitSteps: 0
-    totalUnlockMoves: 9
+    totalUnlockMoves: 8
     longestBreather: 6
     steps:
     - blockId: 0
@@ -351,7 +352,7 @@ MonoBehaviour:
       directBlocks: 1
       baitBlocks: 0
       wrongCapacityBait: 0
-      unlockMoves: 1
+      unlockMoves: 0
       freeSlotsAfter: 4
     - blockId: 4
       wave: 0
@@ -377,5 +378,7 @@ MonoBehaviour:
       wrongCapacityBait: 0
       unlockMoves: 0
       freeSlotsAfter: 5
-    notes: []
-  lastReportVersion: 1365840990
+    notes:
+    - "C\xF3 kh\u1ED1i b\xED \u1EA9n: ph\u1EA7n b\xE0n coi m\u1ECDi kh\u1ED1i \u0111\xE3
+      l\u1ED9 m\xE0u."
+  lastReportVersion: 1249045862
