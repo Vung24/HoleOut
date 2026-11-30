@@ -379,7 +379,7 @@ namespace HoleOut.Runtime
             else
             {
                 // Chưa căn camera: lấy khung tranh nới rộng làm vùng nhìn thấy.
-                var (fMin, fMax) = DefaultBoardLayout.FrameBounds();
+                var (fMin, fMax) = _sim.Layout.FrameBounds();
                 var c0 = BoardSpace.ToWorld(fMin);
                 var c1 = BoardSpace.ToWorld(fMax);
                 area = Rect.MinMaxRect(Mathf.Min(c0.x, c1.x) - 1, Mathf.Min(c0.z, c1.z) - 1, Mathf.Max(c0.x, c1.x) + 1, Mathf.Max(c0.z, c1.z) + 1);

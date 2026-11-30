@@ -1,4 +1,4 @@
-using HoleOut.Core;
+﻿using HoleOut.Core;
 using UnityEngine;
 
 namespace HoleOut.Runtime
@@ -21,19 +21,23 @@ namespace HoleOut.Runtime
         /// <summary>Bàn khối dựng nghiêng về phía camera: đổi từ mặt bàn phẳng sang thế giới.</summary>
         static Matrix4x4 _lean = Matrix4x4.identity, _leanInverse = Matrix4x4.identity;
         public static Quaternion LeanRotation { get; private set; } = Quaternion.identity;
+        /// <summary>Hệ số phóng bàn khối (quanh mép trên, phía khay chờ) so với kích thước dựng sẵn; tranh và khay không đổi.</summary>
+        public static float Scale { get; private set; } = 1;
 
         /// <summary>
         /// Xoay bàn khối quanh mép trên (phía khay) để mặt bàn hướng về camera, rồi đẩy theo hướng nhìn
         /// để mép dưới không chìm dưới nền; camera trực giao nên vị trí trên màn hình không đổi.
         /// </summary>
-        public static void SetLean(float angle, float cameraPitch)
+        /// <param name="scale">Phóng to bàn khối quanh mép trên để bàn chiếm gần hết bề ngang màn hình.</param>
+        public static void SetLean(float angle, float cameraPitch, float scale = 1)
         {
             LeanRotation = Quaternion.Euler(-angle, 0, 0);
+            Scale = Mathf.Max(0.1f, scale);
             var pivot = new Vector3(0, 0, -BoardStartZ);
-            float depth = (DragSolver.BoardHeight + 1) * BoardCell;
+            float depth = (DragSolver.BoardHeight + 1) * BoardCell * Scale;
             var back = Quaternion.Euler(cameraPitch, 0, 0) * Vector3.back;
             var shift = back.y > 0.01f ? back * (depth * Mathf.Sin(angle * Mathf.Deg2Rad) / back.y) : Vector3.zero;
-            _lean = Matrix4x4.Translate(pivot + shift) * Matrix4x4.Rotate(LeanRotation) * Matrix4x4.Translate(-pivot);
+            _lean = Matrix4x4.Translate(pivot + shift) * Matrix4x4.Rotate(LeanRotation) * Matrix4x4.Scale(Vector3.one * Scale) * Matrix4x4.Translate(-pivot);
             _leanInverse = _lean.inverse;
         }
 
@@ -54,6 +58,7 @@ namespace HoleOut.Runtime
         public static void ApplyLean(Transform t)
         {
             t.SetPositionAndRotation(_lean.MultiplyPoint3x4(t.position), LeanRotation * t.rotation);
+            t.localScale *= Scale;
         }
 
         public static float Smooth(float x)

@@ -289,7 +289,7 @@ namespace HoleOut.Runtime
 
         Rect PictureTrayBounds()
         {
-            var (frameMin, frameMax) = DefaultBoardLayout.FrameBounds();
+            var (frameMin, frameMax) = _sim.Layout.FrameBounds();
             var c0 = BoardSpace.ToWorld(frameMin);
             var c1 = BoardSpace.ToWorld(frameMax);
             // Camera nhìn chéo: đỉnh ô hàng xa nhô lên che mép trên, nên mép xa chừa thêm đúng chiều cao ô.

@@ -9,7 +9,7 @@ namespace HoleOut.Runtime
     public sealed class CameraFitter
     {
         /// <summary>Khoảng chừa quanh nội dung, tính theo phần màn hình.</summary>
-        const float EdgeMargin = 0.015f;
+        const float EdgeMargin = 0.03f;
 
         readonly Camera _camera;
         readonly GameHud _hud;
@@ -57,9 +57,10 @@ namespace HoleOut.Runtime
             float size = Mathf.Max(sizeForHeight, sizeForWidth);
             _camera.orthographicSize = size;
 
-            // Căn mép trên của nội dung ngay dưới HUD.
+            // Căn nội dung giữa vùng trống từ HUD tới thanh dưới; khi bị giới hạn theo bề ngang thì phần dư chia đều trên dưới.
             float cx = (minX + maxX) / 2;
-            float cy = maxY - (top - 0.5f) * 2 * size;
+            float mid = (top + bottom) / 2;
+            float cy = (minY + maxY) / 2 - (mid - 0.5f) * 2 * size;
             var camLocal = new Vector3(cx, cy, -40);
             _camera.transform.SetPositionAndRotation(rot * camLocal, rot);
             view.FitGround(_camera);

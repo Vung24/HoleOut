@@ -90,10 +90,13 @@ Shader "HoleOut/Ice"
                 return output;
             }
 
+            // Băm không dùng sin: sin của số lớn mất chính xác trên GPU di động (Mali/Adreno),
+            // làm sương và vết nứt nhiễu loang lổ trên máy thật dù Editor vẫn ổn.
             float2 Hash2(float2 p)
             {
-                p = float2(dot(p, float2(127.1, 311.7)), dot(p, float2(269.5, 183.3)));
-                return frac(sin(p) * 43758.5453);
+                float3 p3 = frac(float3(p.xyx) * float3(0.1031, 0.1030, 0.0973));
+                p3 += dot(p3, p3.yzx + 33.33);
+                return frac((p3.xx + p3.yz) * p3.zy);
             }
 
             float FrostNoise(float2 p)

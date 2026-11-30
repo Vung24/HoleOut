@@ -4,13 +4,32 @@ using UnityEditor.AddressableAssets;
 using UnityEditor.AddressableAssets.Settings;
 using UnityEngine;
 
-// Builds Addressables content first, then the Web player into Builds/WebGL.
+// Builds Addressables content first, then the player for the chosen platform.
 public static class WebBuild
 {
-    const string OutputPath = "Builds/WebGL";
-
     [MenuItem("Tools/Build Web")]
-    public static void Build()
+    public static void BuildWeb()
+    {
+        PlayerSettings.WebGL.decompressionFallback = true;
+        Build(BuildTargetGroup.WebGL, BuildTarget.WebGL, "Builds/WebGL");
+    }
+
+    [MenuItem("Tools/Build Android APK")]
+    public static void BuildAndroid()
+    {
+        EditorUserBuildSettings.buildAppBundle = false;
+        Build(BuildTargetGroup.Android, BuildTarget.Android, $"Builds/apk/{ApkName()}.apk");
+    }
+
+    // <GameName>_<yyyyMMddHHmm>_<version>, e.g. HoleOutPixelCrowd_202611291430_1.0
+    static string ApkName()
+    {
+        var game = PlayerSettings.productName.Replace(" ", "");
+        foreach (var c in Path.GetInvalidFileNameChars()) game = game.Replace(c.ToString(), "");
+        return $"{game}_{System.DateTime.Now:yyyyMMddHHmm}_{PlayerSettings.bundleVersion}";
+    }
+
+    static void Build(BuildTargetGroup group, BuildTarget target, string outputPath)
     {
         var settings = AddressableAssetSettingsDefaultObject.Settings;
         if (settings == null)
@@ -19,10 +38,8 @@ public static class WebBuild
             return;
         }
 
-        if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.WebGL)
-            EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.WebGL, BuildTarget.WebGL);
-
-        PlayerSettings.WebGL.decompressionFallback = true;
+        if (EditorUserBuildSettings.activeBuildTarget != target)
+            EditorUserBuildSettings.SwitchActiveBuildTarget(group, target);
 
         AddressableAssetSettings.CleanPlayerContent();
         AddressableAssetSettings.BuildPlayerContent(out var addressablesResult);
@@ -36,14 +53,17 @@ public static class WebBuild
         foreach (var scene in EditorBuildSettings.scenes)
             if (scene.enabled) scenes.Add(scene.path);
 
+        var fullPath = Path.GetFullPath(outputPath);
+        Directory.CreateDirectory(Path.GetDirectoryName(fullPath));
+
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
             scenes = scenes.ToArray(),
-            locationPathName = Path.GetFullPath(OutputPath),
-            target = BuildTarget.WebGL,
-            targetGroup = BuildTargetGroup.WebGL,
+            locationPathName = fullPath,
+            target = target,
+            targetGroup = group,
         });
 
-        Debug.Log($"[WebBuild] {report.summary.result}, {report.summary.totalSize / (1024f * 1024f):F1} MB, errors {report.summary.totalErrors}");
+        Debug.Log($"[WebBuild] {target} {report.summary.result}, {report.summary.totalSize / (1024f * 1024f):F1} MB, errors {report.summary.totalErrors}");
     }
 }

@@ -106,7 +106,7 @@ namespace HoleOut.Runtime
             });
             int length = BoardRig.IsHorizontal(side) ? block.h : block.w;
             // Đưa tâm khối ra ngoài mép cổng trong khi thân thu vào quanh miệng hố.
-            float distance = (length * 0.5f - extension) * BoardSpace.BoardCell + BoardRig.Margin;
+            float distance = ((length * 0.5f - extension) * BoardSpace.BoardCell + BoardRig.Margin) * BoardSpace.Scale;
             var end = start + direction * distance;
             var offset = Vector3.up * 0.3f;
             var scale = Vector3.one;

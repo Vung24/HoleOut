@@ -1,4 +1,4 @@
-using System.Linq;
+﻿using System.Linq;
 using HoleOut.Core;
 using HoleOut.Runtime;
 using NUnit.Framework;
@@ -110,7 +110,7 @@ namespace HoleOut.Tests
             var level = AssetDatabase.LoadAssetAtPath<LevelSO>(Path);
             var sim = new GameSimulation(level.data);
             var layout = (DefaultBoardLayout)sim.Layout;
-            var (min, max) = DefaultBoardLayout.FrameBounds();
+            var (min, max) = DefaultBoardLayout.MaxFrameBounds();
             double half = layout.Cell / 2;
             foreach (int col in new[] { 0, level.data.Columns - 1 })
                 foreach (int row in new[] { 0, level.data.Rows - 1 })

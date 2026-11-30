@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace HoleOut.Core
 {
@@ -17,12 +17,14 @@ namespace HoleOut.Core
     {
         Vec2 CellToWorld(int col, double visualRow);
         Vec2 DockSlot(int slot, int slotCount);
+        /// <summary>Hai góc khung tranh của màn, cùng hệ toạ độ với <see cref="CellToWorld"/>; Z lớn là mép sát khay chờ.</summary>
+        (Vec2 min, Vec2 max) FrameBounds();
     }
 
     /// <summary>
     /// Bố cục mặc định: ô tranh cố định ở mọi màn để nhân vật và hố giữ cùng tỉ lệ.
-    /// Khung tranh luôn cỡ <see cref="FrameColumns"/> × <see cref="FrameRows"/> ô; tranh nhỏ hơn
-    /// nằm chính giữa khung theo cả hai chiều.
+    /// Khung tranh ôm sát đúng số cột × số hàng hiện của tranh (tối đa <see cref="FrameColumns"/> × <see cref="FrameRows"/>);
+    /// mép dưới tranh luôn nằm ở <see cref="GridBottomZ"/>, sát khay chờ.
     /// </summary>
     public sealed class DefaultBoardLayout : IBoardLayout
     {
@@ -49,14 +51,18 @@ namespace HoleOut.Core
             _cols = columns;
             _visibleRows = visibleRows;
             Cell = FixedCell * pictureScale;
-            _centerZ = GridBottomZ - FrameRows * FixedCell * RowStretch / 2;
+            _centerZ = GridBottomZ - visibleRows * Cell * RowStretch / 2;
         }
 
         public Vec2 CellToWorld(int col, double visualRow) =>
             new Vec2((col - (_cols - 1) / 2.0) * Cell, _centerZ + (visualRow - (_visibleRows - 1) / 2.0) * Cell * RowStretch);
 
-        /// <summary>Hai góc khung tranh, cùng hệ toạ độ với <see cref="CellToWorld"/>; Z lớn là mép sát khay chờ.</summary>
-        public static (Vec2 min, Vec2 max) FrameBounds() =>
+        public (Vec2 min, Vec2 max) FrameBounds() =>
+            (new Vec2(-_cols * Cell / 2, GridBottomZ - _visibleRows * Cell * RowStretch),
+             new Vec2(_cols * Cell / 2, GridBottomZ));
+
+        /// <summary>Khung lớn nhất cho phép (<see cref="FrameColumns"/> × <see cref="FrameRows"/> ô).</summary>
+        public static (Vec2 min, Vec2 max) MaxFrameBounds() =>
             (new Vec2(-FrameColumns * FixedCell / 2, GridBottomZ - FrameRows * FixedCell * RowStretch),
              new Vec2(FrameColumns * FixedCell / 2, GridBottomZ));
 
