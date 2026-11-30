@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace HoleOut.EditorTools
 {
-    /// <summary>Tab Bàn & Cổng: kéo thả khối trên bàn 6×4 từng đợt, đặt cổng, xem khối nào ra được ngay.</summary>
+    /// <summary>Tab Bàn & Cổng: kéo thả khối trên bàn 6×6 từng đợt, đặt cổng, xem khối nào ra được ngay.</summary>
     sealed class LevelEditorBoardTab
     {
         const float Cell = 64, Margin = 40;

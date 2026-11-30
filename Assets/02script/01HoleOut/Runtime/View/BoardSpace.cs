@@ -10,9 +10,9 @@ namespace HoleOut.Runtime
     public static class BoardSpace
     {
         public const float BoardCell = 1.24f;
-        public const float BoardCenterZ = 4.25f;
-        public static readonly float BoardStartX = -3 * BoardCell;
-        public static readonly float BoardStartZ = BoardCenterZ - 2 * BoardCell;
+        public const float BoardStartZ = 1.77f;
+        public const float BoardCenterZ = BoardStartZ + DragSolver.BoardHeight * BoardCell / 2;
+        public const float BoardStartX = -DragSolver.BoardWidth * BoardCell / 2;
         /// <summary>Hướng nhân vật/ô tranh nhìn về camera.</summary>
         public static readonly Quaternion FaceCamera = Quaternion.Euler(0, 180, 0);
 

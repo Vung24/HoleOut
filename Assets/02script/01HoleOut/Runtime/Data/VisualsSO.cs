@@ -43,7 +43,7 @@ namespace HoleOut.Runtime
         public HoleRig holePrefab;
         public DockSocket dockSlotPrefab;
         public GameObject holeCompleteEffect;
-        [Tooltip("Bàn khối 6×4 dựng sẵn. Tạo bằng Tools/HoleOut/Build Level Prefabs.")]
+        [Tooltip("Bàn khối 6×6 dựng sẵn. Tạo bằng Tools/HoleOut/Build Level Prefabs.")]
         public BoardRig boardPrefab;
         public BlockRig blockPrefab;
         [Tooltip("Khối trên bàn có thân mesh, mỗi kích thước w×h một prefab. Tạo bằng Tools/HoleOut/Build Board Blocks.")]

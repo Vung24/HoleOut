@@ -40,8 +40,8 @@ MonoBehaviour:
     waves:
     - blocks:
       - id: 0
-        gx: 5
-        gy: 0
+        gx: 1
+        gy: 5
         w: 1
         h: 1
         shape: 0
@@ -51,8 +51,8 @@ MonoBehaviour:
         ice: 0
         axis: 0
       - id: 1
-        gx: 3
-        gy: 0
+        gx: 4
+        gy: 2
         w: 2
         h: 2
         shape: 0
@@ -62,8 +62,8 @@ MonoBehaviour:
         ice: 0
         axis: 0
       - id: 2
-        gx: 5
-        gy: 3
+        gx: 4
+        gy: 4
         w: 1
         h: 1
         shape: 0
@@ -73,8 +73,8 @@ MonoBehaviour:
         ice: 0
         axis: 0
       - id: 3
-        gx: 2
-        gy: 2
+        gx: 3
+        gy: 0
         w: 2
         h: 2
         shape: 1
@@ -85,46 +85,58 @@ MonoBehaviour:
         axis: 0
     gates:
     - color: B
-      side: 1
-      start: 4
+      side: 3
+      start: 1
       len: 2
     - color: L
-      side: 3
-      start: 0
+      side: 1
+      start: 1
       len: 2
   charScale: 0
   tutorialFirstDrag: 1
   solution:
     levelId: holeout-c01-small-static
-    dataVersion: 867787353
+    dataVersion: 411747888
     verifiedMode: 1
     seed: 1
     steps:
     - kind: 1
       block: 0
       path: []
-      door: 3
+      door: 1
     - kind: 1
       block: 1
       path:
-      - x: 4
-        y: 0
-      door: 3
+      - x: 3
+        y: 2
+      - x: 2
+        y: 2
+      - x: 2
+        y: 3
+      - x: 2
+        y: 4
+      - x: 1
+        y: 4
+      door: 1
     - kind: 1
       block: 2
-      path: []
-      door: 1
+      path:
+      - x: 4
+        y: 3
+      - x: 4
+        y: 2
+      - x: 5
+        y: 2
+      door: 3
     - kind: 1
       block: 3
       path:
-      - x: 3
-        y: 2
       - x: 4
-        y: 2
-      door: 1
-  lastReplay: "X\u1EBFp tay cho h\u01B0\u1EDBng d\u1EABn: kh\u1ED1i \u0111\u1EA7u
-    s\xE1t c\u1ED5ng, m\u1ECDi kh\u1ED1i ra th\u1EB3ng kh\xF4ng c\u1EA7n d\u1EDDi.
-    Ch\u01A1i l\u1EA1i 3 l\u1EA7n \u0111\u1EC1u th\u1EAFng."
+        y: 0
+      - x: 4
+        y: 1
+      door: 3
+  lastReplay: 4/4 replay checks passed (6x6)
   targetTier: "D\u1EC5"
   lastReport:
     solvable: 1
@@ -163,7 +175,7 @@ MonoBehaviour:
       wrongCapacityTraps: 0
       losingChoices: 0
       choices: 4
-      directBlocks: 1
+      directBlocks: 0
       baitBlocks: 0
       wrongCapacityBait: 0
       unlockMoves: 0
@@ -175,7 +187,7 @@ MonoBehaviour:
       wrongCapacityTraps: 0
       losingChoices: 0
       choices: 3
-      directBlocks: 1
+      directBlocks: 0
       baitBlocks: 0
       wrongCapacityBait: 0
       unlockMoves: 0
@@ -187,7 +199,7 @@ MonoBehaviour:
       wrongCapacityTraps: 0
       losingChoices: 0
       choices: 2
-      directBlocks: 0
+      directBlocks: 1
       baitBlocks: 0
       wrongCapacityBait: 0
       unlockMoves: 0
@@ -205,4 +217,4 @@ MonoBehaviour:
       unlockMoves: 0
       freeSlotsAfter: 5
     notes: []
-  lastReportVersion: 867787353
+  lastReportVersion: 411747888

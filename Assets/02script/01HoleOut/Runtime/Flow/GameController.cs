@@ -28,7 +28,7 @@ namespace HoleOut.Runtime
         [SerializeField, Range(0, 1), Tooltip("Mức dựng bàn khối về phía camera: 0 nằm phẳng như tranh, 1 thẳng mặt camera.")]
         float boardUpright = 1f;
         [Tooltip("Phóng to bàn khối so với tranh (quanh mép trên của bàn). 1 = kích thước dựng sẵn.")]
-        [SerializeField, Range(0.8f, 1.6f)] float boardScale = 1.25f;
+        [SerializeField, Range(0.8f, 1.6f)] float boardScale = 1.05f;
         [SerializeField, Range(0, 1), Tooltip("Mức giãn hàng tranh bù góc nhìn chéo: 0 giữ nguyên, 1 để ô tranh hiện vuông trên màn hình.")]
         float pictureSquareness = 1f;
         [Tooltip("Tốc độ tối đa khối đuổi theo tay khi kéo (ô/giây). Khi hết vướng, khối trượt tới tay thay vì nhảy ngay.")]

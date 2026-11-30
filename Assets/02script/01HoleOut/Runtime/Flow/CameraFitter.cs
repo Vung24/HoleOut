@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace HoleOut.Runtime
 {
@@ -8,8 +8,10 @@ namespace HoleOut.Runtime
     /// </summary>
     public sealed class CameraFitter
     {
-        /// <summary>Khoảng chừa quanh nội dung, tính theo phần màn hình.</summary>
-        const float EdgeMargin = 0.03f;
+        /// <summary>Khoảng chừa hai bên nội dung, tính theo phần bề ngang màn hình.</summary>
+        const float SideMargin = 0.025f;
+        /// <summary>Khoảng chừa trên/dưới nội dung (sát HUD và thanh dưới), tính theo phần chiều cao màn hình.</summary>
+        const float EdgeMargin = 0.008f;
 
         readonly Camera _camera;
         readonly GameHud _hud;
@@ -53,7 +55,7 @@ namespace HoleOut.Runtime
             float bottom = (_hud != null ? _hud.BottomBarFraction() : 0.14f) + EdgeMargin;
             float aspect = Mathf.Max(0.1f, _camera.aspect);
             float sizeForHeight = (maxY - minY) / (2 * (top - bottom));
-            float sizeForWidth = (maxX - minX) / (2 * aspect * (1 - 2 * EdgeMargin));
+            float sizeForWidth = (maxX - minX) / (2 * aspect * (1 - 2 * SideMargin));
             float size = Mathf.Max(sizeForHeight, sizeForWidth);
             _camera.orthographicSize = size;
 

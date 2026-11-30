@@ -24,7 +24,7 @@ namespace HoleOut.Core
     public static class DragSolver
     {
         public const int BoardWidth = 6;
-        public const int BoardHeight = 4;
+        public const int BoardHeight = 6;
         public const double ExitThreshold = 0.52;
         public const double ExitExtension = 0.56;
 

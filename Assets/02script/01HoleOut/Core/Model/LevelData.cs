@@ -11,7 +11,7 @@ namespace HoleOut.Core
     /// <summary>Hướng khối được phép trượt. Horizontal: chỉ trái/phải; Vertical: chỉ lên/xuống.</summary>
     public enum BlockAxis { Free, Horizontal, Vertical }
 
-    /// <summary>Một khối trên bàn 6×4. Màu là mã một ký tự trong tranh.</summary>
+    /// <summary>Một khối trên bàn 6×6. Màu là mã một ký tự trong tranh.</summary>
     [Serializable]
     public class BlockData
     {

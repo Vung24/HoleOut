@@ -10,6 +10,10 @@ namespace HoleOut.Core
     {
         public double Seconds = 60;
         public int Seed = 1;
+        public bool KeepBlockShapes;
+        public int MinUnlockMoves;
+        public int MaxUnlockMoves = int.MaxValue;
+        public int MinWrongCapacityBait;
         public int OracleBudget = 60000;
         public int UnlockStateLimit = 15000;
         /// <summary>Hình khối mỗi đợt, gán lần lượt cho các khối số lớn nhất của đợt; còn lại là 1×1.</summary>
@@ -88,7 +92,7 @@ namespace HoleOut.Core
             while (watch.Elapsed.TotalSeconds < o.Seconds)
             {
                 o.Cancel.ThrowIfCancellationRequested();
-                var layout = RandomLayout(level, shapes, rng);
+                var layout = RandomLayout(level, shapes, rng, o.KeepBlockShapes);
                 if (layout == null) continue;
                 n++;
                 var r = Evaluate(level, layout.Value.waves, layout.Value.gates, order, lose, o);
@@ -99,7 +103,7 @@ namespace HoleOut.Core
             return best;
         }
 
-        static (List<WaveData> waves, List<GateData> gates)? RandomLayout(LevelData level, Dictionary<int, BoardPiece> shapes, Random rng)
+        static (List<WaveData> waves, List<GateData> gates)? RandomLayout(LevelData level, Dictionary<int, BoardPiece> shapes, Random rng, bool keepBlockShapes)
         {
             var waves = new List<WaveData>();
             var colorsLen = new Dictionary<string, int>();
@@ -113,8 +117,8 @@ namespace HoleOut.Core
                 var placed = new WaveData();
                 foreach (var src in ids)
                 {
-                    var b = new BlockData { id = src.id, color = src.color, capacity = src.capacity, w = 1, h = 1 };
-                    if (shapes.TryGetValue(b.id, out var sh)) { b.w = sh.W; b.h = sh.H; b.shape = sh.Shape; }
+                    var b = keepBlockShapes ? src.Copy() : new BlockData { id = src.id, color = src.color, capacity = src.capacity, w = 1, h = 1 };
+                    if (!keepBlockShapes && shapes.TryGetValue(b.id, out var sh)) { b.w = sh.W; b.h = sh.H; b.shape = sh.Shape; }
                     var spots = new List<(int, int)>();
                     for (int y = 0; y + b.h <= DragSolver.BoardHeight; y++)
                         for (int x = 0; x + b.w <= DragSolver.BoardWidth; x++)
@@ -155,7 +159,7 @@ namespace HoleOut.Core
         static BoardDesignResult Evaluate(LevelData level, List<WaveData> waves, List<GateData> gates,
             IReadOnlyList<int> order, List<HashSet<int>> lose, BoardDesignOptions o)
         {
-            int wi = -1, score = 0;
+            int wi = -1, score = 0, totalMoves = 0, wrongCapacityBait = 0;
             var board = new List<BlockData>();
             var detail = new StringBuilder();
             for (int k = 0; k < order.Count; k++)
@@ -184,12 +188,18 @@ namespace HoleOut.Core
                 var moves = BoardReach.Unlock(target, board, gates, o.UnlockStateLimit);
                 if (moves == null) return null;
                 int need = moves.Count;
+                wrongCapacityBait += sib;
+                totalMoves += need;
+                if (totalMoves > o.MaxUnlockMoves) return null;
                 score += 3 * bait + 6 * sib + Math.Min(need, 4) * 2 - (need == 0 ? 4 : 0) - 2 * safe;
                 detail.Append($" {bait}{(sib > 0 ? $"({sib} sai số)" : "")}/{need}");
                 board.Remove(target);
+                BlockBoard.ThawAfterExit(board);
             }
 
             // Trả vị trí ban đầu (BoardReach đã dời bản sao, không chạm vào waves).
+            if (totalMoves < o.MinUnlockMoves) return null;
+            if (wrongCapacityBait < o.MinWrongCapacityBait) return null;
             return new BoardDesignResult { Waves = waves, Gates = gates, Score = score, Detail = detail.ToString().Trim() };
         }
     }

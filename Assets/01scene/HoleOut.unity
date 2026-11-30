@@ -1772,15 +1772,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 224558014740914198, guid: 26c846402a74e1a4e884686cef993586, type: 3}
       propertyPath: m_LocalScale.x
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 224558014740914198, guid: 26c846402a74e1a4e884686cef993586, type: 3}
       propertyPath: m_LocalScale.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 224558014740914198, guid: 26c846402a74e1a4e884686cef993586, type: 3}
       propertyPath: m_LocalScale.z
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 224558014740914198, guid: 26c846402a74e1a4e884686cef993586, type: 3}
       propertyPath: m_LocalPosition.x
@@ -4569,6 +4569,7 @@ MonoBehaviour:
   maxStep: 0.05
   cameraPitch: 45
   boardUpright: 0.6
+  boardScale: 1.35
   pictureSquareness: 0.75
   dragFollowSpeed: 40
   winPanelDelay: 0.8

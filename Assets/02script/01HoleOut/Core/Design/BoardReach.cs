@@ -9,7 +9,7 @@ namespace HoleOut.Core
     }
 
     /// <summary>
-    /// Đường đi rời rạc trên bàn 6×4: khối dịch từng ô theo 4 hướng, khối một trục theo 2 hướng (dùng <see cref="DragSolver.Free"/>),
+    /// Đường đi rời rạc trên bàn 6×6: khối dịch từng ô theo 4 hướng, khối một trục theo 2 hướng (dùng <see cref="DragSolver.Free"/>),
     /// thoát khi đứng sát cổng cùng màu đủ rộng (<see cref="DragSolver.FindGate"/>).
     /// Danh sách khối được sửa vị trí tại chỗ trong lúc tìm và trả lại như cũ.
     /// </summary>
@@ -161,25 +161,39 @@ namespace HoleOut.Core
             }
         }
 
-        // 5 bit mỗi khối (24 ô), 12 khối mỗi ulong: đủ cho 24 khối.
+        // Encode each cell in a radix derived from the board, including the empty value.
+        const ulong PositionRadix = DragSolver.BoardWidth * DragSolver.BoardHeight + 1;
+        static readonly int PositionsPerPart = PartCapacity();
+
+        static int PartCapacity()
+        {
+            int count = 0;
+            ulong range = 1;
+            while (range <= ulong.MaxValue / PositionRadix) { range *= PositionRadix; count++; }
+            return count;
+        }
+
         static (ulong, ulong) Pack(int[] pos)
         {
+            if (pos.Length > PositionsPerPart * 2)
+                throw new System.ArgumentException("Too many blocks for the board search key.");
             ulong a = 0, b = 0;
-            for (int i = 0; i < pos.Length; i++)
+            for (int i = pos.Length - 1; i >= 0; i--)
             {
                 ulong v = (ulong)(pos[i] + 1);
-                if (i < 12) a |= v << (5 * i);
-                else b |= v << (5 * (i - 12));
+                if (i < PositionsPerPart) a = a * PositionRadix + v;
+                else b = b * PositionRadix + v;
             }
             return (a, b);
         }
 
         static void Unpack((ulong, ulong) key, int[] pos)
         {
+            ulong a = key.Item1, b = key.Item2;
             for (int i = 0; i < pos.Length; i++)
             {
-                ulong src = i < 12 ? key.Item1 : key.Item2;
-                pos[i] = (int)((src >> (5 * (i < 12 ? i : i - 12))) & 31) - 1;
+                if (i < PositionsPerPart) { pos[i] = (int)(a % PositionRadix) - 1; a /= PositionRadix; }
+                else { pos[i] = (int)(b % PositionRadix) - 1; b /= PositionRadix; }
             }
         }
     }

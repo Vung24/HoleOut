@@ -7,6 +7,38 @@ namespace HoleOut.Tests
 {
     public class DragSolverTests
     {
+        [Test]
+        public void BoardReach_UnlocksBottomRowWithBlocksInBothKeyParts()
+        {
+            var blocks = new List<BlockData>();
+            for (int i = 0; i < 12; i++)
+            {
+                var fixedBlock = Block(i, i % DragSolver.BoardWidth, i / DragSolver.BoardWidth, "B", 1);
+                fixedBlock.ice = 1;
+                blocks.Add(fixedBlock);
+            }
+            var target = Block(12, DragSolver.BoardWidth - 2, DragSolver.BoardHeight - 1, "R", 1);
+            var blocker = Block(13, DragSolver.BoardWidth - 1, DragSolver.BoardHeight - 1, "B", 1);
+            blocks.Add(target);
+            blocks.Add(blocker);
+            var gates = new List<GateData> { Gate("R", GateSide.Right, DragSolver.BoardHeight - 1) };
+            Assert.IsFalse(BoardReach.CanExit(target, blocks, gates));
+            var moves = BoardReach.Unlock(target, blocks, gates, 1000);
+            Assert.IsNotNull(moves);
+            Assert.AreEqual(1, moves.Count);
+            Assert.AreEqual(blocker.id, moves[0].Block);
+            Assert.IsTrue(BoardReach.CanExit(target, blocks, gates));
+        }
+
+        [Test]
+        public void BoardSpace_KeepsTopEdgeAndCentersAllRows()
+        {
+            Assert.AreEqual(6, DragSolver.BoardHeight);
+            Assert.AreEqual(1.77f, HoleOut.Runtime.BoardSpace.BoardStartZ, 0.0001f);
+            Assert.AreEqual(HoleOut.Runtime.BoardSpace.BoardStartZ + DragSolver.BoardHeight * HoleOut.Runtime.BoardSpace.BoardCell / 2,
+                HoleOut.Runtime.BoardSpace.BoardCenterZ, 0.0001f);
+        }
+
         static GameSimulation Sim(List<GateData> gates, int dockSlots, params BlockData[] blocks) =>
             new GameSimulation(Level(new[] { "RRRR" }, 1, PictureDisplayMode.WindowedScroll, dockSlots, gates, new List<BlockData>(blocks)));
 
@@ -227,8 +259,8 @@ namespace HoleOut.Tests
             bool horizontal = side == GateSide.Left || side == GateSide.Right;
             foreach (double offset in new[] { 0.25, 0.5, 0.75 })
             {
-                double x = horizontal ? (side == GateSide.Left ? 0 : 5) : 1 + offset;
-                double y = horizontal ? 1 + offset : (side == GateSide.Top ? 0 : 3);
+                double x = horizontal ? (side == GateSide.Left ? 0 : DragSolver.BoardWidth - 1) : 1 + offset;
+                double y = horizontal ? 1 + offset : (side == GateSide.Top ? 0 : DragSolver.BoardHeight - 1);
                 double tx = x + (side == GateSide.Left ? -1 : side == GateSide.Right ? 1 : 0);
                 double ty = y + (side == GateSide.Top ? -1 : side == GateSide.Bottom ? 1 : 0);
                 var a = Block(1, (int)x, (int)y, "R", 1);

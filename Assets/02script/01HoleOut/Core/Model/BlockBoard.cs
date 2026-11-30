@@ -2,7 +2,7 @@
 
 namespace HoleOut.Core
 {
-    /// <summary>Bàn khối 6×4 với các đợt khối và cổng màu.</summary>
+    /// <summary>Bàn khối 6×6 với các đợt khối và cổng màu.</summary>
     public sealed class BlockBoard
     {
         public const int MysteryRevealBlockCount = 7;

@@ -5,7 +5,7 @@ using UnityEngine;
 namespace HoleOut.Runtime
 {
     /// <summary>
-    /// Prefab bàn khối 6×4 với tường liền giữa các cổng và trụ góc bo tròn.
+    /// Prefab bàn khối 6×6 với tường liền giữa các cổng và trụ góc bo tròn.
     /// </summary>
     public class BoardRig : MonoBehaviour
     {
