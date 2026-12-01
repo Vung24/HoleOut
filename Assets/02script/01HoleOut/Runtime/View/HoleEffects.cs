@@ -58,6 +58,97 @@ namespace HoleOut.Runtime
             }
         }
 
+        /// <summary>
+        /// Phát mảnh hộp nhỏ tại các điểm trên mặt cắt cổng, tô cùng shader và màu mặt với khối.
+        /// <paramref name="side"/> là hướng dọc cổng, <paramref name="up"/> là pháp tuyến mặt bàn (vector đơn vị).
+        /// </summary>
+        public void EmitChips(string colorKey, MaterialPropertyBlock look, List<Vector3> points, Vector3 outward, Vector3 side, Vector3 up)
+        {
+            if (points.Count == 0) return;
+            var ps = ExitChips(colorKey, look);
+            if (!ps) return;
+            // Góc nghiêng bàn có thể khác giữa các màn: cập nhật hướng trọng lực mỗi lần phát.
+            var gravity = ps.forceOverLifetime;
+            var g = -up * 9.81f;
+            gravity.x = g.x; gravity.y = g.y; gravity.z = g.z;
+            float speed = _visuals.ExitChipSpeed;
+            float size = _visuals.ExitChipSize * BoardSpace.BoardCell * BoardSpace.Scale;
+            var p = new ParticleSystem.EmitParams { startColor = Color.white };
+            foreach (var point in points)
+            {
+                p.position = point;
+                // Giữ đà lao ra nhẹ, xòe hai bên ít, bật lên khỏi mặt bàn rồi rơi gần cổng.
+                p.velocity = outward * (speed * Random.Range(0.25f, 0.5f))
+                             + side * (speed * Random.Range(-0.25f, 0.25f))
+                             + up * (speed * Random.Range(0.3f, 0.75f));
+                // Phần lớn mảnh nhỏ, thỉnh thoảng một mảnh to: trông giống vụn thật hơn kích cỡ đều nhau.
+                float r = Random.value;
+                p.startSize3D = new Vector3(Random.Range(0.8f, 1.25f), Random.Range(0.6f, 1.1f), Random.Range(0.8f, 1.25f))
+                                * size * Mathf.Lerp(0.45f, 1.3f, r * r);
+                p.rotation3D = new Vector3(Random.Range(0, 360f), Random.Range(0, 360f), Random.Range(0, 360f));
+                p.angularVelocity3D = Random.insideUnitSphere * 420f;
+                p.startLifetime = Random.Range(0.35f, 0.55f);
+                ps.Emit(p, 1);
+            }
+        }
+
+        readonly Dictionary<string, ParticleSystem> _exitChips = new Dictionary<string, ParticleSystem>();
+
+        /// <summary>Mỗi màu khối một hệ hạt mesh hộp (cùng material khối, khác bộ màu mặt), phát bằng Emit.</summary>
+        ParticleSystem ExitChips(string colorKey, MaterialPropertyBlock look)
+        {
+            colorKey ??= "";
+            if (_exitChips.TryGetValue(colorKey, out var cached) && cached)
+            {
+                // Màu mặt có thể đổi theo tranh của màn: luôn áp bộ màu của khối vừa thoát.
+                if (look != null) cached.GetComponent<ParticleSystemRenderer>().SetPropertyBlock(look);
+                return cached;
+            }
+            if (!_visuals.ExitChipMaterial)
+            {
+                Debug.LogWarning("HoleOut: chưa gán material mảnh vụn khi khối thoát cổng (HoleOutVisuals).");
+                return null;
+            }
+            var go = new GameObject("ExitChips_" + colorKey);
+            go.transform.SetParent(_poolRoot, false);
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.playOnAwake = false;
+            main.loop = true;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            // Trọng lực vuông góc mặt bàn (bàn nghiêng): mảnh rơi xuống ngay ngoài cổng thay vì rơi ngược đè lên gate.
+            main.gravityModifier = 0;
+            var force = ps.forceOverLifetime;
+            force.enabled = true;
+            force.space = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 256;
+            main.startRotation3D = true;
+            main.startSize3D = true;
+            var emission = ps.emission;
+            emission.enabled = false;
+            var shape = ps.shape;
+            shape.enabled = false;
+            var drag = ps.limitVelocityOverLifetime;
+            drag.enabled = true;
+            drag.limit = 100f;
+            drag.drag = 3f;
+            var sizeOverLife = ps.sizeOverLifetime;
+            sizeOverLife.enabled = true;
+            sizeOverLife.size = new ParticleSystem.MinMaxCurve(1, new AnimationCurve(
+                new Keyframe(0, 1), new Keyframe(0.7f, 1), new Keyframe(1, 0)));
+            var renderer = go.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.Mesh;
+            renderer.mesh = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
+            renderer.alignment = ParticleSystemRenderSpace.World;
+            renderer.sharedMaterial = _visuals.ExitChipMaterial;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            if (look != null) renderer.SetPropertyBlock(look);
+            ps.Play();
+            _exitChips[colorKey] = ps;
+            return ps;
+        }
+
         /// <summary>Hố đầy: tái dùng instance đã chạy xong, bật lại để particle phát từ đầu.</summary>
         public void PlayComplete(HoleRig rig, string color)
         {

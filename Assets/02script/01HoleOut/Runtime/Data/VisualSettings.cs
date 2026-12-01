@@ -35,6 +35,7 @@ namespace HoleOut.Runtime
         public float BlockLiftDuration => _source.blockLiftDuration;
         public float BlockLiftBounce => _source.blockLiftBounce;
         public float BlockSettleSharpness => _source.blockSettleSharpness;
+        public float BlockDragSharpness => _source.blockDragSharpness;
         public float BlockDropDuration => _source.blockDropDuration;
         public float BlockDropHeight => _source.blockDropHeight;
         public float BlockDropStagger => _source.blockDropStagger;
@@ -73,6 +74,7 @@ namespace HoleOut.Runtime
         public float CellTilt => _source.pictureCellTilt;
         public IntroSettings Intro => _source.intro;
         public StandSettings Stand => _source.stand;
+        public RunSettings Run => _source.run;
     }
 
     /// <summary>Khay chờ, hố trên khay và hiệu ứng khi hố nhận nhân vật.</summary>
@@ -102,5 +104,9 @@ namespace HoleOut.Runtime
         public float CatchSparkSpeed => _source.holeCatchSparkSpeed;
         public float CatchSparkSize => _source.holeCatchSparkSize;
         public Material CatchSparkMaterial => _source.holeCatchSparkMaterial;
+        public int ExitChips => _source.exitChips;
+        public float ExitChipSpeed => _source.exitChipSpeed;
+        public float ExitChipSize => _source.exitChipSize;
+        public Material ExitChipMaterial => _source.exitChipMaterial;
     }
 }

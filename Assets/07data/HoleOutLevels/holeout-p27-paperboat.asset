@@ -78,7 +78,7 @@ MonoBehaviour:
         capacity: 94
         mystery: 0
         ice: 0
-        axis: 2
+        axis: 0
       - id: 3
         gx: 1
         gy: 3
@@ -189,7 +189,7 @@ MonoBehaviour:
   tutorialFirstDrag: 0
   solution:
     levelId: holeout-p27-paperboat
-    dataVersion: 1616861843
+    dataVersion: 439602315
     verifiedMode: 1
     seed: 1
     steps:
@@ -229,117 +229,47 @@ MonoBehaviour:
       - x: 0
         y: 0
       door: 2
-    - kind: 0
-      block: 4
-      path:
-      - x: 3
-        y: 0
-      door: 0
-    - kind: 0
-      block: 4
-      path:
-      - x: 4
-        y: 0
-      door: 0
-    - kind: 0
-      block: 7
-      path:
-      - x: 0
-        y: 0
-      door: 0
-    - kind: 0
-      block: 6
-      path:
-      - x: 1
-        y: 2
-      door: 0
-    - kind: 0
-      block: 3
-      path:
-      - x: 1
-        y: 3
-      door: 0
-    - kind: 0
-      block: 9
-      path:
-      - x: 2
-        y: 0
-      door: 0
-    - kind: 0
-      block: 9
-      path:
-      - x: 3
-        y: 0
-      door: 0
     - kind: 1
       block: 1
       path:
-      - x: 3
+      - x: 5
         y: 3
-      - x: 2
+      - x: 6
         y: 3
-      - x: 2
+      - x: 6
         y: 2
-      - x: 2
+      - x: 6
         y: 1
-      - x: 2
+      - x: 6
         y: 0
-      - x: 1
-        y: 0
-      door: 0
-    - kind: 0
-      block: 5
-      path:
       - x: 5
         y: 0
-      door: 0
-    - kind: 0
-      block: 9
-      path:
-      - x: 2
-        y: 0
-      door: 0
-    - kind: 0
-      block: 4
-      path:
-      - x: 3
-        y: 0
-      door: 0
-    - kind: 0
-      block: 5
-      path:
       - x: 4
         y: 0
-      door: 0
-    - kind: 0
-      block: 9
-      path:
-      - x: 2
-        y: 1
-      door: 0
-    - kind: 0
-      block: 4
-      path:
+      - x: 3
+        y: 0
       - x: 2
         y: 0
-      door: 0
-    - kind: 0
-      block: 4
-      path:
       - x: 1
         y: 0
       door: 0
     - kind: 0
-      block: 5
+      block: 4
       path:
       - x: 3
         y: 0
       door: 0
     - kind: 0
-      block: 5
+      block: 4
       path:
       - x: 2
         y: 0
+      door: 0
+    - kind: 0
+      block: 5
+      path:
+      - x: 6
+        y: 1
       door: 0
     - kind: 1
       block: 2
@@ -348,34 +278,36 @@ MonoBehaviour:
         y: 0
       door: 0
     - kind: 0
+      block: 6
+      path:
+      - x: 1
+        y: 4
+      door: 0
+    - kind: 0
       block: 8
       path:
-      - x: 0
-        y: 2
+      - x: 1
+        y: 3
       door: 0
     - kind: 1
       block: 3
       path:
+      - x: 2
+        y: 4
+      - x: 2
+        y: 5
+      - x: 1
+        y: 5
+      - x: 0
+        y: 5
+      - x: 0
+        y: 4
       - x: 0
         y: 3
       door: 2
-    - kind: 0
-      block: 5
-      path:
-      - x: 3
-        y: 0
-      door: 0
-    - kind: 0
-      block: 5
-      path:
-      - x: 4
-        y: 0
-      door: 0
     - kind: 1
       block: 4
       path:
-      - x: 2
-        y: 0
       - x: 3
         y: 0
       - x: 3
@@ -384,49 +316,17 @@ MonoBehaviour:
         y: 2
       - x: 3
         y: 3
+      - x: 3
+        y: 4
+      - x: 3
+        y: 5
       - x: 2
-        y: 3
+        y: 5
       - x: 1
-        y: 3
+        y: 5
       - x: 0
-        y: 3
+        y: 5
       door: 1
-    - kind: 0
-      block: 6
-      path:
-      - x: 1
-        y: 3
-      door: 0
-    - kind: 0
-      block: 6
-      path:
-      - x: 2
-        y: 3
-      door: 0
-    - kind: 0
-      block: 6
-      path:
-      - x: 3
-        y: 3
-      door: 0
-    - kind: 0
-      block: 8
-      path:
-      - x: 1
-        y: 2
-      door: 0
-    - kind: 0
-      block: 8
-      path:
-      - x: 1
-        y: 3
-      door: 0
-    - kind: 0
-      block: 7
-      path:
-      - x: 0
-        y: 1
-      door: 0
     - kind: 0
       block: 8
       path:
@@ -449,64 +349,57 @@ MonoBehaviour:
       - x: 0
         y: 0
       door: 2
-    - kind: 0
-      block: 6
-      path:
-      - x: 3
-        y: 2
-      door: 0
     - kind: 1
       block: 5
       path:
-      - x: 4
-        y: 1
-      - x: 4
+      - x: 6
         y: 2
+      - x: 6
+        y: 3
+      - x: 6
+        y: 4
+      - x: 6
+        y: 5
+      - x: 5
+        y: 5
       - x: 4
-        y: 3
+        y: 5
       - x: 3
-        y: 3
+        y: 5
       door: 1
     - kind: 1
       block: 6
       path:
-      - x: 3
-        y: 3
+      - x: 2
+        y: 4
+      - x: 2
+        y: 5
       door: 1
-    - kind: 0
-      block: 8
-      path:
-      - x: 2
-        y: 2
-      door: 0
-    - kind: 0
-      block: 8
-      path:
-      - x: 2
-        y: 1
-      door: 0
     - kind: 1
       block: 7
       path:
+      - x: 0
+        y: 3
       - x: 1
-        y: 2
+        y: 3
+      - x: 1
+        y: 4
       - x: 2
-        y: 2
+        y: 4
       door: 1
     - kind: 1
       block: 8
       path:
       - x: 3
-        y: 1
-      - x: 4
-        y: 1
-      - x: 4
-        y: 2
+        y: 3
       - x: 4
         y: 3
+      - x: 4
+        y: 4
+      - x: 4
+        y: 5
       door: 1
-  lastReplay: "G\u1EAFn Axis: W94 (d\u1ECDc). Ch\u01A1i l\u1EA1i 3 l\u1EA7n \u0111\u1EC1u
-    th\u1EAFng."
+  lastReplay: "\u0110\u00E3 g\u1EAFn kh\u1ED1i m\u1ED9t tr\u1EE5c/b\u0103ng, ch\u01A1i l\u1EA1i th\u1EAFng (21 b\u01B0\u1EDBc). Th\u1EAFng ng\u1EABu nhi\u00EAn 75/300, tham thua 0/4. Ch\u1EA1y l\u1EA1i ph\u00E2n t\u00EDch trong Level Editor \u0111\u1EC3 c\u1EADp nh\u1EADt b\u00E1o c\u00E1o."
   targetTier: "Th\u01B0\u1EDDng"
   lastReport:
     solvable: 1

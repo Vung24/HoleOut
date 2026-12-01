@@ -17,7 +17,7 @@ namespace HoleOut.EditorTools
     public static class VisualsBuilder
     {
         const string PrefabFolder = "Assets/03prefab/Gameplay";
-        const string MaterialFolder = "Assets/04art/Material/HoleOut";
+        const string MaterialFolder = "Assets/04art/Gameplay/Materials";
         public const string VisualsPath = "Assets/07data/HoleOutVisuals.asset";
         const string ColorSoPath = "Assets/07data/MonoBehaviour/ColorSO.asset";
 
@@ -53,10 +53,10 @@ namespace HoleOut.EditorTools
             visuals.holeCompleteEffect = BuildClean("Assets/03prefab/Gameplay/Source/HoleComplete.prefab", "HoleOutHoleComplete", new string[0], null);
             visuals.boardMaterial = LitMaterial("HoleOutBoard", new Color(0.42f, 0.5f, 0.62f));
             visuals.pictureMaterial = LitMaterial("HoleOutPicture", new Color(0.96f, 0.93f, 0.86f));
-            visuals.groundMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/04art/Material/Ground.mat");
-            visuals.trayMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/04art/Material/GridFill.mat");
-            visuals.rimMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/04art/Material/GridBorder.mat");
-            visuals.roundedSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/04art/Sprite/NVRoundedCorners.asset");
+            visuals.groundMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/04art/Shared/Materials/Ground.mat");
+            visuals.trayMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/04art/Shared/Materials/GridFill.mat");
+            visuals.rimMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/04art/Shared/Materials/GridBorder.mat");
+            visuals.roundedSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/04art/Shared/Sprites/NVRoundedCorners.asset");
             visuals.colors = ReadColors(visuals.colors);
             ApplyPictureCells(visuals);
             AssignBoardArt(visuals);
@@ -67,7 +67,7 @@ namespace HoleOut.EditorTools
             Debug.Log($"[HoleOut] Đã tạo visuals: {visuals.colors.Count} màu, prefab trong {PrefabFolder}.");
         }
 
-        const string BoardArtFolder = "Assets/04art/BoardArtKit/Textures";
+        const string BoardArtFolder = "Assets/04art/Gameplay/BoardArtKit/Textures";
 
         /// <summary>Mã màu tranh → tên màu trong BoardArtKit. Màu không có ở đây giữ cổng hộp 3D.</summary>
         static readonly (string code, string kit)[] BoardArtColors =
@@ -133,7 +133,7 @@ namespace HoleOut.EditorTools
             string path = MaterialFolder + "/HoleOut Nunito Black SDF.asset";
             var existing = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(path);
             if (existing != null) return existing;
-            var ttf = AssetDatabase.LoadAssetAtPath<Font>("Assets/04art/Font/Nunito-Black.ttf");
+            var ttf = AssetDatabase.LoadAssetAtPath<Font>("Assets/04art/Shared/Fonts/Nunito-Black.ttf");
             if (ttf == null) return null;
             var fa = TMP_FontAsset.CreateFontAsset(ttf, 90, 9, UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 1024, 1024, AtlasPopulationMode.Dynamic, true);
             fa.name = "HoleOut Nunito Black SDF";
@@ -181,7 +181,7 @@ namespace HoleOut.EditorTools
             var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
             go.transform.SetParent(rig.transform, false);
             go.transform.localScale = scale;
-            go.GetComponent<MeshFilter>().sharedMesh = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/04art/Mesh/ShadowCircle.asset");
+            go.GetComponent<MeshFilter>().sharedMesh = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/04art/Shared/Meshes/ShadowCircle.asset");
             var r = go.GetComponent<MeshRenderer>();
             r.sharedMaterial = mat;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -197,7 +197,7 @@ namespace HoleOut.EditorTools
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (m == null) { m = new Material(shader); AssetDatabase.CreateAsset(m, path); }
             m.shader = shader;
-            m.SetTexture("_MainTex", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/04art/Texture2D/FakeShadow.png"));
+            m.SetTexture("_MainTex", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/04art/Shared/Textures/FakeShadow.png"));
             m.SetColor("_Color", color);
             m.SetFloat("_ZTest", (float)zTest);
             m.renderQueue = 3000;

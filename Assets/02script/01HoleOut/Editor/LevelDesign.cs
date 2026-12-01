@@ -13,9 +13,9 @@ namespace HoleOut.EditorTools
         public int Dock;
         public int Waves;
         public double Seconds;
-        public int MinPerWave = 6, MaxPerWave = 11;
+        public int MinPerWave = 11, MaxPerWave = 16;
         /// <summary>Số mảnh tối đa của một màu; màn khó chia nhiều mảnh hơn để người chơi thao tác nhiều hơn.</summary>
-        public int MaxPiecesPerColor = 3;
+        public int MaxPiecesPerColor = 4;
         /// <summary>Mảnh nhỏ nhất khi chia một màu và độ lệch cho phép quanh trung bình mỗi mảnh.
         /// Màn dễ chia đều; màn khó cho lệch mạnh để có mảnh mồi cùng màu khác số.</summary>
         public int MinSplitPiece = 8;
@@ -24,6 +24,16 @@ namespace HoleOut.EditorTools
         public BoardPiece[] Shapes = { BoardPiece.Square, BoardPiece.Tall };
         /// <summary>Số lần dựng thử (mỗi lần một seed); giữ bản khó nhất, dừng sớm khi đạt cấp.</summary>
         public int Attempts = 1;
+        /// <summary>Tổng số bước dọn đường tối thiểu trong lời giải.</summary>
+        public int MinUnlockMoves;
+        /// <summary>Số khối mồi tối thiểu trên bàn: cùng màu khác số, lấy nhầm là kẹt khay.</summary>
+        public int MinWrongCapacityBait;
+        /// <summary>Độ lệch số tối thiểu giữa hai khối cùng màu cùng đợt.</summary>
+        public int MinGap = 3;
+        /// <summary>Trọng số chôn khối cần lấy sớm (xem BoardDesignOptions.BuryWeight).</summary>
+        public int BuryWeight;
+        /// <summary>Trọng số thêm khi chia số khối (xem CapsDesignOptions.GreedyLossWeight / TrapWeight).</summary>
+        public double GreedyLossWeight, TrapWeight;
         public string Hint;
     }
 
@@ -40,20 +50,26 @@ namespace HoleOut.EditorTools
 
         public static readonly LevelDesignPreset[] Presets =
         {
-            new LevelDesignPreset { Tier = "Dễ", Dock = 5, Waves = 1, Seconds = 40, MinPerWave = 5, MaxPerWave = 8, Attempts = 1,
-                MaxPiecesPerColor = 2, Shapes = new[] { BoardPiece.Square, BoardPiece.L },
-                Hint = "Khay 5 chỗ, một đợt, ít khối to; mỗi màu tối đa 2 mảnh. Hợp màn dạy chơi và màn nghỉ sau màn khó." },
-            new LevelDesignPreset { Tier = "Thường", Dock = 4, Waves = 1, Seconds = 60, MinPerWave = 8, MaxPerWave = 10, Attempts = 1,
-                MaxPiecesPerColor = 3, Shapes = new[] { BoardPiece.T, BoardPiece.L, BoardPiece.Tall },
-                Hint = "Khay 4 chỗ, một đợt, có khối chữ T và L. Cần để ý thứ tự nhưng chưa có bẫy nặng." },
-            new LevelDesignPreset { Tier = "Khó", Dock = 4, Waves = 2, Seconds = 120, MinPerWave = 10, MaxPerWave = 12, Attempts = 3,
-                MaxPiecesPerColor = 5, MinSplitPiece = 4, MinPieceRatio = 0.2, MaxPieceRatio = 2.5,
-                Shapes = new[] { BoardPiece.Plus, BoardPiece.L },
-                Hint = "Khay 4 chỗ, hai đợt, nhiều mảnh cùng màu khác số và khối dấu +: chọn sai số là kẹt, chơi tham luôn thua." },
-            new LevelDesignPreset { Tier = "Rất khó", Dock = 4, Waves = 2, Seconds = 150, MinPerWave = 10, MaxPerWave = 12, Attempts = 3,
-                MaxPiecesPerColor = 6, MinSplitPiece = 4, MinPieceRatio = 0.2, MaxPieceRatio = 2.5,
-                Shapes = new[] { BoardPiece.Plus, BoardPiece.T },
-                Hint = "Như Khó nhưng nhiều mảnh và bẫy hơn, hầu như mọi bước đều có khối mồi. Dùng cho màn chốt mỗi 10 màn. Có thể mất 10–25 phút." },
+            new LevelDesignPreset { Tier = "Dễ", Dock = 5, Waves = 1, Seconds = 40, MinPerWave = 9, MaxPerWave = 12, Attempts = 1,
+                MaxPiecesPerColor = 4, Shapes = new[] { BoardPiece.Square, BoardPiece.L, BoardPiece.Tall, BoardPiece.Wide, BoardPiece.Tall },
+                Hint = "Khay 5 chỗ, một đợt trên bàn 8×6, khối vừa phải. Hợp màn dạy chơi và màn nghỉ sau màn khó." },
+            new LevelDesignPreset { Tier = "Thường", Dock = 4, Waves = 1, Seconds = 60, MinPerWave = 13, MaxPerWave = 16, Attempts = 1,
+                MaxPiecesPerColor = 5, MinSplitPiece = 6, BuryWeight = 1,
+                Shapes = new[] { BoardPiece.T, BoardPiece.Square, BoardPiece.L, BoardPiece.L, BoardPiece.Long, BoardPiece.Wide, BoardPiece.Tall },
+                Hint = "Khay 4 chỗ, một đợt dày vừa trên bàn 8×6, nhiều khối T/L/2×2. Cần để ý thứ tự và mở lối." },
+            new LevelDesignPreset { Tier = "Khó", Dock = 4, Waves = 1, Seconds = 120, MinPerWave = 15, MaxPerWave = 18, Attempts = 3,
+                MaxPiecesPerColor = 7, MinSplitPiece = 4, MinPieceRatio = 0.2, MaxPieceRatio = 2.5, BuryWeight = 2,
+                Shapes = new[] { BoardPiece.Plus, BoardPiece.T, BoardPiece.Square, BoardPiece.L, BoardPiece.L, BoardPiece.Long, BoardPiece.Wide, BoardPiece.Tall },
+                Hint = "Khay 4 chỗ, một đợt dày trên bàn 8×6, nhiều mảnh cùng màu khác số và khối dấu +/T: chọn sai số là kẹt, chơi tham luôn thua." },
+            new LevelDesignPreset { Tier = "Rất khó", Dock = 4, Waves = 1, Seconds = 150, MinPerWave = 16, MaxPerWave = 19, Attempts = 3,
+                MaxPiecesPerColor = 8, MinSplitPiece = 4, MinPieceRatio = 0.2, MaxPieceRatio = 2.5, BuryWeight = 4,
+                Shapes = new[] { BoardPiece.Plus, BoardPiece.T, BoardPiece.T, BoardPiece.Square, BoardPiece.L, BoardPiece.L, BoardPiece.Long, BoardPiece.Wide, BoardPiece.Tall },
+                Hint = "Như Khó nhưng kín bàn và nhiều bẫy hơn, hầu như mọi bước đều có khối mồi. Dùng cho màn chốt mỗi 10 màn." },
+            new LevelDesignPreset { Tier = "Cực khó", Dock = 3, Waves = 1, Seconds = 90, MinPerWave = 20, MaxPerWave = 23, Attempts = 2,
+                MaxPiecesPerColor = 6, MinSplitPiece = 3, MinPieceRatio = 0.12, MaxPieceRatio = 3, MinGap = 2,
+                BuryWeight = 6, GreedyLossWeight = 8, TrapWeight = 2.5,
+                Shapes = new[] { BoardPiece.Plus, BoardPiece.T, BoardPiece.T, BoardPiece.L, BoardPiece.L, BoardPiece.Square, BoardPiece.Long, BoardPiece.Long, BoardPiece.Wide, BoardPiece.Tall },
+                Hint = "Khay 3 chỗ, một đợt kín bàn 8×6: mỗi màu nhiều mảnh lệch số làm mồi, bàn khóa chéo phải dọn đường trước. Màn thử thách." },
         };
 
         public static LevelDesignPreset Preset(string tier) => Presets.FirstOrDefault(p => p.Tier == tier) ?? Presets[1];
@@ -100,24 +116,34 @@ namespace HoleOut.EditorTools
             waves = waves > 0 ? waves : preset.Waves;
             seconds = seconds > 0 ? seconds : preset.Seconds;
             tiers = tiers ?? DifficultyTier.Defaults();
-            int target = Math.Max(0, IndexOf(tiers, preset.Tier));
+            int found = IndexOf(tiers, preset.Tier);
+            // Cấp vượt bộ ngưỡng (ví dụ Cực khó): nhắm cấp cao nhất và luôn thử đủ số lần để giữ bản khó nhất.
+            int target = found >= 0 ? found : tiers.Count;
+            var requirements = found >= 0 ? tiers[found] : tiers.LastOrDefault();
 
             var problems = PictureProblems(grid);
             if (problems.Count > 0) return new Result { Message = string.Join(" ", problems) };
+            int pictureColors = grid.SelectMany(row => row).Distinct().Count();
+            if (requirements != null && pictureColors < requirements.minPictureColors)
+                return new Result { Message = $"Tranh có {pictureColors} màu; cấp {preset.Tier} cần ít nhất {requirements.minPictureColors} màu. " +
+                    "Bổ sung màu có vai trò mở đường trong tranh hoặc chọn cấp thấp hơn." };
             Result best = null, lastFail = null;
-            int bestRank = -2, tries = 0, next = seed;
+            int bestRank = -2, bestProgress = -1, tries = 0, next = seed;
             while (tries < preset.Attempts || (best == null && tries < preset.Attempts + SeedAttempts))
             {
                 token.ThrowIfCancellationRequested();
                 tries++;
-                var r = RunOnce(id, grid, dock, waves, seconds, next++, token, preset);
+                var r = RunOnce(id, grid, dock, waves, seconds, next++, token, preset, requirements);
                 if (!r.Ok) { lastFail = r; continue; }
-                r.Report = DifficultyAnalyzer.Analyze(r.Data, r.Solution, new DifficultyOptions { Cancel = token });
+                r.Report = DifficultyAnalyzer.Analyze(r.Data, r.Solution, new DifficultyOptions { RandomSamples = 1500, Cancel = token });
                 int rank = DifficultyTier.Measure(tiers, r.Report);
-                if (best == null || rank > bestRank || (rank == bestRank && r.Report.RandomWinRate < best.Report.RandomWinRate))
+                int progress = requirements?.Check(r.Report).Count(c => c.ok) ?? 0;
+                if (best == null || rank > bestRank || (rank == bestRank &&
+                    (progress > bestProgress || (progress == bestProgress && r.Report.DesignScore > best.Report.DesignScore))))
                 {
                     best = r;
                     bestRank = rank;
+                    bestProgress = progress;
                 }
                 if (bestRank >= target) break;
             }
@@ -151,13 +177,27 @@ namespace HoleOut.EditorTools
         static (int min, int max) BlocksPerWave(string[] grid, int waves, LevelDesignPreset preset)
         {
             var counts = grid.SelectMany(r => r).GroupBy(c => c).Select(g => g.Count()).ToList();
-            int possible = counts.Sum(n => Math.Max(1, Math.Min(preset.MaxPiecesPerColor, (int)(n * 0.75 / preset.MinSplitPiece))));
+            var capsOpts = new CapsDesignOptions
+            {
+                Waves = waves, MaxPiecesPerColor = preset.MaxPiecesPerColor,
+                MinSplitPiece = preset.MinSplitPiece, MinPieceRatio = preset.MinPieceRatio, MaxPieceRatio = preset.MaxPieceRatio,
+                MinGap = preset.MinGap
+            };
+            int possible = 0;
+            foreach (int n in counts)
+            {
+                int maxK = 1;
+                for (int k = 2; k <= preset.MaxPiecesPerColor; k++)
+                    if (CapsDesigner.CanSplitColor(n, k, capsOpts)) maxK = k;
+                possible += maxK;
+            }
             int lo = (counts.Count + waves - 1) / waves, hi = Math.Max(lo, possible / waves);
             int min = Math.Max(lo, Math.Min(preset.MinPerWave, hi));
             return (min, Math.Max(min, Math.Min(preset.MaxPerWave, hi)));
         }
 
-        static Result RunOnce(string id, string[] grid, int dock, int waves, double seconds, int seed, CancellationToken token, LevelDesignPreset preset)
+        static Result RunOnce(string id, string[] grid, int dock, int waves, double seconds, int seed, CancellationToken token,
+            LevelDesignPreset preset, DifficultyTier requirements)
         {
             var (minPerWave, maxPerWave) = BlocksPerWave(grid, waves, preset);
             var result = new Result { Seed = seed };
@@ -173,13 +213,27 @@ namespace HoleOut.EditorTools
                 {
                     Seconds = seconds, Seed = seed, Waves = waves, MinPerWave = minPerWave - relax,
                     MaxPerWave = maxPerWave, MaxPiecesPerColor = preset.MaxPiecesPerColor, MinSplitPiece = preset.MinSplitPiece,
-                    MinPieceRatio = preset.MinPieceRatio, MaxPieceRatio = preset.MaxPieceRatio, Cancel = token
+                    MinPieceRatio = preset.MinPieceRatio, MaxPieceRatio = preset.MaxPieceRatio, MinGap = preset.MinGap,
+                    GreedyLossWeight = preset.GreedyLossWeight, TrapWeight = preset.TrapWeight, Cancel = token
                 });
             if (caps == null) { result.Message = "Không tìm được cách chia số khối có lời giải chắc chắn. Thử độ khó thấp hơn hoặc tranh ít màu hơn."; return result; }
             var level = CapsDesigner.NumbersLevel(picture, caps.Blocks, waves);
             var order = caps.Order.ToList();
 
-            var board = BoardDesigner.Run(level, order, new BoardDesignOptions { Seconds = seconds, Seed = seed, Shapes = preset.Shapes, Cancel = token });
+            var board = BoardDesigner.Run(level, order, new BoardDesignOptions
+            {
+                Seconds = seconds, Seed = seed, Shapes = preset.Shapes,
+                MinUnlockMoves = Math.Max(preset.MinUnlockMoves, requirements?.minTotalUnlockMoves ?? 0),
+                MinUnlockStepRatio = requirements?.minUnlockStepRatio ?? 0,
+                MinMultiMoveUnlockSteps = requirements?.minMultiMoveUnlockSteps ?? 0,
+                MinFirstUnlockMoves = requirements?.minFirstUnlockMoves ?? 0,
+                MinInitialUnlockMoves = requirements?.minInitialUnlockMoves ?? 0,
+                MinFirstUnlockBlockers = requirements?.minFirstUnlockBlockers ?? 0,
+                MinOpeningUnlockMoves = requirements?.minOpeningUnlockMoves ?? 0,
+                MinOpeningBaitSteps = requirements?.minOpeningBaitSteps ?? 0,
+                MinWrongCapacityBait = preset.MinWrongCapacityBait, BuryWeight = preset.BuryWeight,
+                AllowBestEffort = true, Cancel = token
+            });
             if (board == null) { result.Message = "Không xếp được bàn để mọi khối ra được cổng. Thử lại hoặc giảm độ khó."; return result; }
             level.waves = board.Waves;
             level.gates = board.Gates;
@@ -203,3 +257,5 @@ namespace HoleOut.EditorTools
         }
     }
 }
+
+

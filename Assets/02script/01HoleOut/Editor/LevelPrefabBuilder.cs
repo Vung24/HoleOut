@@ -16,8 +16,8 @@ namespace HoleOut.EditorTools
     public static class LevelPrefabBuilder
     {
         const string PrefabFolder = "Assets/03prefab/Gameplay";
-        const string MaterialFolder = "Assets/04art/Material/HoleOut";
-        const string MeshFolder = "Assets/04art/Mesh/";
+        const string MaterialFolder = "Assets/04art/Gameplay/Materials";
+        const string MeshFolder = "Assets/04art/Shared/Meshes/";
 
         [MenuItem("Tools/HoleOut/Build Level Prefabs")]
         public static void Build()
@@ -41,6 +41,7 @@ namespace HoleOut.EditorTools
 
         static GameObject BuildBoard(VisualsSO visuals)
         {
+            BoardSpace.SetLean(0, 0, 1);
             var root = new GameObject("HoleOutBoard");
             var rig = root.AddComponent<BoardRig>();
             int width = DragSolver.BoardWidth, height = DragSolver.BoardHeight;
@@ -175,6 +176,15 @@ namespace HoleOut.EditorTools
             label.color = Color.white;
             rig.label = label;
             return root;
+        }
+
+        [MenuItem("Tools/HoleOut/Refresh Board")]
+        public static void RefreshBoard()
+        {
+            var visuals = Load<VisualsSO>(VisualsBuilder.VisualsPath);
+            visuals.boardPrefab = Save(BuildBoard(visuals), "HoleOutBoard").GetComponent<BoardRig>();
+            EditorUtility.SetDirty(visuals);
+            AssetDatabase.SaveAssets();
         }
 
         [MenuItem("Tools/HoleOut/Refresh Board And Tray")]

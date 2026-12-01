@@ -52,7 +52,8 @@ namespace HoleOut.Core
                     if (b.ice < 0 || b.ice >= blocks.Count)
                         errors.Add($"Khối {b.id} có {b.ice} lớp băng; đợt {wi + 1} có {blocks.Count} khối nên cần 0..{blocks.Count - 1}.");
                     hasFreeBlock |= b.ice == 0;
-                    if (b.axis != BlockAxis.Free && !b.CanLockAxis) errors.Add($"Khối {b.id} 1×1 không được khóa trục.");
+                    if (!b.AllowsAxis(b.axis))
+                        errors.Add($"Khối {b.id} ({(b.w == 1 && b.h == 1 ? "1×1" : b.shape.ToString())}) không được khóa trục {(b.axis == BlockAxis.Horizontal ? "ngang" : "dọc")}.");
                     if (b.w < 1 || b.h < 1 || b.gx < 0 || b.gy < 0 || b.gx + b.w > DragSolver.BoardWidth || b.gy + b.h > DragSolver.BoardHeight)
                         errors.Add($"Khối {b.id} ở ({b.gx},{b.gy}) cỡ {b.w}×{b.h} nằm ngoài bàn.");
                     var frame = BlockData.FrameOf(b.shape);

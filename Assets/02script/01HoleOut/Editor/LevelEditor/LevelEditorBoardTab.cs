@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace HoleOut.EditorTools
 {
-    /// <summary>Tab Bàn & Cổng: kéo thả khối trên bàn 6×6 từng đợt, đặt cổng, xem khối nào ra được ngay.</summary>
+    /// <summary>Tab Bàn & Cổng: kéo thả khối trên bàn 8×6 từng đợt, đặt cổng, xem khối nào ra được ngay.</summary>
     sealed class LevelEditorBoardTab
     {
         const float Cell = 64, Margin = 40;
@@ -262,7 +262,7 @@ namespace HoleOut.EditorTools
             bool mystery = EditorGUILayout.Toggle("Bí ẩn", b.mystery);
             var axis = b.axis;
             using (new EditorGUI.DisabledScope(!b.CanLockAxis))
-                axis = (BlockAxis)EditorGUILayout.Popup(new GUIContent("Trục", "Khối chỉ trượt theo trục này và chỉ thoát qua cổng ở hai cạnh của trục. Khối 1×1 không khóa trục."), (int)b.axis, AxisNames);
+                axis = (BlockAxis)EditorGUILayout.Popup(new GUIContent("Trục", "Khối chỉ trượt theo trục này và chỉ thoát qua cổng ở hai cạnh của trục. 1×1 và chữ L không khóa trục; chữ T chỉ khóa ngang."), (int)b.axis, AxisNames);
             int ice = EditorGUILayout.DelayedIntField(new GUIContent("Băng", "Số khối khác phải rời bàn trước khi khối này kéo được. 0 = không băng."), b.ice);
 
             if (newShape != shape)
@@ -277,7 +277,7 @@ namespace HoleOut.EditorTools
                     _message = null;
                     _ctx.Record("Đổi hình khối");
                     b.w = probe.w; b.h = probe.h; b.shape = probe.shape;
-                    if (!b.CanLockAxis) b.axis = BlockAxis.Free;
+                    if (!b.AllowsAxis(b.axis)) b.axis = BlockAxis.Free;
                     _ctx.Changed();
                 }
                 else _message = "Không đủ chỗ cho hình mới ở vị trí này. Dời khối trước.";
@@ -287,7 +287,11 @@ namespace HoleOut.EditorTools
             if (mystery != b.mystery) { _ctx.Record("Đổi khối bí ẩn"); b.mystery = mystery; _ctx.Changed(); }
             ice = Mathf.Clamp(ice, 0, Mathf.Max(0, blocks.Count - 1));
             if (ice != b.ice) { _ctx.Record("Đổi lớp băng"); b.ice = ice; _ctx.Changed(); }
-            if (b.CanLockAxis && axis != b.axis) { _ctx.Record("Đổi trục khối"); b.axis = axis; _ctx.Changed(); }
+            if (axis != b.axis)
+            {
+                if (b.AllowsAxis(axis)) { _ctx.Record("Đổi trục khối"); b.axis = axis; _ctx.Changed(); }
+                else _message = "Hình này không khóa được trục đó: 1×1 và chữ L không khóa trục, chữ T chỉ khóa ngang.";
+            }
 
             if (GUILayout.Button("Xóa khối"))
             {

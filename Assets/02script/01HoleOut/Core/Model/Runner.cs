@@ -6,7 +6,7 @@ namespace HoleOut.Core
     public sealed class MotionConfig
     {
         public double RunSpeed = 6.5;
-        public double MinRunDuration = 0.3;
+        public double MinRunDuration = 0.65;
         public double Ready = 0.24;
         public double Brake = 0.14;
         public double Crouch = 0.12;

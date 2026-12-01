@@ -14,8 +14,6 @@ namespace HoleOut.Runtime
         const float BlockHandoffStart = 0.6f;
         const float HoleTakeoffScale = 0.7f;
         const float HolePopAmount = 0.35f;
-        const float ExitStretch = 0.12f;
-        const float BodyShrinkStart = 0.3f;
         // Hố đầy: phồng nhẹ khi cửa đóng, rồi co lại biến mất (theo Timer của trạng thái Closing).
         const float ClosePopDuration = 0.3f, ClosePopAmount = 0.12f, ShrinkStart = 0.48f, ShrinkDuration = 0.18f;
         // Booster nhấc: độ cao vòng bay của khối qua bàn.
@@ -31,12 +29,21 @@ namespace HoleOut.Runtime
             public Vector3 Scale;
             /// <summary>Khối được nhấc: bay từ vị trí cũ qua bàn tới Start trước khi thoát.</summary>
             public bool Lifted;
-            /// <summary>Trục kéo giãn thân khối khi lao ra (trục cục bộ của khối, 0 = X, 2 = Z).</summary>
-            public int StretchAxis;
             public Vector3 LiftFrom;
+            /// <summary>Khối đang thoát: dùng hình dạng ô để biết chỗ nào trên mặt cắt cổng có thân khối.</summary>
+            public BlockData Block;
+            /// <summary>Bề dài thân theo hướng ra (ô).</summary>
+            public int Length;
+            /// <summary>Mặt cắt ở mép ngoài cổng: tâm, hướng ra, nửa bề ngang cổng, bề cao thân (vector thế giới).</summary>
+            public Vector3 Gate, Outward, Across, Height;
+            /// <summary>Quãng thân đã đi qua mặt cắt (thế giới) ở frame trước, để phát mảnh theo phần mới qua.</summary>
+            public float Crossed;
+            public string ColorKey;
+            public MaterialPropertyBlock Look;
         }
 
         readonly DockVisuals _visuals;
+        readonly HoleEffects _effects;
         readonly Transform _poolRoot;
         readonly Stack<HoleRig> _pool = new Stack<HoleRig>();
         readonly Dictionary<int, HoleRig> _holes = new Dictionary<int, HoleRig>();
@@ -52,9 +59,10 @@ namespace HoleOut.Runtime
         /// <summary>Tỉ lệ hố của màn hiện tại.</summary>
         public float Scale { get; private set; } = 1;
 
-        public HoleView(DockVisuals visuals, Transform poolRoot)
+        public HoleView(DockVisuals visuals, HoleEffects effects, Transform poolRoot)
         {
             _visuals = visuals;
+            _effects = effects;
             _poolRoot = poolRoot;
             var hole = visuals.HolePrefab;
             float holeSize = 1;
@@ -105,8 +113,8 @@ namespace HoleOut.Runtime
                 _ => Vector3.right
             });
             int length = BoardRig.IsHorizontal(side) ? block.h : block.w;
-            // Đưa tâm khối ra ngoài mép cổng trong khi thân thu vào quanh miệng hố.
-            float distance = ((length * 0.5f - extension) * BoardSpace.BoardCell + BoardRig.Margin) * BoardSpace.Scale;
+            // Đưa cả thân khối qua hẳn mặt cắt ở mép ngoài cổng; phần qua tới đâu vụn tới đó.
+            float distance = ((length - extension) * BoardSpace.BoardCell + BoardRig.Margin) * BoardSpace.Scale;
             var end = start + direction * distance;
             var offset = Vector3.up * 0.3f;
             var scale = Vector3.one;
@@ -124,8 +132,34 @@ namespace HoleOut.Runtime
             _exits[block.id] = new BlockExit
             {
                 Rig = rig, Start = start, End = end, HoleOffset = offset, Scale = scale, Lifted = lifted, LiftFrom = from,
-                StretchAxis = BoardRig.IsHorizontal(side) ? 2 : 0
+                Block = block,
+                Length = length,
+                Gate = start + direction * (((length * 0.5f - extension) * BoardSpace.BoardCell + BoardRig.Margin) * BoardSpace.Scale),
+                Outward = direction,
+                Across = BoardSpace.LeanRotation * (BoardRig.IsHorizontal(side) ? Vector3.right : Vector3.forward)
+                         * ((BoardRig.IsHorizontal(side) ? block.w : block.h) * 0.5f * BoardSpace.BoardCell * BoardSpace.Scale),
+                Height = BoardSpace.LeanRotation * Vector3.up * (0.3f * BoardSpace.BoardCell * BoardSpace.Scale),
+                ColorKey = block.color,
+                Look = ChipLook(rig, block.color)
             };
+            if (rig) rig.SetClipPlane(_exits[block.id].Gate, direction);
+        }
+
+        /// <summary>Màu mặt của mảnh vụn: chép từ khối đang thoát; không có rig thì suy từ màu chuẩn như khối.</summary>
+        MaterialPropertyBlock ChipLook(BoardBlockRig rig, string code)
+        {
+            var look = new MaterialPropertyBlock();
+            Color top, edge;
+            if (rig && rig.CopyFaceColors(look)) { top = look.GetColor("_Color"); edge = look.GetColor("_EdgeColor"); }
+            else { top = _visuals.Palette.ColorOf(code); edge = top * 0.82f; }
+            // Mảnh xoay lộn nên mặt nào cũng có thể quay lên: giữ màu thân khối làm chủ đạo,
+            // các mặt bên chỉ sẫm nhẹ để vẫn thấy khối, tránh mặt trước tối làm lệch tông.
+            top.a = edge.a = 1;
+            look.SetColor("_Color", top);
+            look.SetColor("_HighlightColor", Color.Lerp(top, Color.white, 0.18f));
+            look.SetColor("_EdgeColor", Color.Lerp(top, edge, 0.5f));
+            look.SetColor("_FrontColor", Color.Lerp(top, edge, 0.85f));
+            return look;
         }
 
         // ───────────── Sự kiện ─────────────
@@ -198,15 +232,10 @@ namespace HoleOut.Runtime
                         pos = Vector3.Lerp(exit.Start, exit.End, travel) + exit.HoleOffset;
                         if (exit.Rig)
                         {
-                            // Thu thân dần từ sớm với đường cong êm hai đầu, giãn nhẹ lên đỉnh giữa quãng rồi tự hết.
-                            float shrink = Mathf.InverseLerp(BodyShrinkStart, 1, slide);
-                            float bodyScale = 1 - shrink * shrink * shrink * (shrink * (6 * shrink - 15) + 10);
-                            float stretch = ExitStretch * Mathf.Sin(Mathf.PI * slide);
-                            var size = exit.Scale * bodyScale;
-                            size[exit.StretchAxis] *= 1 + stretch;
-                            size[2 - exit.StretchAxis] *= 1 - stretch * 0.5f;
-                            exit.Rig.transform.localScale = size;
-                            exit.Rig.transform.position = pos - exit.HoleOffset * bodyScale;
+                            // Thân giữ nguyên cỡ; phần đã qua mặt cắt cổng bị shader ẩn, chỗ đó vỡ thành mảnh.
+                            exit.Rig.transform.localScale = exit.Scale;
+                            exit.Rig.transform.position = pos - exit.HoleOffset;
+                            ShredAtGate(exit, exit.Rig.transform.position);
                         }
                     }
                     // Hố hiện ra nảy nhẹ trước khi cất cánh.
@@ -286,6 +315,39 @@ namespace HoleOut.Runtime
         }
 
         // ───────────── Tiện ích ─────────────
+
+        readonly List<Vector3> _chipPoints = new List<Vector3>();
+
+        /// <summary>
+        /// Phát mảnh vụn cho phần thân vừa đi qua mặt cắt cổng từ frame trước: rải điểm trên mặt cắt,
+        /// chỉ giữ điểm nằm trên ô có thân khối (khối chữ L, T... vụn đúng theo hình).
+        /// </summary>
+        void ShredAtGate(BlockExit exit, Vector3 bodyCenter)
+        {
+            var b = exit.Block;
+            float cell = BoardSpace.BoardCell * BoardSpace.Scale;
+            // Mép sau của thân (tính theo hướng ra) đi được bao xa qua mặt cắt.
+            int length = exit.Length;
+            float lead = Vector3.Dot(bodyCenter - exit.Gate, exit.Outward) + length * 0.5f * cell;
+            float crossed = Mathf.Clamp(lead, 0, length * cell);
+            float delta = crossed - exit.Crossed;
+            if (delta <= 0) return;
+            exit.Crossed = crossed;
+            float width = exit.Across.magnitude * 2;
+            int candidates = Mathf.RoundToInt(_visuals.ExitChips * (delta / cell) * (width / cell) + Random.value);
+            if (candidates <= 0) return;
+            var center = BoardSpace.WorldToBoard(bodyCenter);
+            _chipPoints.Clear();
+            for (int i = 0; i < candidates; i++)
+            {
+                // Điểm nằm trong lát thân vừa qua cổng (ngay sau mặt cắt), lùi một chút để chắc chắn nằm trên ô.
+                var p = exit.Gate + exit.Across * Random.Range(-1f, 1f) - exit.Outward * Random.Range(0, delta);
+                var local = BoardSpace.WorldToBoard(p) - center + new Vector2(b.w * 0.5f, b.h * 0.5f);
+                if (!b.ContainsCell(local.x, local.y)) continue;
+                _chipPoints.Add(p + exit.Outward * 0.02f + exit.Height * Random.Range(-0.5f, 0.5f));
+            }
+            _effects.EmitChips(exit.ColorKey, exit.Look, _chipPoints, exit.Outward, exit.Across.normalized, exit.Height.normalized);
+        }
 
         static void FinishExit(BlockExit exit)
         {

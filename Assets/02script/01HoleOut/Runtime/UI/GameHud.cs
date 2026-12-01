@@ -16,11 +16,9 @@ namespace HoleOut.Runtime
         public Action OnButtonClick;
 
         [SerializeField] TMP_Text _level;
-        [SerializeField] Image _levelPill;
-        [Tooltip("Nền ô tên màn khi màn có nhiều đợt khối.")]
-        [SerializeField] Sprite _multiWavePill;
-        Sprite _defaultPill;
         [SerializeField] RectTransform _topBarBottom, _bottomBar, _safe;
+        [Tooltip("Nền thanh booster: kéo dài qua vùng an toàn phía dưới để phủ tới đáy màn hình.")]
+        [SerializeField] RectTransform _boosterBackground;
         [SerializeField] SettingsView _settingsView = new();
         [SerializeField] BoosterBar _boosterBar = new();
         [Tooltip("Lớp UI chứa các popup nạp từ Addressables (đặt dưới lớp coin bay).")]
@@ -63,22 +61,6 @@ namespace HoleOut.Runtime
             string label = "Level " + levelNumber;
             if (_level.text != label) _level.text = label;
             _settingsView.SetLevel(label);
-        }
-
-        /// <summary>Đổi nền ô tên màn theo số đợt; báo popup khi vào màn nhiều đợt nếu chưa có popup khác.</summary>
-        public void SetWaves(int waveCount, bool announce)
-        {
-            // bool multi = waveCount > 1;
-            // if (_levelPill)
-            // {
-            //     if (!_defaultPill) _defaultPill = _levelPill.sprite;
-            //     _levelPill.sprite = multi && _multiWavePill ? _multiWavePill : _defaultPill;
-            // }
-            // if (multi && announce && !PanelVisible)
-            // {
-            //     _settingsView.Hide();
-            //     _gameplayPopup.ShowWaves(waveCount);
-            // }
         }
 
         public void SetBooster(BoosterType type, bool locked, int unlockLevel, int count, bool usable, bool selected, bool buyable = false)
@@ -196,6 +178,7 @@ namespace HoleOut.Runtime
         public float TopBarFraction()
         {
             if (_topBarBottom == null || Screen.height <= 0) return 0.18f;
+            ApplySafeArea();
             Canvas.ForceUpdateCanvases();
             _topBarBottom.GetWorldCorners(Corners); // Overlay: tọa độ màn hình.
             float bottomY = Mathf.Min(Corners[0].y, Corners[3].y);
@@ -204,8 +187,17 @@ namespace HoleOut.Runtime
 
         public float BottomBarFraction()
         {
-            if (_bottomBar == null || Screen.height <= 0) return 0.14f;
+            if (Screen.height <= 0) return 0.14f;
+            ApplySafeArea();
             Canvas.ForceUpdateCanvases();
+            float boosterTop = _boosterBar.TopScreenY(Corners);
+            if (_boosterBackground)
+            {
+                _boosterBackground.GetWorldCorners(Corners);
+                boosterTop = Mathf.Max(boosterTop, Corners[1].y);
+            }
+            if (boosterTop >= 0f) return Mathf.Clamp01(boosterTop / Screen.height);
+            if (_bottomBar == null) return 0.14f;
             _bottomBar.GetWorldCorners(Corners);
             return Mathf.Clamp01(Corners[1].y / Screen.height);
         }
@@ -229,6 +221,12 @@ namespace HoleOut.Runtime
         void ApplySafeArea()
         {
             SafeAreaLayout.Apply(_safe);
+            if (_boosterBackground && Screen.height > 0)
+            {
+                float scale = _boosterBackground.lossyScale.y;
+                if (scale > 0f)
+                    _boosterBackground.offsetMin = new Vector2(0, -Mathf.Clamp(Screen.safeArea.yMin, 0, Screen.height) / scale);
+            }
         }
     }
 

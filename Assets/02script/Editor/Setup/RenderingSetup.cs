@@ -13,7 +13,7 @@ namespace ProjectMaintenance
     /// </summary>
     public static class RenderingSetup
     {
-        private const string ShaderFolder = "Assets/04art/Shader/";
+        private const string ShaderFolder = "Assets/04art/Shared/Shaders/";
         private const string Marker = "DummyShaderTextExporter";
 
         [MenuItem("Hole Sort/Fix Rendering")]

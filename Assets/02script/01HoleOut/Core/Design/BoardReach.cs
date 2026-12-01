@@ -9,7 +9,7 @@ namespace HoleOut.Core
     }
 
     /// <summary>
-    /// Đường đi rời rạc trên bàn 6×6: khối dịch từng ô theo 4 hướng, khối một trục theo 2 hướng (dùng <see cref="DragSolver.Free"/>),
+    /// Đường đi rời rạc trên bàn 8×6: khối dịch từng ô theo 4 hướng, khối một trục theo 2 hướng (dùng <see cref="DragSolver.Free"/>),
     /// thoát khi đứng sát cổng cùng màu đủ rộng (<see cref="DragSolver.FindGate"/>).
     /// Danh sách khối được sửa vị trí tại chỗ trong lúc tìm và trả lại như cũ.
     /// </summary>
@@ -87,22 +87,23 @@ namespace HoleOut.Core
         /// Trả về danh sách bước dời (có thể rỗng), hoặc null nếu không tìm thấy trong giới hạn trạng thái.
         /// Khi thành công, vị trí các khối trong <paramref name="blocks"/> được đặt theo các bước dời đó.
         /// </summary>
-        public static List<BoardMove> Unlock(BlockData target, List<BlockData> blocks, IReadOnlyList<GateData> gates, int stateLimit)
+        public static List<BoardMove> Unlock(BlockData target, List<BlockData> blocks, IReadOnlyList<GateData> gates, int stateLimit, int maxMoves = int.MaxValue)
         {
             if (CanExit(target, blocks, gates)) return new List<BoardMove>();
 
             int n = blocks.Count;
             var start = Capture(blocks);
-            var parent = new Dictionary<(ulong, ulong), ((ulong, ulong) prev, BoardMove move)>();
-            var queue = new Queue<(ulong, ulong)>();
+            var parent = new Dictionary<(ulong, ulong, ulong), ((ulong, ulong, ulong) prev, BoardMove move)>();
+            var queue = new Queue<((ulong, ulong, ulong) key, int depth)>();
             var startKey = Pack(start);
             parent[startKey] = (startKey, default);
-            queue.Enqueue(startKey);
+            queue.Enqueue((startKey, 0));
             var pos = new int[n];
 
             while (queue.Count > 0 && parent.Count < stateLimit)
             {
-                var key = queue.Dequeue();
+                var (key, depth) = queue.Dequeue();
+                if (depth >= maxMoves) continue;
                 Unpack(key, pos);
                 for (int i = 0; i < n; i++)
                 {
@@ -122,7 +123,7 @@ namespace HoleOut.Core
                             parent[nk] = (key, new BoardMove { Block = b.id, X = nx, Y = ny });
                             Apply(blocks, pos);
                             if (CanExit(target, blocks, gates)) return Trace(parent, nk, startKey);
-                            queue.Enqueue(nk);
+                            queue.Enqueue((nk, depth + 1));
                         }
                         pos[i] = saved;
                     }
@@ -132,7 +133,30 @@ namespace HoleOut.Core
             return null;
         }
 
-        static List<BoardMove> Trace(Dictionary<(ulong, ulong), ((ulong, ulong) prev, BoardMove move)> parent, (ulong, ulong) key, (ulong, ulong) start)
+        /// <summary>Cận dưới số lần dời của lựa chọn đầu dễ nhất, giới hạn ở 3 để duyệt trọn các đường ngắn.</summary>
+        public static int MinimumUnlockMoves(List<BlockData> blocks, IReadOnlyList<GateData> gates, int knownMoves, int stateLimit)
+        {
+            int minimum = System.Math.Min(knownMoves, 3);
+            int shortSearchLimit = System.Math.Max(stateLimit, 2 + 4 * blocks.Count + 16 * blocks.Count * blocks.Count);
+            foreach (var candidate in blocks)
+            {
+                if (minimum == 0) break;
+                if (candidate.Frozen) continue;
+                var copy = new List<BlockData>();
+                BlockData target = null;
+                foreach (var b in blocks)
+                {
+                    var item = b.Copy();
+                    copy.Add(item);
+                    if (b == candidate) target = item;
+                }
+                var moves = Unlock(target, copy, gates, shortSearchLimit, minimum - 1);
+                if (moves != null) minimum = moves.Count;
+            }
+            return minimum;
+        }
+
+        static List<BoardMove> Trace(Dictionary<(ulong, ulong, ulong), ((ulong, ulong, ulong) prev, BoardMove move)> parent, (ulong, ulong, ulong) key, (ulong, ulong, ulong) start)
         {
             var moves = new List<BoardMove>();
             while (!key.Equals(start))
@@ -173,27 +197,29 @@ namespace HoleOut.Core
             return count;
         }
 
-        static (ulong, ulong) Pack(int[] pos)
+        static (ulong, ulong, ulong) Pack(int[] pos)
         {
-            if (pos.Length > PositionsPerPart * 2)
+            if (pos.Length > PositionsPerPart * 3)
                 throw new System.ArgumentException("Too many blocks for the board search key.");
-            ulong a = 0, b = 0;
+            ulong a = 0, b = 0, c = 0;
             for (int i = pos.Length - 1; i >= 0; i--)
             {
                 ulong v = (ulong)(pos[i] + 1);
                 if (i < PositionsPerPart) a = a * PositionRadix + v;
-                else b = b * PositionRadix + v;
+                else if (i < PositionsPerPart * 2) b = b * PositionRadix + v;
+                else c = c * PositionRadix + v;
             }
-            return (a, b);
+            return (a, b, c);
         }
 
-        static void Unpack((ulong, ulong) key, int[] pos)
+        static void Unpack((ulong, ulong, ulong) key, int[] pos)
         {
-            ulong a = key.Item1, b = key.Item2;
+            ulong a = key.Item1, b = key.Item2, c = key.Item3;
             for (int i = 0; i < pos.Length; i++)
             {
                 if (i < PositionsPerPart) { pos[i] = (int)(a % PositionRadix) - 1; a /= PositionRadix; }
-                else { pos[i] = (int)(b % PositionRadix) - 1; b /= PositionRadix; }
+                else if (i < PositionsPerPart * 2) { pos[i] = (int)(b % PositionRadix) - 1; b /= PositionRadix; }
+                else { pos[i] = (int)(c % PositionRadix) - 1; c /= PositionRadix; }
             }
         }
     }

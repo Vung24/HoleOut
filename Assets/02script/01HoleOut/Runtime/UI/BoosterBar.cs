@@ -32,6 +32,20 @@ namespace HoleOut.Runtime
         /// <summary>Mặt nút booster (icon) để làm bản sao bay; null nếu thiếu nút.</summary>
         public RectTransform Face(BoosterType type) => Button(type) ? Button(type).Face : null;
 
+        /// <summary>Mép trên của hàng nút booster theo pixel màn hình; âm nếu chưa có nút.</summary>
+        public float TopScreenY(Vector3[] corners)
+        {
+            float top = -1f;
+            for (int i = 0; i < _boosters.Length; i++)
+            {
+                var face = _boosters[i] ? _boosters[i].Face : null;
+                if (!face) continue;
+                face.GetWorldCorners(corners);
+                top = Mathf.Max(top, corners[1].y);
+            }
+            return top;
+        }
+
         public void SetHidden(BoosterType type, bool hidden)
         {
             if (Button(type)) Button(type).SetHidden(hidden);

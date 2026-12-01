@@ -117,6 +117,11 @@ namespace HoleOut.Runtime
             if (dust) { dust.gameObject.SetActive(true); dust.Play(); }
         }
 
+        public void SetRunCadence(float speed)
+        {
+            if (Current == Pose.Running && animator) animator.speed = Mathf.Clamp(speed, 0.1f, 3f);
+        }
+
         /// <summary>Phanh ở mép hố hoặc đứng chờ: thôi chạy, tắt bụi.</summary>
         public void Stop()
         {

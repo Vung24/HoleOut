@@ -38,12 +38,25 @@ namespace HoleOut.Runtime
         GameSimulation _sim;
         Transform _levelRoot;
         Transform _pictureGroup;
+        TrayRig _pictureTray;
         BoardRig _board;
         DockView _dockView;
         PictureView _picture;
         RunnerView _runners;
         BlockView _blocks;
         float _cell = 0.76f;
+        float _dockWidthFraction = 0.71f;
+        float _boardWidthFraction = 0.83f;
+
+        public TrayRig PictureTray => _pictureTray;
+        public TrayRig DockTray => _dockView?.Tray;
+        public Transform BoardRoot => _board ? _board.transform : null;
+
+        public void SetDockWidthFraction(float dockWidthFraction, float boardWidthFraction)
+        {
+            _dockWidthFraction = dockWidthFraction;
+            _boardWidthFraction = boardWidthFraction;
+        }
 
         /// <summary>Đang chạy cảnh nhân vật vào tranh; controller khoá thao tác trong lúc này.</summary>
         public bool IntroPlaying => _sim != null && (_picture.IntroPlaying || _blocks.Dropping);
@@ -59,8 +72,8 @@ namespace HoleOut.Runtime
             _dockVisuals = new DockVisuals(visuals, palette);
             _boardVisuals = new BoardVisuals(visuals, palette);
             _characters = new CharacterPool(_root, _pictureVisuals);
-            _holes = new HoleView(_dockVisuals, _characters.PoolRoot);
             _holeEffects = new HoleEffects(_dockVisuals, _characters.PoolRoot);
+            _holes = new HoleView(_dockVisuals, _holeEffects, _characters.PoolRoot);
             _ground = CreateGround(_root, visuals);
         }
 
@@ -68,7 +81,7 @@ namespace HoleOut.Runtime
         {
             if (!visuals.groundMaterial) return null;
             var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            Object.Destroy(ground.GetComponent<Collider>());
+            DestroyObject(ground.GetComponent<Collider>());
             ground.name = "Ground";
             var t = ground.transform;
             t.SetParent(parent, false);
@@ -129,6 +142,7 @@ namespace HoleOut.Runtime
             var tray = Object.Instantiate(_pictureVisuals.TrayPrefab, _pictureGroup);
             tray.name = "Tray";
             tray.SetBounds(picture.xMin, picture.xMax, picture.yMin, picture.yMax);
+            _pictureTray = tray;
             if (!_pictureVisuals.ShowTrayFill)
             {
                 tray.rimLayer.gameObject.SetActive(false);
@@ -136,23 +150,26 @@ namespace HoleOut.Runtime
             }
             var content = Group("Content", _pictureGroup);
 
-            // Dock: khay chờ và các hố đang bay/đậu.
+            // Dock: khay chờ rộng theo tỉ lệ đích so với bàn khối, hố và nhân vật giữ nguyên cỡ.
             var d0 = BoardSpace.ToWorld(sim.Layout.DockSlot(0, Dock.MaxSlotsLimit));
-            float dockHalf = Mathf.Max(picture.xMax, -d0.x + 0.9f);
-            _dockView = new DockView(dockGroup, dockHalf * 2, _dockVisuals);
+            float boardOuterWidth = (DragSolver.BoardWidth * BoardSpace.BoardCell + 2 * BoardRig.Margin) * BoardSpace.Scale;
+            float refCamWidth = boardOuterWidth / Mathf.Max(0.1f, _boardWidthFraction);
+            float minDockHalf = -d0.x + holeScale * 0.5f + 0.22f;
+            float dockWidth = Mathf.Max(refCamWidth * _dockWidthFraction, minDockHalf * 2f);
+            _dockView = new DockView(dockGroup, dockWidth, _dockVisuals);
             _dockView.Render(sim);
 
             // Board: bàn dựng sẵn trong prefab, chỉ tô lại các đoạn viền thuộc cổng.
             _board = Object.Instantiate(_boardVisuals.BoardPrefab, _levelRoot);
             _board.name = "Board";
-            BoardSpace.ApplyLean(_board.transform);
+            ApplyBoardPose();
             _board.ApplyGates(sim.Board.Gates, _boardVisuals.Palette);
 
             _holes.Bind(sim, dockGroup, holeScale);
             _picture = new PictureView(sim, _pictureVisuals, _characters, content, _cell, agentScale, seatedScale,
                 Preferences.EntranceAnimation);
             if (_hasViewArea) _picture.SetViewArea(_viewArea);
-            _runners = new RunnerView(sim, _characters, _picture, _holes, _pictureGroup, agentScale);
+            _runners = new RunnerView(sim, _characters, _picture, _holes, _pictureGroup, agentScale, _pictureVisuals.Run);
             _blocks = new BlockView(sim, _boardVisuals, _board);
         }
 
@@ -163,13 +180,14 @@ namespace HoleOut.Runtime
             _holes.Clear();
             _holeEffects.Clear();
             _dockView?.Clear();
-            if (_levelRoot) Object.Destroy(_levelRoot.gameObject);
+            if (_levelRoot) DestroyObject(_levelRoot.gameObject);
             _picture = null;
             _runners = null;
             _blocks = null;
             _dockView = null;
             _levelRoot = null;
             _pictureGroup = null;
+            _pictureTray = null;
             _board = null;
             _sim = null;
         }
@@ -178,7 +196,14 @@ namespace HoleOut.Runtime
         {
             Clear();
             _root.gameObject.SetActive(false);
-            Object.Destroy(_root.gameObject);
+            DestroyObject(_root.gameObject);
+        }
+
+        static void DestroyObject(Object target)
+        {
+            if (!target) return;
+            if (Application.isPlaying) Object.Destroy(target);
+            else Object.DestroyImmediate(target);
         }
 
         // ───────────── Lệnh từ controller ─────────────
@@ -242,7 +267,20 @@ namespace HoleOut.Runtime
 
         // ───────────── Khung nội dung ─────────────
 
-        /// <summary>Các góc bàn khối kể cả viền và cổng, theo hệ của mặt bàn (đã dựng nghiêng).</summary>
+        /// <summary>Đặt lại vị trí/góc/tỉ lệ của bàn khối từ trạng thái <see cref="BoardSpace"/> hiện hành.</summary>
+        public void ApplyBoardPose()
+        {
+            if (!_board) return;
+            _board.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            _board.transform.localScale = Vector3.one;
+            BoardSpace.ApplyLean(_board.transform);
+        }
+
+        public void CollectPictureCorners(List<Vector3> corners) => CollectRendererCorners(_pictureTray ? _pictureTray.transform : null, null, corners);
+
+        public void CollectDockCorners(List<Vector3> corners) => CollectRendererCorners(_dockView?.Tray ? _dockView.Tray.transform : null, null, corners);
+
+        /// <summary>Các góc bàn khối kể cả viền và cổng (không tính khối đang rơi), theo hệ của mặt bàn đã dựng nghiêng.</summary>
         public void BoardCorners(List<Vector3> corners)
         {
             corners.Clear();
@@ -252,7 +290,7 @@ namespace HoleOut.Runtime
             Vector3 min = Vector3.positiveInfinity, max = Vector3.negativeInfinity;
             foreach (var r in _board.GetComponentsInChildren<Renderer>())
             {
-                if (r is ParticleSystemRenderer) continue;
+                if (r is ParticleSystemRenderer || (_board.blocksRoot && r.transform.IsChildOf(_board.blocksRoot))) continue;
                 var lb = r.localBounds;
                 for (int i = 0; i < 8; i++)
                 {
@@ -264,6 +302,22 @@ namespace HoleOut.Runtime
             if (min.x > max.x) return;
             for (int i = 0; i < 8; i++)
                 corners.Add(root + BoardSpace.LeanRotation * new Vector3((i & 1) == 0 ? min.x : max.x, (i & 2) == 0 ? min.y : max.y, (i & 4) == 0 ? min.z : max.z));
+        }
+
+        static void CollectRendererCorners(Transform root, Transform ignoreSubtree, List<Vector3> corners)
+        {
+            corners.Clear();
+            if (!root) return;
+            foreach (var r in root.GetComponentsInChildren<Renderer>())
+            {
+                if (!r.enabled || r is ParticleSystemRenderer || (ignoreSubtree && r.transform.IsChildOf(ignoreSubtree))) continue;
+                var lb = r.localBounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    var c = lb.center + Vector3.Scale(lb.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                    corners.Add(r.transform.TransformPoint(c));
+                }
+            }
         }
 
         /// <summary>

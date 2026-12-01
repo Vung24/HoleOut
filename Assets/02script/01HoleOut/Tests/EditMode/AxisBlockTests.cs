@@ -84,6 +84,23 @@ namespace HoleOut.Tests
         }
 
         [Test]
+        public void AllowedAxis_DependsOnShape()
+        {
+            BlockData Shape(BlockShape s, int w, int h) => new BlockData { w = w, h = h, shape = s };
+            var single = Shape(BlockShape.Rectangle, 1, 1);
+            Assert.IsFalse(single.AllowsAxis(BlockAxis.Horizontal) || single.AllowsAxis(BlockAxis.Vertical), "1×1 không khóa trục");
+            var l = Shape(BlockShape.L, 2, 2);
+            Assert.IsFalse(l.AllowsAxis(BlockAxis.Horizontal) || l.AllowsAxis(BlockAxis.Vertical), "chữ L không khóa trục");
+            var t = Shape(BlockShape.T, 3, 2);
+            Assert.IsTrue(t.AllowsAxis(BlockAxis.Horizontal));
+            Assert.IsFalse(t.AllowsAxis(BlockAxis.Vertical), "chữ T chỉ khóa ngang");
+            var plus = Shape(BlockShape.Plus, 3, 3);
+            Assert.IsTrue(plus.AllowsAxis(BlockAxis.Horizontal) && plus.AllowsAxis(BlockAxis.Vertical));
+            var bar = Shape(BlockShape.Rectangle, 1, 2);
+            Assert.IsTrue(bar.AllowsAxis(BlockAxis.Horizontal) && bar.AllowsAxis(BlockAxis.Vertical));
+        }
+
+        [Test]
         public void Validator_RejectsLockedBlockWithoutGateOnItsAxis_AndLocked1x1()
         {
             var level = OneBlock(BlockAxis.Horizontal, Gate("R", GateSide.Top, 2, 2));

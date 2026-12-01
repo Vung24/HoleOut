@@ -216,7 +216,7 @@ namespace HoleOut.Runtime
                         else
                         {
                             if (!seatRoot.gameObject.activeSelf) seatRoot.gameObject.SetActive(true);
-                            seatRoot.localPosition = pos + Vector3.up * (ReactionLift(c, w, p.ColorAt(c, w), time) * _cell);
+                            seatRoot.localPosition = pos;
                             seatRoot.localRotation = seatedRotation;
                             seatRoot.localScale = _seatedScale;
                         }
@@ -266,7 +266,7 @@ namespace HoleOut.Runtime
 
         /// <summary>
         /// Diễn nhân vật đã có đường ra hố: nhổm khi chưa có hố cùng màu, đứng hẳn và nhún khi có;
-        /// bật dậy bằng lò xo, thở và đung đưa lệch nhịp, quay về phía khay chờ (hoặc hố của mình), thỉnh thoảng nhảy tưng.
+        /// bật dậy bằng lò xo, thở và đung đưa lệch nhịp, ngó nghiêng xung quanh, thỉnh thoảng nhảy tưng.
         /// </summary>
         void PoseStanding(int idx, AgentRig rig, Vector3 pos, float stand, int readyHole, float time, float dt)
         {
@@ -282,10 +282,12 @@ namespace HoleOut.Runtime
             st.Velocity += ((target - st.Height) * cfg.springStiffness - st.Velocity * cfg.springDamping) * dt;
             st.Height += st.Velocity * dt;
 
-            // Quay về phía hố của mình nếu đã có, không thì về giữa khay chờ.
-            var goal = DockTarget(readyHole) - _content.localPosition;
-            float dx = goal.x - pos.x, dz = goal.z - pos.z;
-            float yawGoal = Mathf.Clamp(Mathf.Atan2(-dx, -dz) * Mathf.Rad2Deg, -cfg.lookAngle, cfg.lookAngle);
+            // Đứng thẳng, thỉnh thoảng ngó nghiêng sang một hướng ngẫu nhiên rồi giữ một lúc.
+            float glanceTime = time / Mathf.Max(0.1f, cfg.glanceInterval) + st.Seed;
+            float glance = Mathf.Floor(glanceTime);
+            float pick = Mathf.Repeat(Mathf.Sin((glance + st.Seed * 7.13f) * 12.9898f) * 43758.5453f, 1f);
+            // Khoảng một phần ba số lần quay lại nhìn thẳng để không ngó liên tục.
+            float yawGoal = pick < 0.33f ? 0 : Mathf.Lerp(-cfg.lookAngle, cfg.lookAngle, (pick - 0.33f) / 0.67f);
             st.Yaw = Mathf.LerpAngle(st.Yaw, yawGoal, 1 - Mathf.Exp(-cfg.lookSharpness * dt));
 
             // Nhảy tưng hiếm theo hẹn giờ ngẫu nhiên của từng con.
@@ -323,17 +325,6 @@ namespace HoleOut.Runtime
 
         static float NextHop(StandSettings cfg, float seed) =>
             Mathf.Lerp(cfg.hopInterval.x, Mathf.Max(cfg.hopInterval.x, cfg.hopInterval.y), Mathf.Repeat(Mathf.Sin(seed * 12.9898f) * 43758.5453f, 1f));
-
-        /// <summary>Điểm trên khay chờ mà nhân vật nhìn về: hố đã chờ sẵn cho nó, hoặc giữa khay.</summary>
-        Vector3 DockTarget(int holeId)
-        {
-            var dock = _sim.Dock;
-            int count = dock.SlotCount;
-            if (holeId >= 0)
-                foreach (var h in dock.Docked)
-                    if (h.Id == holeId) return BoardSpace.ToWorld(_sim.Layout.DockSlot(h.SlotIndex, count));
-            return BoardSpace.ToWorld(new Vec2(0, _sim.Layout.DockSlot(0, Mathf.Max(1, count)).Z));
-        }
 
         void DrawSeatShadows()
         {

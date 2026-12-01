@@ -43,7 +43,8 @@ namespace HoleOut.EditorTools
             if (_job.Running) { _window.Repaint(); return; }
             if (_ctx.Level == null) return;
             if (_seenRevision != _ctx.Revision) { _seenRevision = _ctx.Revision; _changedAt = EditorApplication.timeSinceStartup; _error = null; }
-            bool stale = _ctx.Level.lastReportVersion != _ctx.DataVersion;
+            bool stale = _ctx.Level.lastReportVersion != _ctx.DataVersion ||
+                _ctx.Level.lastReport?.analysisVersion != DifficultyReport.CurrentAnalysisVersion;
             if (Auto && stale && _error == null && EditorApplication.timeSinceStartup - _changedAt > AutoDelay
                 && LevelValidator.Validate(_ctx.Data).Count == 0)
                 Run();
@@ -80,7 +81,7 @@ namespace HoleOut.EditorTools
                 EditorGUILayout.HelpBox("Chưa có kết quả. Bấm Phân tích.", MessageType.Info);
                 return;
             }
-            if (so.lastReportVersion != _ctx.DataVersion)
+            if (so.lastReportVersion != _ctx.DataVersion || report.analysisVersion != DifficultyReport.CurrentAnalysisVersion)
                 EditorGUILayout.HelpBox("Kết quả dưới đây đo trên dữ liệu cũ; dữ liệu đã đổi từ lần đo trước.", MessageType.Warning);
 
             DrawTierChecks(report);
@@ -174,7 +175,7 @@ namespace HoleOut.EditorTools
             EditorGUILayout.LabelField("Từng bước của lời giải", EditorStyles.boldLabel);
             EditorGUILayout.LabelField("Đỏ = bước có áp lực (bẫy sai số hoặc mồi); xám = khoảng thở.", EditorStyles.miniLabel);
             const float colW = 52, rowH = 16;
-            string[] rowNames = { "Khối", "Bẫy số", "Mồi", "Dời", "Khay trống" };
+            string[] rowNames = { "Khối", "Bẫy số", "Mồi", "Dời", "Khay trống", "Bẫy chậm", "Khay căng", "Sai màu", "Mở màu" };
             _timelineScroll = EditorGUILayout.BeginScrollView(_timelineScroll, GUILayout.Height(rowH * rowNames.Length + 28));
             var area = GUILayoutUtility.GetRect(70 + colW * report.steps.Count + 8 * 2, rowH * rowNames.Length + 4);
             for (int r = 0; r < rowNames.Length; r++)
@@ -193,6 +194,10 @@ namespace HoleOut.EditorTools
                 GUI.Label(new Rect(x, area.y + rowH * 2, colW - 2, rowH), report.boardAnalyzed ? s.baitBlocks.ToString() : "-", center);
                 GUI.Label(new Rect(x, area.y + rowH * 3, colW - 2, rowH), report.boardAnalyzed ? s.unlockMoves.ToString() : "-", center);
                 GUI.Label(new Rect(x, area.y + rowH * 4, colW - 2, rowH), s.freeSlotsAfter.ToString(), center);
+                GUI.Label(new Rect(x, area.y + rowH * 5, colW - 2, rowH), s.delayedTraps.ToString(), center);
+                GUI.Label(new Rect(x, area.y + rowH * 6, colW - 2, rowH), s.tightDockDecision ? "✓" : "-", center);
+                GUI.Label(new Rect(x, area.y + rowH * 7, colW - 2, rowH), s.wrongColorChoices.ToString(), center);
+                GUI.Label(new Rect(x, area.y + rowH * 8, colW - 2, rowH), s.newExposedColors.ToString(), center);
                 x += colW;
             }
             EditorGUILayout.EndScrollView();

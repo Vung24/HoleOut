@@ -17,7 +17,7 @@ namespace HoleOut.Core
     {
         public double Seconds = 60;
         public int Seed = 1;
-        public int Waves = 2;
+        public int Waves = 1;
         public int MinPerWave = 6;
         public int MaxPerWave = 11;
         public int MinCapacity = 3;
@@ -29,6 +29,11 @@ namespace HoleOut.Core
         public int MinSplitPiece = 8;
         /// <summary>Mỗi mảnh của một màu nằm trong khoảng [Min, Max] × số ô trung bình mỗi mảnh của màu đó.</summary>
         public double MinPieceRatio = 0.5, MaxPieceRatio = 1.6;
+        /// <summary>
+        /// Trọng số thêm cho số kiểu người chơi đọc tranh bị thua và số bẫy sai số. Màn khó cần người chơi
+        /// biết ưu tiên màu đang lộ vẫn thua nếu chọn nhầm khối, không chỉ người bấm bừa thua. 0 = như cũ.
+        /// </summary>
+        public double GreedyLossWeight, TrapWeight;
         public CancellationToken Cancel;
     }
 
@@ -44,13 +49,17 @@ namespace HoleOut.Core
 
     /// <summary>
     /// Bước 1 của thiết kế tự động: chọn số trên khối và chia đợt cho một bức tranh cố định.
-    /// Leo đồi trên các đột biến nhỏ, giữ bản có điểm thấp nhất:
-    /// J = log10(tỉ lệ thắng ngẫu nhiên) − 0,35 × bẫy sai số − 0,8 × số kiểu người chơi tham bị thua.
-    /// Bắt buộc có lời giải bền và không có hai khối cùng màu, cùng đợt lệch dưới <see cref="CapsDesignOptions.MinGap"/>.
-    /// Một màu chia tối đa <see cref="CapsDesignOptions.MaxPiecesPerColor"/> mảnh, các mảnh xấp xỉ nhau (không có mảnh vụn).
+    /// Kết hợp phân tích lớp màu của tranh, đột biến tạo mảnh mồi lệch số, chấp nhận bước ngang
+    /// và làm nguội mô phỏng để vượt cực trị địa phương, tìm cách chia vừa có lời giải bền vừa ép người chơi tham thua.
     /// </summary>
     public static class CapsDesigner
     {
+        sealed class PictureLayers
+        {
+            public readonly Dictionary<string, List<int>> Boundaries = new Dictionary<string, List<int>>();
+            public readonly List<string> MultiLayerColors = new List<string>();
+        }
+
         public static CapsDesignResult Run(LevelData picture, List<NumberBlock> start, CapsDesignOptions o)
         {
             var rng = new Random(o.Seed);
@@ -64,28 +73,337 @@ namespace HoleOut.Core
                     if (!firstRow.ContainsKey(k)) firstRow[k] = picture.Rows - 1 - r;
                 }
 
-            var cur = start != null && start.Count > 0 && Sums(start, counts) ? new List<NumberBlock>(start) : Initial(counts, firstRow, o, rng);
-            for (int t = 0; t < 5000 && !Valid(cur, o, counts); t++)
-            {
-                var m = Mutate(cur, o, rng);
-                if (m != null) cur = m;
-            }
+            bool focusTraps = o.GreedyLossWeight > 0 || o.TrapWeight > 0;
+            var layers = AnalyzeLayers(picture, counts);
+            var cur = start != null && start.Count > 0 && Sums(start, counts)
+                ? new List<NumberBlock>(start)
+                : BuildInitial(counts, firstRow, layers, o, rng, focusTraps);
+            cur = RepairValid(cur, counts, firstRow, layers, o, rng);
 
             var watch = Stopwatch.StartNew();
-            CapsDesignResult best = Valid(cur, o, counts) ? Score(picture, cur, o) : null;
-            int it = 0;
+            CapsDesignResult best = Valid(cur, o, counts) ? Score(picture, cur, o, false) : null;
+            double curScore = best != null ? best.Score : double.PositiveInfinity;
+            double curGreedyEval = best != null ? QuickGreedyMetric(best.Report) : -1;
+            var hallOfFame = new List<CapsDesignResult>();
+            if (best != null) AddHallOfFame(hallOfFame, best);
+            int it = 0, sinceBest = 0, unsolvableRun = 0, quickSkips = 0;
+            double lastBestSec = 0;
+            double cycleSec = Math.Max(3.0, o.Seconds / 5.0);
+
             while (watch.Elapsed.TotalSeconds < o.Seconds)
             {
                 o.Cancel.ThrowIfCancellationRequested();
                 it++;
-                var n = Mutate(cur, o, rng);
+
+                List<NumberBlock> n;
+                if (best == null && unsolvableRun >= 10)
+                {
+                    unsolvableRun = 0;
+                    n = RepairValid(BuildInitial(counts, firstRow, layers, o, rng, true), counts, firstRow, layers, o, rng);
+                }
+                else if (focusTraps && best != null && watch.Elapsed.TotalSeconds - lastBestSec > cycleSec)
+                {
+                    // Quá lâu không phá kỷ lục: khởi tạo lại hoặc rung mạnh từ bản tốt nhất để mở vùng mới.
+                    lastBestSec = watch.Elapsed.TotalSeconds;
+                    sinceBest = 0;
+                    quickSkips = 0;
+                    if (rng.NextDouble() < 0.5)
+                    {
+                        var kicked = new List<NumberBlock>(best.Blocks);
+                        for (int k = 0; k < 2; k++)
+                        {
+                            var m = Mutate(kicked, counts, firstRow, layers, o, rng);
+                            if (m != null && Valid(m, o, counts)) kicked = m;
+                        }
+                        cur = kicked;
+                        curGreedyEval = QuickGreedyMetric(QuickGreedy(picture, cur, o.Waves));
+                        var ks = Score(picture, cur, o, false);
+                        curScore = ks != null ? ks.Score : best.Score + 3.0;
+                        if (ks != null)
+                        {
+                            AddHallOfFame(hallOfFame, ks);
+                            if (ks.Score < best.Score) { best = ks; curScore = ks.Score; }
+                        }
+                    }
+                    else
+                    {
+                        var fresh = RepairValid(BuildInitial(counts, firstRow, layers, o, rng, true), counts, firstRow, layers, o, rng);
+                        if (Valid(fresh, o, counts))
+                        {
+                            cur = fresh;
+                            curGreedyEval = QuickGreedyMetric(QuickGreedy(picture, fresh, o.Waves));
+                            var fs = Score(picture, fresh, o, false);
+                            curScore = fs != null ? fs.Score : double.PositiveInfinity;
+                            if (fs != null)
+                            {
+                                AddHallOfFame(hallOfFame, fs);
+                                if (fs.Score < best.Score) { best = fs; }
+                            }
+                        }
+                    }
+                    continue;
+                }
+                else
+                {
+                    n = Mutate(cur, counts, firstRow, layers, o, rng);
+                    if (n != null && focusTraps && rng.NextDouble() < 0.22)
+                    {
+                        var n2 = Mutate(n, counts, firstRow, layers, o, rng);
+                        if (n2 != null) n = n2;
+                    }
+                }
                 if (n == null || !Valid(n, o, counts)) continue;
-                var s = Score(picture, n, o);
-                if (s == null) continue;
-                if (best == null || s.Score < best.Score) { cur = n; best = s; }
+
+                // Vòng lọc nhanh bằng 4 kiểu chơi tham trước khi chạy tìm lời giải bền tốn thời gian.
+                if (focusTraps && best != null)
+                {
+                    var quick = QuickGreedy(picture, n, o.Waves);
+                    double qMetric = QuickGreedyMetric(quick);
+                    int bestGreedy = best.Report.greedyLosses;
+
+                    if (bestGreedy == 0)
+                    {
+                        if (quick.greedyLosses == 0)
+                        {
+                            quickSkips++;
+                            if (qMetric >= curGreedyEval || rng.NextDouble() < 0.22)
+                            {
+                                cur = n;
+                                curGreedyEval = qMetric;
+                            }
+                            if (quickSkips < 25) continue;
+                            quickSkips = 0;
+                        }
+                    }
+                    else
+                    {
+                        int minAccept = quickSkips > 35 ? Math.Max(1, bestGreedy - 1) : bestGreedy;
+                        if (quick.greedyLosses < minAccept && rng.NextDouble() < 0.92)
+                        {
+                            quickSkips++;
+                            continue;
+                        }
+                        quickSkips = 0;
+                    }
+                }
+
+                var s = Score(picture, n, o, false);
+                if (s == null) { unsolvableRun++; continue; }
+                unsolvableRun = 0;
+                AddHallOfFame(hallOfFame, s);
+
+                if (best == null || s.Score < best.Score)
+                {
+                    best = s;
+                    cur = n;
+                    curScore = s.Score;
+                    curGreedyEval = QuickGreedyMetric(s.Report);
+                    sinceBest = 0;
+                    quickSkips = 0;
+                    lastBestSec = watch.Elapsed.TotalSeconds;
+                    continue;
+                }
+
+                sinceBest++;
+                double delta = s.Score - curScore;
+                double phase = (watch.Elapsed.TotalSeconds % cycleSec) / cycleSec;
+                double temp = (focusTraps ? 2.8 : 0.8) * (1.0 - 0.92 * phase);
+
+                // Chấp nhận cả bước ngang (delta <= 0) để đi qua vùng bằng phẳng, và thỉnh thoảng lùi nhẹ để thoát cực trị địa phương.
+                if (delta <= 0 || rng.NextDouble() < Math.Exp(-delta / Math.Max(0.15, temp)))
+                {
+                    cur = n;
+                    curScore = s.Score;
+                    curGreedyEval = QuickGreedyMetric(s.Report);
+                }
+
+                if (sinceBest >= (focusTraps ? 35 : 90))
+                {
+                    sinceBest = 0;
+                    quickSkips = 0;
+                    lastBestSec = watch.Elapsed.TotalSeconds;
+                    var kicked = new List<NumberBlock>(best.Blocks);
+                    for (int k = 0; k < 2; k++)
+                    {
+                        var m = Mutate(kicked, counts, firstRow, layers, o, rng);
+                        if (m != null && Valid(m, o, counts)) kicked = m;
+                    }
+                    cur = kicked;
+                    var ks = Score(picture, cur, o, false);
+                    curScore = ks != null ? ks.Score : best.Score + 2.0;
+                    curGreedyEval = ks != null ? QuickGreedyMetric(ks.Report) : QuickGreedyMetric(QuickGreedy(picture, cur, o.Waves));
+                }
+            }
+            if (hallOfFame.Count > 0)
+            {
+                // Đo lại đầy đủ top ứng viên tốt nhất với ngân sách chuẩn để chọn bản thực sự khó nhất.
+                CapsDesignResult verifiedBest = null;
+                foreach (var cand in hallOfFame)
+                {
+                    var verified = Score(picture, cand.Blocks, o, true);
+                    if (verified != null && (verifiedBest == null || verified.Score < verifiedBest.Score))
+                        verifiedBest = verified;
+                }
+                if (verifiedBest != null) best = verifiedBest;
             }
             if (best != null) best.Iterations = it;
             return best;
+        }
+
+        static DifficultyReport QuickGreedy(LevelData picture, List<NumberBlock> bs, int waves)
+        {
+            var level = NumbersLevel(picture, bs, waves);
+            var model = new DrainModel(level);
+            var report = new DifficultyReport();
+            DifficultyAnalyzer.MeasureGreedy(model, report);
+            return report;
+        }
+
+        static double QuickGreedyMetric(DifficultyReport report)
+        {
+            double score = report.greedyLosses * 10.0;
+            foreach (var g in report.greedy)
+            {
+                if (!g.won) continue;
+                score += 1.2 * g.peakDock + 0.25 * Math.Min(g.tightDockSteps, 8);
+            }
+            return score;
+        }
+
+        static void AddHallOfFame(List<CapsDesignResult> hall, CapsDesignResult cand)
+        {
+            const int maxKeep = 5;
+            foreach (var item in hall)
+                if (SameBlocks(item.Blocks, cand.Blocks)) return;
+            hall.Add(cand);
+            hall.Sort((a, b) => a.Score.CompareTo(b.Score));
+            if (hall.Count > maxKeep) hall.RemoveAt(hall.Count - 1);
+        }
+
+        static bool SameBlocks(List<NumberBlock> a, List<NumberBlock> b)
+        {
+            if (a.Count != b.Count) return false;
+            for (int i = 0; i < a.Count; i++)
+                if (a[i].color != b[i].color || a[i].capacity != b[i].capacity || a[i].wave != b[i].wave) return false;
+            return true;
+        }
+
+        static List<NumberBlock> RepairValid(List<NumberBlock> cur, Dictionary<string, int> counts,
+            Dictionary<string, int> firstRow, PictureLayers layers, CapsDesignOptions o, Random rng)
+        {
+            for (int t = 0; t < 2000 && !Valid(cur, o, counts); t++)
+            {
+                var m = Mutate(cur, counts, firstRow, layers, o, rng);
+                if (m != null) cur = m;
+            }
+            return cur;
+        }
+
+        /// <summary>
+        /// Bóc thử từng lớp màu của tranh theo vài thứ tự đơn giản để phát hiện các màu bị ngăn làm nhiều cụm
+        /// và ghi nhận kích thước biên cụm làm gợi ý đặt số khối tạo bẫy.
+        /// </summary>
+        static PictureLayers AnalyzeLayers(LevelData picture, Dictionary<string, int> counts)
+        {
+            var info = new PictureLayers();
+            int rows = picture.Rows, cols = picture.Columns, n = rows * cols;
+            int visibleRows = picture.EffectiveVisibleRows;
+            bool windowed = picture.displayMode == PictureDisplayMode.WindowedScroll;
+            var initial = new string[n];
+            for (int r = 0; r < rows; r++)
+            {
+                int w = rows - 1 - r;
+                string row = picture.grid[r];
+                for (int c = 0; c < cols; c++) initial[w * cols + c] = row[c].ToString();
+            }
+
+            var boundarySets = new Dictionary<string, HashSet<int>>();
+            foreach (var c in counts.Keys) boundarySets[c] = new HashSet<int>();
+
+            var cells = new string[n];
+            var exposed = new bool[n];
+            var mark = new int[n];
+            var queue = new int[n];
+            var expCount = new Dictionary<string, int>();
+            var minRow = new Dictionary<string, int>();
+            var drained = new Dictionary<string, int>();
+
+            var peelRng = new Random(1337);
+            for (int mode = 0; mode < 7; mode++)
+            {
+                Array.Copy(initial, cells, n);
+                drained.Clear();
+                int rowOffset = 0, remaining = n;
+                while (remaining > 0)
+                {
+                    if (windowed) rowOffset = PictureRules.LowestOccupiedRow(cells, cols, rows);
+                    PictureRules.Flood(cells, cols, rows, rowOffset, rowOffset + visibleRows - 1, exposed, mark, queue);
+                    expCount.Clear();
+                    minRow.Clear();
+                    for (int i = 0; i < n; i++)
+                    {
+                        if (!exposed[i]) continue;
+                        string col = cells[i];
+                        expCount[col] = expCount.TryGetValue(col, out var cnt) ? cnt + 1 : 1;
+                        int wr = i / cols;
+                        if (!minRow.TryGetValue(col, out var mr) || wr < mr) minRow[col] = wr;
+                    }
+                    if (expCount.Count == 0) break;
+
+                    string pick = null;
+                    if (mode >= 4)
+                    {
+                        // Bóc theo thứ tự ngẫu nhiên cố định seed để phát hiện cả biên sinh ra khi bóc nhánh bên trước.
+                        int target = peelRng.Next(expCount.Count);
+                        int idx = 0;
+                        foreach (var col in expCount.Keys) { if (idx++ == target) { pick = col; break; } }
+                    }
+                    else
+                    {
+                        int bestMetric = (mode == 1 || mode == 3) ? -1 : int.MaxValue;
+                        foreach (var kv in expCount)
+                        {
+                            int metric = mode == 0 ? kv.Value : mode == 1 ? kv.Value : mode == 2 ? minRow[kv.Key] : counts[kv.Key];
+                            bool better = (mode == 1 || mode == 3) ? metric > bestMetric : metric < bestMetric;
+                            if (pick == null || better) { pick = kv.Key; bestMetric = metric; }
+                        }
+                    }
+
+                    // Bóc trọn cụm màu đang thông với đáy mà không đụng sang màu khác.
+                    int chunk = 0;
+                    while (true)
+                    {
+                        int removed = 0;
+                        for (int i = 0; i < n; i++)
+                        {
+                            if (!exposed[i] || cells[i] != pick) continue;
+                            cells[i] = null;
+                            removed++;
+                        }
+                        if (removed == 0) break;
+                        chunk += removed;
+                        remaining -= removed;
+                        if (remaining == 0) break;
+                        if (windowed) rowOffset = PictureRules.LowestOccupiedRow(cells, cols, rows);
+                        PictureRules.Flood(cells, cols, rows, rowOffset, rowOffset + visibleRows - 1, exposed, mark, queue);
+                    }
+
+                    int cum = (drained.TryGetValue(pick, out var prev) ? prev : 0) + chunk;
+                    drained[pick] = cum;
+                    int total = counts[pick];
+                    if (chunk > 0 && chunk < total) boundarySets[pick].Add(chunk);
+                    if (cum > 0 && cum < total) boundarySets[pick].Add(cum);
+                }
+            }
+
+            foreach (var kv in boundarySets)
+            {
+                var list = new List<int>(kv.Value);
+                list.Sort();
+                info.Boundaries[kv.Key] = list;
+                if (list.Count > 0) info.MultiLayerColors.Add(kv.Key);
+            }
+            return info;
         }
 
         static bool Sums(List<NumberBlock> bs, Dictionary<string, int> counts)
@@ -111,24 +429,76 @@ namespace HoleOut.Core
             return level;
         }
 
-        static CapsDesignResult Score(LevelData picture, List<NumberBlock> bs, CapsDesignOptions o)
+        static CapsDesignResult Score(LevelData picture, List<NumberBlock> bs, CapsDesignOptions o, bool exact)
         {
             var level = NumbersLevel(picture, bs, o.Waves);
-            var report = DifficultyAnalyzer.Analyze(level, null, new DifficultyOptions
+            bool focusTraps = o.GreedyLossWeight > 0 || o.TrapWeight > 0;
+            DifficultyReport report;
+            if (exact)
             {
-                Validate = false, AnalyzeBoard = false, SearchNodeLimit = 150000, OracleBudget = 20000, Cancel = o.Cancel
-            });
+                report = DifficultyAnalyzer.Analyze(level, null, new DifficultyOptions
+                {
+                    Validate = false, AnalyzeBoard = false,
+                    RandomSamples = focusTraps ? 150 : 300,
+                    SkipRandomIfUnsolvable = true,
+                    SearchNodeLimit = 150000, OracleBudget = 20000, Cancel = o.Cancel
+                });
+            }
+            else
+            {
+                // Vòng tìm nhanh: bỏ mô phỏng ngẫu nhiên khi tập trung bẫy và chỉ kiểm tra oracle cho các khối cùng màu khác số.
+                int timeoutMs = Math.Max(450, Math.Min(900, (int)(o.Seconds * 40)));
+                using (var cts = CancellationTokenSource.CreateLinkedTokenSource(o.Cancel))
+                {
+                    cts.CancelAfter(timeoutMs);
+                    try
+                    {
+                        report = DifficultyAnalyzer.Analyze(level, null, new DifficultyOptions
+                        {
+                            Validate = false, AnalyzeBoard = false,
+                            RandomSamples = focusTraps ? 0 : 100,
+                            SkipRandomIfUnsolvable = true,
+                            SameColorTrapsOnly = focusTraps,
+                            SearchNodeLimit = 7000, OracleBudget = 6000, Cancel = cts.Token
+                        });
+                    }
+                    catch (OperationCanceledException) when (!o.Cancel.IsCancellationRequested)
+                    {
+                        return null;
+                    }
+                }
+            }
             if (!report.solvable || !report.robust) return null;
             // referenceOrder là chỉ số trong mô hình (theo đợt); đổi về chỉ số trong bs qua id.
             var flat = new List<BlockData>();
             foreach (var w in level.waves) flat.AddRange(w.blocks);
             var order = new List<int>();
             foreach (int idx in report.referenceOrder) order.Add(flat[idx].id);
-            double win = Math.Max(report.randomWins, 0.5) / Math.Max(1, report.randomSamples);
+
+            // Hãm dần thưởng bẫy sai số sau ngưỡng 8 để không đánh đổi số kiểu chơi tham thua lấy quá nhiều bẫy phụ.
+            double trapTerm = Math.Min(report.wrongCapacityTraps, 8) + 0.25 * Math.Max(0, report.wrongCapacityTraps - 8);
+            double greedyPressure = 0;
+            if (focusTraps)
+            {
+                foreach (var g in report.greedy)
+                {
+                    if (!g.won) continue;
+                    // Tạo dốc liên tục khi người chơi tham bị ép sát đầy khay, dẫn đường tới chỗ làm thua hẳn.
+                    greedyPressure += 0.4 * g.peakDock + 0.12 * Math.Min(g.tightDockSteps, 6);
+                }
+            }
+            double comboBonus = focusTraps && report.greedyLosses >= 3 && report.wrongCapacityTraps >= 3
+                ? 2.5 * (report.greedyLosses - 2) + 0.6 * Math.Min(report.wrongCapacityTraps, 8) : 0;
+
+            double objective = report.DesignScore
+                + o.GreedyLossWeight * report.greedyLosses
+                + o.TrapWeight * trapTerm
+                + greedyPressure + comboBonus;
+
             return new CapsDesignResult
             {
                 Blocks = new List<NumberBlock>(bs), Order = order, Report = report,
-                Score = Math.Log10(win) - 0.35 * report.wrongCapacityTraps - 0.8 * report.greedyLosses
+                Score = -objective
             };
         }
 
@@ -160,37 +530,253 @@ namespace HoleOut.Core
             return true;
         }
 
-        static List<NumberBlock> Initial(Dictionary<string, int> counts, Dictionary<string, int> firstRow, CapsDesignOptions o, Random rng)
+        public static bool CanSplitColor(int total, int pieces, CapsDesignOptions o)
         {
-            // Mỗi màu một mảnh, phần khối còn lại của ngân sách lần lượt chia cho màu đang có mảnh to nhất.
-            int budget = (o.MinPerWave + o.MaxPerWave) * o.Waves / 2;
+            if (pieces <= 1) return total > 0;
+            if (pieces > o.MaxPiecesPerColor) return false;
+            double avg = total / (double)pieces;
+            int minCap = Math.Max(o.MinSplitPiece, (int)Math.Ceiling(avg * o.MinPieceRatio));
+            int maxCap = (int)Math.Floor(avg * o.MaxPieceRatio);
+            int gap = o.Waves == 1 ? o.MinGap : Math.Max(1, o.MinGap / o.Waves);
+            if (minCap + (pieces - 1) * gap > maxCap) return false;
+            int minSum = pieces * minCap + gap * pieces * (pieces - 1) / 2;
+            int maxSum = pieces * maxCap - gap * pieces * (pieces - 1) / 2;
+            return total >= minSum && total <= maxSum;
+        }
+
+        static List<int> BuildBaitCaps(int total, int pieces, int anchor, CapsDesignOptions o, Random rng)
+        {
+            if (pieces <= 1) return new List<int> { total };
+            if (!CanSplitColor(total, pieces, o)) return null;
+
+            double avg = total / (double)pieces;
+            int minCap = Math.Max(o.MinSplitPiece, (int)Math.Ceiling(avg * o.MinPieceRatio));
+            int maxCap = (int)Math.Floor(avg * o.MaxPieceRatio);
+            int gap = o.Waves == 1 ? o.MinGap : 1;
+
+            if (pieces == 2)
+            {
+                int loFirst = Math.Max(minCap, total - maxCap);
+                int hiFirst = Math.Min(maxCap, total - minCap);
+                if (loFirst > hiFirst) return null;
+                int first;
+                if (anchor > 0)
+                {
+                    first = Math.Max(loFirst, Math.Min(hiFirst, anchor));
+                }
+                else
+                {
+                    // Tạo một mảnh mồi nhỏ sát đáy khoảng cho phép và một mảnh lớn gánh phần còn lại.
+                    int hiBait = Math.Min(hiFirst, Math.Max(loFirst, loFirst + (int)((hiFirst - loFirst) * 0.25)));
+                    first = loFirst + rng.Next(Math.Max(1, hiBait - loFirst + 1));
+                }
+                int second = total - first;
+                if (o.Waves == 1 && Math.Abs(first - second) < o.MinGap) return null;
+                return new List<int> { first, second };
+            }
+
+            // Từ 3 mảnh trở lên: đặt một mảnh nhỏ làm mồi, một mảnh bám mốc (nếu có), phần còn lại chia hợp lệ.
+            var caps = new List<int>(pieces);
+            int rem = total;
+            int left = pieces;
+
+            if (anchor > 0)
+            {
+                int a = Math.Max(minCap, Math.Min(maxCap, anchor));
+                caps.Add(a);
+                rem -= a;
+                left--;
+            }
+
+            // Thêm mảnh mồi nhỏ ở gần minCap để dụ các kiểu chơi tham lấy số nhỏ.
+            int smallLo = minCap;
+            int smallHi = Math.Min(maxCap, minCap + Math.Max(4, (int)(avg * 0.35)));
+            for (int tries = 0; tries < 8 && left >= 2; tries++)
+            {
+                int sm = smallLo + rng.Next(Math.Max(1, smallHi - smallLo + 1));
+                int remainAfter = rem - sm;
+                int minRem = (left - 1) * minCap;
+                int maxRem = (left - 1) * maxCap;
+                if (remainAfter < minRem || remainAfter > maxRem) continue;
+                if (o.Waves == 1 && HasGapConflict(caps, sm, gap)) continue;
+                caps.Add(sm);
+                rem = remainAfter;
+                left--;
+                break;
+            }
+
+            if (left == 1)
+            {
+                if (rem < minCap || rem > maxCap) return null;
+                if (o.Waves == 1 && HasGapConflict(caps, rem, gap)) return null;
+                caps.Add(rem);
+                return caps;
+            }
+
+            // Chia phần còn lại thành `left` mảnh cách nhau ít nhất `gap`, tránh đụng các mảnh đã đặt.
+            var rest = FillEvenCaps(rem, left, minCap, maxCap, gap);
+            if (rest == null) return null;
+            caps.AddRange(rest);
+
+            if (o.Waves == 1)
+            {
+                for (int i = 0; i < caps.Count; i++)
+                    for (int j = i + 1; j < caps.Count; j++)
+                        if (Math.Abs(caps[i] - caps[j]) < o.MinGap) return null;
+            }
+            return caps;
+        }
+
+        static bool HasGapConflict(List<int> caps, int value, int gap)
+        {
+            for (int i = 0; i < caps.Count; i++)
+                if (Math.Abs(caps[i] - value) < gap) return true;
+            return false;
+        }
+
+        static List<int> FillEvenCaps(int total, int n, int minCap, int maxCap, int gap)
+        {
+            if (n <= 0) return null;
+            if (n == 1) return total >= minCap && total <= maxCap ? new List<int> { total } : null;
+            int minSum = n * minCap + gap * n * (n - 1) / 2;
+            int maxSum = n * maxCap - gap * n * (n - 1) / 2;
+            if (minCap + (n - 1) * gap > maxCap || total < minSum || total > maxSum) return null;
+
+            int rem = total - minSum;
+            int q = rem / n, r = rem % n;
+            var res = new List<int>(n);
+            for (int i = 0; i < n; i++) res.Add(minCap + i * gap + q + (i >= n - r ? 1 : 0));
+            return res;
+        }
+
+        static void SortBlocks(List<NumberBlock> bs, Dictionary<string, int> firstRow)
+        {
+            // Giữ màu đáy tranh đứng trước để tìm kiếm thứ tự lời giải bền nhanh hơn.
+            bs.Sort((a, b) =>
+            {
+                int cmp = a.wave.CompareTo(b.wave);
+                if (cmp != 0) return cmp;
+                cmp = firstRow[a.color].CompareTo(firstRow[b.color]);
+                if (cmp != 0) return cmp;
+                cmp = string.CompareOrdinal(a.color, b.color);
+                if (cmp != 0) return cmp;
+                return a.capacity.CompareTo(b.capacity);
+            });
+        }
+
+        static List<NumberBlock> BuildInitial(Dictionary<string, int> counts, Dictionary<string, int> firstRow,
+            PictureLayers layers, CapsDesignOptions o, Random rng, bool biasTraps)
+        {
+            int minBudget = o.MinPerWave * o.Waves;
+            int maxBudget = o.MaxPerWave * o.Waves;
+            int budget = biasTraps
+                ? minBudget + rng.Next(Math.Max(1, maxBudget - minBudget + 1))
+                : (minBudget + maxBudget) / 2;
+
             var k = new Dictionary<string, int>();
             foreach (var c in counts.Keys) k[c] = 1;
-            for (int extra = budget - counts.Count; extra > 0; extra--)
+            int extra = budget - counts.Count;
+
+            if (biasTraps && extra > 0)
+            {
+                // Ưu tiên tách mỗi màu nhiều lớp thành 2 mảnh (1 mồi nhỏ + 1 mảnh lớn vượt biên lớp) trước.
+                var priority = new List<string>(layers.MultiLayerColors);
+                for (int idx = priority.Count - 1; idx > 0; idx--)
+                {
+                    int sw = rng.Next(idx + 1);
+                    var tmp = priority[idx]; priority[idx] = priority[sw]; priority[sw] = tmp;
+                }
+                foreach (var c in priority)
+                {
+                    if (extra <= 0) break;
+                    if (!CanSplitColor(counts[c], 2, o)) continue;
+                    k[c] = 2;
+                    extra--;
+                }
+            }
+
+            for (; extra > 0; extra--)
             {
                 string pick = null;
-                double size = 0;
+                double weight = 0;
                 foreach (var kv in counts)
                 {
-                    double next = kv.Value / (double)(k[kv.Key] + 1);
-                    // 0,75: mảnh nhỏ nhất sau khi lệch số vẫn không dưới MinSplitPiece.
-                    if (k[kv.Key] >= o.MaxPiecesPerColor || next * 0.75 < o.MinSplitPiece) continue;
-                    if (next > size) { size = next; pick = kv.Key; }
+                    int nextCount = k[kv.Key] + 1;
+                    if (!CanSplitColor(kv.Value, nextCount, o)) continue;
+                    double next;
+                    if (biasTraps)
+                    {
+                        // Phần khối dư ưu tiên chia nhỏ các màu một lớp lớn (như màu trên đỉnh/màu cứu khay) để tránh một khối khổng lồ giải cứu người chơi tham,
+                        // hoặc chia thêm mảnh thứ 3 cho màu nhiều lớp đủ lớn.
+                        bool multi = layers.Boundaries.TryGetValue(kv.Key, out var bnd) && bnd.Count > 0;
+                        double role = !multi ? (firstRow[kv.Key] > 0 ? 3.2 : 1.0) : (nextCount <= 3 && kv.Value >= 55 ? 1.8 : 0.4);
+                        next = (kv.Value / (double)nextCount) * role * (0.55 + 0.9 * rng.NextDouble());
+                    }
+                    else
+                    {
+                        next = kv.Value / (double)nextCount;
+                    }
+                    if (next > weight) { weight = next; pick = kv.Key; }
                 }
                 if (pick == null) break;
                 k[pick]++;
             }
+
             var bs = new List<NumberBlock>();
             foreach (var kv in counts)
             {
-                int n = k[kv.Key], left = kv.Value;
+                int n = k[kv.Key], total = kv.Value;
+                if (n == 1)
+                {
+                    bs.Add(new NumberBlock { color = kv.Key, capacity = total });
+                    continue;
+                }
+
+                List<int> caps = null;
+                if (biasTraps)
+                {
+                    bool multi = layers.Boundaries.TryGetValue(kv.Key, out var bnd) && bnd.Count > 0;
+                    if (multi)
+                    {
+                        // Màu nhiều lớp: ưu tiên cặp [mồi nhỏ, mảnh lớn vượt biên] để đồng thời bẫy cả kiểu chọn lớn lẫn chọn nhỏ.
+                        int anchor = 0;
+                        if (rng.NextDouble() < 0.55)
+                            anchor = bnd[rng.Next(bnd.Count)] + rng.Next(0, 6);
+                        caps = BuildBaitCaps(total, n, anchor, o, rng) ?? BuildBaitCaps(total, n, 0, o, rng);
+                    }
+                }
+
+                if (caps != null)
+                {
+                    foreach (int v in caps) bs.Add(new NumberBlock { color = kv.Key, capacity = v });
+                    continue;
+                }
+
+                double avg = total / (double)n;
+                int minCap = Math.Max(o.MinSplitPiece, (int)Math.Ceiling(avg * o.MinPieceRatio));
+                int maxCap = (int)Math.Floor(avg * o.MaxPieceRatio);
+                int minStep = o.MinGap;
+                int minSumWithFullGap = n * minCap + minStep * n * (n - 1) / 2;
+                int maxSumWithFullGap = n * maxCap - minStep * n * (n - 1) / 2;
+                if (minCap + (n - 1) * minStep > maxCap || total < minSumWithFullGap || total > maxSumWithFullGap)
+                    minStep = Math.Max(1, o.MinGap / Math.Max(1, o.Waves));
+
+                int gap = minStep;
+                int candidateGap = Math.Min((maxCap - minCap) / (n - 1), (int)((avg - minCap) * 2 / (n - 1)));
+                for (int g = candidateGap; g > minStep; g--)
+                {
+                    int loSum = n * minCap + g * n * (n - 1) / 2;
+                    int hiSum = n * maxCap - g * n * (n - 1) / 2;
+                    if (total >= loSum && total <= hiSum) { gap = g; break; }
+                }
+
+                int baseSum = n * minCap + gap * n * (n - 1) / 2;
+                int rem = total - baseSum;
+                int q = rem / n, r = rem % n;
                 for (int i = 0; i < n; i++)
                 {
-                    // Lệch đều quanh trung bình (±25%) để các mảnh cùng màu khác số.
-                    double weight = n == 1 ? 1 : 0.75 + 0.5 * i / (n - 1);
-                    int v = i == n - 1 ? left : (int)Math.Round(kv.Value / (double)n * weight);
+                    int v = minCap + i * gap + q + (i >= n - r ? 1 : 0);
                     bs.Add(new NumberBlock { color = kv.Key, capacity = v });
-                    left -= v;
                 }
             }
             bs.Sort((a, b) => firstRow[a.color].CompareTo(firstRow[b.color]));
@@ -200,35 +786,190 @@ namespace HoleOut.Core
                 b.wave = Math.Min(o.Waves - 1, i * o.Waves / bs.Count);
                 bs[i] = b;
             }
+            SortBlocks(bs, firstRow);
             return bs;
         }
 
-        static List<NumberBlock> Mutate(List<NumberBlock> src, CapsDesignOptions o, Random rng)
+        static List<NumberBlock> ReplaceColor(List<NumberBlock> src, string color, List<int> newCaps, CapsDesignOptions o, Random rng)
+        {
+            var n = new List<NumberBlock>(src.Count + newCaps.Count);
+            int preferredWave = 0;
+            bool hadWave = false;
+            foreach (var b in src)
+            {
+                if (b.color == color) { if (!hadWave) { preferredWave = b.wave; hadWave = true; } continue; }
+                n.Add(b);
+            }
+            foreach (int cap in newCaps)
+                n.Add(new NumberBlock { color = color, capacity = cap, wave = o.Waves == 1 ? 0 : (rng.NextDouble() < 0.7 ? preferredWave : rng.Next(o.Waves)) });
+            return n;
+        }
+
+        static List<NumberBlock> Mutate(List<NumberBlock> src, Dictionary<string, int> counts,
+            Dictionary<string, int> firstRow, PictureLayers layers, CapsDesignOptions o, Random rng)
         {
             var n = new List<NumberBlock>(src);
+            bool focusTraps = o.GreedyLossWeight > 0 || o.TrapWeight > 0;
             double t = rng.NextDouble();
+
+            // Đổi đợt chỉ áp dụng khi màn có từ 2 đợt trở lên.
+            if (o.Waves >= 2 && t < 0.18)
+            {
+                int idx = rng.Next(n.Count);
+                var b = n[idx];
+                b.wave = (b.wave + 1 + rng.Next(o.Waves - 1)) % o.Waves;
+                n[idx] = b;
+                SortBlocks(n, firstRow);
+                return n;
+            }
+
+            if (focusTraps && t < 0.44 && layers.MultiLayerColors.Count > 0)
+            {
+                // Đột biến bám biên lớp màu: đặt một mảnh đúng (hoặc vượt biên một chút) để ép áp lực khay và tạo bẫy sai số.
+                string c = layers.MultiLayerColors[rng.Next(layers.MultiLayerColors.Count)];
+                var bnd = layers.Boundaries[c];
+                int curPieces = 0;
+                foreach (var b in n) if (b.color == c) curPieces++;
+
+                int targetPieces = curPieces < 2 ? 2 : curPieces;
+                double changeK = rng.NextDouble();
+                if (changeK < 0.18 && n.Count < o.MaxPerWave * o.Waves) targetPieces = Math.Min(o.MaxPiecesPerColor, curPieces + 1);
+                else if (changeK < 0.42 && curPieces > 2 && n.Count > o.MinPerWave * o.Waves) targetPieces = 2;
+
+                int rawAnchor = bnd[rng.Next(bnd.Count)];
+                // Gồm cả khớp đúng biên (tạo bẫy cho mảnh lớn/nhỏ hơn) lẫn vượt biên (ép hố phải giữ chỗ trên khay).
+                int[] deltas = { 0, 0, -2, -1, 1, 2, 4, 7, 12, 18 };
+                int anchor = rawAnchor + deltas[rng.Next(deltas.Length)];
+                var caps = BuildBaitCaps(counts[c], targetPieces, anchor, o, rng);
+                if (caps == null && targetPieces > 2 && n.Count - (curPieces - 2) >= o.MinPerWave * o.Waves)
+                    caps = BuildBaitCaps(counts[c], 2, anchor, o, rng);
+                if (caps == null) return null;
+                n = ReplaceColor(n, c, caps, o, rng);
+                SortBlocks(n, firstRow);
+                return n;
+            }
+
+            if (focusTraps && t < 0.66)
+            {
+                // Đột biến tạo cặp mồi cực lệch [mồi rất nhỏ, mảnh rất lớn] (2 mảnh) hoặc bộ 3 mảnh lệch cho màu nhiều lớp.
+                var colors = new List<string>(counts.Keys);
+                string c = layers.MultiLayerColors.Count > 0 && rng.NextDouble() < 0.78
+                    ? layers.MultiLayerColors[rng.Next(layers.MultiLayerColors.Count)]
+                    : colors[rng.Next(colors.Count)];
+                int curPieces = 0;
+                foreach (var b in n) if (b.color == c) curPieces++;
+                int targetPieces = rng.NextDouble() < 0.65 ? 2 : Math.Max(2, curPieces);
+                var caps = BuildBaitCaps(counts[c], targetPieces, 0, o, rng);
+                if (caps == null) return null;
+                n = ReplaceColor(n, c, caps, o, rng);
+                // Nếu giảm về 2 mảnh làm hụt MinPerWave, tự động chia thêm một màu lớn khác để giữ hợp lệ.
+                if (n.Count < o.MinPerWave * o.Waves)
+                {
+                    var pieceCounts = new Dictionary<string, int>();
+                    foreach (var b in n) pieceCounts[b.color] = (pieceCounts.TryGetValue(b.color, out var pc) ? pc : 0) + 1;
+                    string splitColor = null;
+                    int biggest = 0;
+                    foreach (var kv in counts)
+                        if (kv.Key != c && CanSplitColor(kv.Value, pieceCounts[kv.Key] + 1, o) && kv.Value / (pieceCounts[kv.Key] + 1) > biggest)
+                        { biggest = kv.Value / (pieceCounts[kv.Key] + 1); splitColor = kv.Key; }
+                    if (splitColor != null)
+                    {
+                        var sc = BuildBaitCaps(counts[splitColor], pieceCounts[splitColor] + 1, 0, o, rng)
+                            ?? FillEvenCaps(counts[splitColor], pieceCounts[splitColor] + 1,
+                                Math.Max(o.MinSplitPiece, (int)Math.Ceiling(counts[splitColor] / (double)(pieceCounts[splitColor] + 1) * o.MinPieceRatio)),
+                                (int)Math.Floor(counts[splitColor] / (double)(pieceCounts[splitColor] + 1) * o.MaxPieceRatio), o.Waves == 1 ? o.MinGap : 1);
+                        if (sc != null) n = ReplaceColor(n, splitColor, sc, o, rng);
+                    }
+                }
+                SortBlocks(n, firstRow);
+                return n;
+            }
+
+            if (focusTraps && t < 0.82)
+            {
+                // Chuyển ngân sách số khối giữa hai màu (gộp màu A, tách màu B) mà không làm đổi tổng số khối.
+                var pieceCounts = new Dictionary<string, int>();
+                foreach (var b in n) pieceCounts[b.color] = (pieceCounts.TryGetValue(b.color, out var k) ? k : 0) + 1;
+                var mergeable = new List<string>();
+                var splittable = new List<string>();
+                foreach (var kv in counts)
+                {
+                    int k = pieceCounts[kv.Key];
+                    if (k >= 2) mergeable.Add(kv.Key);
+                    if (CanSplitColor(kv.Value, k + 1, o)) splittable.Add(kv.Key);
+                }
+                if (mergeable.Count == 0 || splittable.Count == 0) return null;
+
+                // Ưu tiên bớt mảnh từ màu đang bị chia quá vụn (>= 3 mảnh) và dồn sang màu 1 mảnh hoặc màu lớn chưa chia nhỏ.
+                string from = mergeable[rng.Next(mergeable.Count)];
+                foreach (var m in mergeable)
+                    if (pieceCounts[m] >= 3 && rng.NextDouble() < 0.65) { from = m; break; }
+
+                string to = splittable[rng.Next(splittable.Count)];
+                if (rng.NextDouble() < 0.75)
+                {
+                    var preferred = new List<string>();
+                    foreach (var s in splittable)
+                        if (s != from && (pieceCounts[s] == 1 || (layers.Boundaries[s].Count == 0 && counts[s] >= 100))) preferred.Add(s);
+                    if (preferred.Count > 0) to = preferred[rng.Next(preferred.Count)];
+                }
+                if (from == to) return null;
+
+                var fromIdx = new List<int>();
+                for (int idx = 0; idx < n.Count; idx++) if (n[idx].color == from) fromIdx.Add(idx);
+                int aIdx = fromIdx[rng.Next(fromIdx.Count)];
+                int bIdx = fromIdx[rng.Next(fromIdx.Count)];
+                if (aIdx == bIdx) bIdx = fromIdx[(fromIdx.IndexOf(aIdx) + 1) % fromIdx.Count];
+                var merged = n[bIdx];
+                merged.capacity += n[aIdx].capacity;
+                n[bIdx] = merged;
+                n.RemoveAt(aIdx);
+
+                int toPieces = pieceCounts[to] + 1;
+                bool toMulti = layers.Boundaries[to].Count > 0;
+                List<int> newCaps;
+                if (toMulti)
+                {
+                    int anchor = rng.NextDouble() < 0.6 ? layers.Boundaries[to][rng.Next(layers.Boundaries[to].Count)] + rng.Next(0, 6) : 0;
+                    newCaps = BuildBaitCaps(counts[to], toPieces, anchor, o, rng) ?? BuildBaitCaps(counts[to], toPieces, 0, o, rng);
+                }
+                else
+                {
+                    // Màu một lớp lớn (như màu trên đỉnh): chia đều hơn để hạ khối lớn nhất xuống, tránh giải cứu người chơi tham chọn số to.
+                    double avg = counts[to] / (double)toPieces;
+                    int minCap = Math.Max(o.MinSplitPiece, (int)Math.Ceiling(avg * o.MinPieceRatio));
+                    int maxCap = (int)Math.Floor(avg * o.MaxPieceRatio);
+                    newCaps = FillEvenCaps(counts[to], toPieces, minCap, maxCap, o.Waves == 1 ? o.MinGap : 1);
+                }
+                if (newCaps == null) return null;
+                n = ReplaceColor(n, to, newCaps, o, rng);
+                SortBlocks(n, firstRow);
+                return n;
+            }
+
+            // Các đột biến cơ bản: dời số giữa hai mảnh cùng màu, tách khối hoặc gộp khối.
             int i = rng.Next(n.Count);
             var same = new List<int>();
             for (int j = 0; j < n.Count; j++) if (j != i && n[j].color == n[i].color) same.Add(j);
 
-            if (t < 0.3)
-            {
-                if (o.Waves < 2) return null;
-                var b = n[i]; b.wave = (b.wave + 1 + rng.Next(o.Waves - 1)) % o.Waves; n[i] = b;
-            }
-            else if (t < 0.65)
+            double u = rng.NextDouble();
+            if (u < 0.55)
             {
                 if (same.Count == 0) return null;
-                int j = same[rng.Next(same.Count)], d = 1 + rng.Next(Math.Max(8, n[i].capacity / 5));
+                int j = same[rng.Next(same.Count)];
+                int span = rng.NextDouble() < 0.5 ? 6 : Math.Max(8, n[i].capacity / 2);
+                int d = 1 + rng.Next(span);
                 var a = n[i]; var b = n[j];
                 a.capacity -= d; b.capacity += d;
                 n[i] = a; n[j] = b;
             }
-            else if (t < 0.85)
+            else if (u < 0.80)
             {
                 var a = n[i];
-                if (a.capacity < 8) return null;
-                int p = (int)Math.Round(a.capacity * (0.35 + 0.3 * rng.NextDouble()));
+                if (a.capacity < 2 * o.MinSplitPiece) return null;
+                int p = focusTraps && rng.NextDouble() < 0.6
+                    ? o.MinSplitPiece + rng.Next(Math.Max(1, Math.Min(a.capacity - 2 * o.MinSplitPiece, Math.Max(4, a.capacity / 4))))
+                    : (int)Math.Round(a.capacity * (0.35 + 0.3 * rng.NextDouble()));
                 a.capacity -= p;
                 n[i] = a;
                 n.Add(new NumberBlock { color = a.color, capacity = p, wave = rng.Next(o.Waves) });
@@ -240,6 +981,7 @@ namespace HoleOut.Core
                 var b = n[j]; b.capacity += n[i].capacity; n[j] = b;
                 n.RemoveAt(i);
             }
+            SortBlocks(n, firstRow);
             return n;
         }
     }

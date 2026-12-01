@@ -3,6 +3,7 @@ Shader "HoleOut/Block Hole"
     Properties
     {
         _Color ("Tint", Color) = (1, 1, 1, 1)
+        [HideInInspector] _ClipPlane ("Clip Plane", Vector) = (0, 0, 0, 1)
     }
     SubShader
     {
@@ -22,6 +23,7 @@ Shader "HoleOut/Block Hole"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _Color;
+                float4 _ClipPlane;
             CBUFFER_END
 
             struct Attributes
@@ -33,11 +35,13 @@ Shader "HoleOut/Block Hole"
             {
                 float4 positionCS : SV_POSITION;
                 half4 color : COLOR;
+                float3 positionWS : TEXCOORD0;
             };
             Varyings Vert(Attributes input)
             {
                 Varyings output;
                 output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
+                output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
                 // Vertex colors supply depth shading. The palette supplies the hue.
                 half shade = max(input.color.r, max(input.color.g, input.color.b));
                 output.color = half4(_Color.rgb * shade, 1);
@@ -45,6 +49,7 @@ Shader "HoleOut/Block Hole"
             }
             half4 Frag(Varyings input) : SV_Target
             {
+                clip(_ClipPlane.w - dot(_ClipPlane.xyz, input.positionWS));
                 return half4(input.color.rgb, 1);
             }
             ENDHLSL

@@ -48,6 +48,36 @@ MonoBehaviour:
     sway: 0.6
     hopHeight: 0.16
     stepRate: 6
+  stand:
+    waitingHeight: 0.6
+    waitingLean: 10
+    springStiffness: 170
+    springDamping: 13
+    springStretch: 0.04
+    breathAmount: 0.03
+    breathSpeed: 2.6
+    swayAngle: 4
+    swaySpeed: 1.7
+    eagerHop: 0.04
+    eagerSpeed: 9
+    lookAngle: 35
+    lookSharpness: 6
+    hopInterval: {x: 8, y: 15}
+    hopDuration: 0.45
+    hopHeight: 0.16
+    flinchHeight: 0.14
+    flinchRadius: 2.5
+    cheerHeight: 0.4
+    reactDuration: 0.32
+    reactDelayPerCell: 0.04
+  run:
+    expression: 1
+    stepRate: 18
+    waddleAngle: 26
+    hurryLean: 28
+    glanceAngle: 115
+    brakeTilt: 24
+    cadence: {x: 0.85, y: 1.35}
   dockHoleFill: 0.68
   dockSocketFill: 0.62
   dockFlightHeight: 0.9
@@ -60,6 +90,10 @@ MonoBehaviour:
   holeCatchSparkSpeed: 2.2
   holeCatchSparkSize: 0.14
   holeCatchSparkMaterial: {fileID: 2100000, guid: ce59de1fff5adce4792b06c817954275, type: 2}
+  exitChips: 28
+  exitChipSpeed: 2.6
+  exitChipSize: 0.22
+  exitChipMaterial: {fileID: 2100000, guid: fbf7174752c413a48a647c0a25438bc9, type: 2}
   font: {fileID: 11400000, guid: 34d9942093d53ad44964362e1269469e, type: 2}
   boardMaterial: {fileID: 2100000, guid: 0623f8f4c3dee814093b5e0ee5bc8d68, type: 2}
   pictureMaterial: {fileID: 2100000, guid: d7563697fd5efa04bab5cfcca2aa4f7c, type: 2}
@@ -72,6 +106,7 @@ MonoBehaviour:
   blockLiftDuration: 0.1
   blockLiftBounce: 1.6
   blockSettleSharpness: 28
+  blockDragSharpness: 35
   blockDropDuration: 0.4
   blockDropHeight: 4
   blockDropStagger: 0.035

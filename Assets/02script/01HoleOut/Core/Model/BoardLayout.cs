@@ -28,11 +28,11 @@ namespace HoleOut.Core
     /// </summary>
     public sealed class DefaultBoardLayout : IBoardLayout
     {
-        /// <summary>Cạnh khung tranh (đơn vị thế giới); ô tranh = cạnh khung / số ô mỗi chiều.</summary>
-        public const double FrameSize = 7.5;
-        public const int FrameColumns = 25;
-        public const int FrameRows = 25;
-        public const double FixedCell = FrameSize / FrameColumns;
+        /// <summary>Cạnh ô tranh (đơn vị thế giới), cố định mọi màn để nhân vật và hố giữ cùng tỉ lệ.</summary>
+        public const double FixedCell = 0.3;
+        /// <summary>Số ô tối đa mỗi chiều; khung ôm theo đúng cỡ tranh nên tranh to thì khung to.</summary>
+        public const int FrameColumns = 40;
+        public const int FrameRows = 40;
         public const double GridBottomZ = -1.9;
         public const double DockZ = -0.3;
 

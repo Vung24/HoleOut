@@ -4,6 +4,25 @@ using UnityEngine;
 
 namespace HoleOut.Runtime
 {
+    [System.Serializable]
+    public sealed class RunSettings
+    {
+        [Range(0, 1), Tooltip("Mức diễn khi chạy và phanh. 0 = dáng chạy gọn.")]
+        public float expression = 1f;
+        [Min(0), Tooltip("Nhịp lắc theo bước chân (rad/giây).")]
+        public float stepRate = 18f;
+        [Range(0, 35), Tooltip("Góc lắc người khi chạy lạch bạch (độ).")]
+        public float waddleAngle = 26f;
+        [Range(0, 30), Tooltip("Góc chúi người khi chạy cuống (độ).")]
+        public float hurryLean = 28f;
+        [Range(0, 140), Tooltip("Góc ngoái nhìn trong lúc chạy (độ).")]
+        public float glanceAngle = 115f;
+        [Range(0, 25), Tooltip("Góc chới với sang bên khi phanh (độ).")]
+        public float brakeTilt = 24f;
+        [Tooltip("Khoảng tốc độ clip chân của từng nhân vật; không đổi lịch tới hố.")]
+        public Vector2 cadence = new Vector2(0.85f, 1.35f);
+    }
+
     /// <summary>
     /// Diễn nhân vật rời tranh theo các pha mô phỏng đã lên lịch (độ dài pha nằm ở <see cref="MotionConfig"/>):
     /// giật mình → chạy (có thể vấp lộn một vòng) → phanh trượt ở mép → (con cuối) khựng ngó quanh rồi lộn vòng, hoặc trượt chân ngã ngửa → nhún → rơi vào hố.
@@ -38,10 +57,11 @@ namespace HoleOut.Runtime
         readonly HoleView _holes;
         readonly Transform _parent;
         readonly float _agentScale;
+        readonly RunSettings _settings;
         readonly Dictionary<int, AgentRig> _runners = new Dictionary<int, AgentRig>();
 
         public RunnerView(GameSimulation sim, CharacterPool pool, PictureView picture,
-            HoleView holes, Transform parent, float agentScale)
+            HoleView holes, Transform parent, float agentScale, RunSettings settings)
         {
             _sim = sim;
             _pool = pool;
@@ -49,6 +69,7 @@ namespace HoleOut.Runtime
             _holes = holes;
             _parent = parent;
             _agentScale = agentScale;
+            _settings = settings;
         }
 
         public void Clear()
@@ -103,6 +124,9 @@ namespace HoleOut.Runtime
                 if (!_runners.TryGetValue(r.Id, out var rig)) continue;
                 var tr = rig.transform;
                 float t = (float)(r.Elapsed - r.StartDelay);
+                float personality = Mathf.Repeat((r.Id + 1) * 0.618034f, 1f);
+                int style = Mathf.Min(3, (int)(personality * 4));
+                float side = personality < 0.5f ? -1 : 1;
                 var start = BoardSpace.ToWorld(r.Route[0]);
                 if (t < 0)
                 {
@@ -131,7 +155,7 @@ namespace HoleOut.Runtime
                 {
                     rig.Run();
                     var heading = RouteHeading(r, 0, faceRot);
-                    if (t < StartledHop)
+                    if (style == 0 && t < StartledHop)
                     {
                         // Giật mình: bật nhẹ lên, quay về hướng chạy.
                         float k = t / StartledHop, pop = Mathf.Sin(k * Mathf.PI);
@@ -142,9 +166,16 @@ namespace HoleOut.Runtime
                     else
                     {
                         // Đạp chân tại chỗ, người chúi về trước lấy đà.
-                        float k = (t - StartledHop) / (ready - StartledHop), spin = t * 55;
-                        pos = start + Vector3.up * (Mathf.Abs(Mathf.Sin(spin)) * 0.03f * s);
-                        rot = heading * Quaternion.Euler(0.45f * Smooth(k * 2) * Mathf.Rad2Deg, 0, Mathf.Sin(spin * 0.5f) * 0.05f * Mathf.Rad2Deg);
+                        float k = Mathf.Clamp01(t / Mathf.Max(0.01f, ready));
+                        float windup = Mathf.Sin(k * Mathf.PI) * _settings.expression;
+                        // Chân cuống tại chỗ, ngoái bạn hoặc nghiêng người lấy đà; phần lớn giữ chân sát đất.
+                        pos = start;
+                        rot = Quaternion.Slerp(faceCamera, heading, Smooth(k * 3)) *
+                            Quaternion.Euler(8 + _settings.hurryLean * windup,
+                                style == 3 ? -side * _settings.glanceAngle * windup : 0,
+                                side * _settings.waddleAngle * windup * (style == 1 ? 1 : 0.3f));
+                        squash = new Vector3(1 + 0.08f * windup, 1 - 0.16f * windup, 1 + 0.08f * windup);
+                        rig.SetRunCadence(style == 2 ? _settings.cadence.y : 1);
                     }
                 }
                 else if (t < runEnd)
@@ -196,7 +227,8 @@ namespace HoleOut.Runtime
                         pos = q;
                         // Nam châm hút: bay vòng qua đầu các nhân vật khác.
                         if (r.Lifted && dist > 1e-6) pos += Vector3.up * (MagnetArcHeight * Mathf.Sin((float)(d / dist) * Mathf.PI));
-                        rot = heading * Quaternion.Euler(8, 0, 0);
+                        float progress = dist > 1e-6 ? Mathf.Clamp01((float)(d / dist)) : 1;
+                        PoseRunning(rig, heading, rt, progress, personality, style, pos, out rot, out squash);
                     }
                 }
                 else if (t < brakeEnd)
@@ -208,6 +240,11 @@ namespace HoleOut.Runtime
                     float pitch = 0.3f * (1 - k) - 0.45f * wob + Mathf.Sin(k * Mathf.PI * 3) * 0.08f * wob;
                     rot = faceRot * Quaternion.Euler(pitch * Mathf.Rad2Deg, 0, 0);
                     squash = new Vector3(1 + 0.08f * wob, 1 - 0.08f * wob, 1 + 0.08f * wob);
+                    // Mỗi kiểu phanh có nét riêng, lắng về cùng tư thế trước khi vào hố.
+                    float acting = wob * _settings.expression;
+                    float skid = style == 1 ? Mathf.Sin(k * Mathf.PI * 3) : side;
+                    rot *= Quaternion.Euler(0, style == 3 ? _settings.glanceAngle * side * acting : 0,
+                        _settings.brakeTilt * skid * acting * (style == 0 ? 0.25f : 1));
                 }
                 else if (t < teaseEnd && flip)
                 {
@@ -308,6 +345,59 @@ namespace HoleOut.Runtime
         }
 
         static float Smooth(float x) => BoardSpace.Smooth(x);
+
+        void PoseRunning(AgentRig rig, Quaternion heading, float time, float progress,
+            float personality, int style, Vector3 pos, out Quaternion rotation, out Vector3 scale)
+        {
+            // Chỉ diễn góc và nhịp chân trên đường đã tính. Không lệch ngang vào các ô đang có người.
+            float envelope = Smooth(progress / 0.12f) * Smooth((1 - progress) / 0.16f);
+            float amount = envelope * _settings.expression;
+            float cadence = Mathf.Lerp(_settings.cadence.x, _settings.cadence.y, personality);
+            float beat = time * _settings.stepRate * cadence + personality * Mathf.PI * 2;
+            float step = Mathf.Sin(beat);
+            float lean = 8, roll = 0, yaw = 0, stretch = 0;
+            switch (style)
+            {
+                case 0:
+                    // Chạy ngang kiểu tinh nghịch rồi xoay lại đúng hướng trước khi phanh.
+                    yaw = (personality < 0.125f ? -80 : 80) * amount;
+                    lean += _settings.hurryLean * 0.25f * amount;
+                    roll = step * _settings.waddleAngle * 0.5f * amount;
+                    stretch = Mathf.Cos(beat * 2) * 0.1f * amount;
+                    break;
+                case 1:
+                    // Lạch bạch: thân nghiêng theo chân, đầu lắc nhẹ theo nhịp.
+                    roll = step * _settings.waddleAngle * amount;
+                    yaw = -step * _settings.waddleAngle * 0.9f * amount;
+                    stretch = Mathf.Cos(beat * 2) * 0.14f * amount;
+                    break;
+                case 2:
+                    // Cuống quýt: chân tăng nhịp theo một đợt rướn tới rồi lấy lại thăng bằng.
+                    float rush = 0.5f + 0.5f * Mathf.Sin(progress * Mathf.PI * 3);
+                    cadence *= 1 + 0.3f * rush * amount;
+                    lean += _settings.hurryLean * rush * amount;
+                    roll = step * _settings.waddleAngle * 0.45f * amount;
+                    stretch = 0.2f * rush * amount;
+                    break;
+                default:
+                    // Tinh nghịch: ngoái sang bạn một lần giữa đường rồi quay lại phía hố.
+                    float glance = Mathf.Sin(Smooth((progress - 0.18f) / 0.55f) * Mathf.PI);
+                    float side = personality < 0.875f ? -1 : 1;
+                    yaw = side * _settings.glanceAngle * glance * amount;
+                    roll = (-side * 18 * glance + step * 7) * amount;
+                    lean += 5 * glance * amount;
+                    break;
+            }
+            rig.SetRunCadence(Mathf.Lerp(1, cadence, _settings.expression));
+            rotation = heading * Quaternion.Euler(lean, yaw, roll);
+            float height = 1 + stretch;
+            float width = 1 / Mathf.Sqrt(height);
+            scale = new Vector3(width, height, width);
+            // Bóng bám sàn khi có chuyển động nam châm; chạy thường không thêm cú nhảy.
+            var ground = pos;
+            ground.y = 0;
+            rig.AnchorShadow(ground);
+        }
 
         /// <summary>Vươn dài người lúc bật lên rồi trở lại dáng thường khi đang bay.</summary>
         static Vector3 Stretch(float k)

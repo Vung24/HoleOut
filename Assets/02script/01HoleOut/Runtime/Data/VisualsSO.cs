@@ -43,7 +43,7 @@ namespace HoleOut.Runtime
         public HoleRig holePrefab;
         public DockSocket dockSlotPrefab;
         public GameObject holeCompleteEffect;
-        [Tooltip("Bàn khối 6×6 dựng sẵn. Tạo bằng Tools/HoleOut/Build Level Prefabs.")]
+        [Tooltip("Bàn khối 8×6 dựng sẵn. Tạo bằng Tools/HoleOut/Build Level Prefabs.")]
         public BoardRig boardPrefab;
         public BlockRig blockPrefab;
         [Tooltip("Khối trên bàn có thân mesh, mỗi kích thước w×h một prefab. Tạo bằng Tools/HoleOut/Build Board Blocks.")]
@@ -72,6 +72,8 @@ namespace HoleOut.Runtime
         public IntroSettings intro = new IntroSettings();
         [Tooltip("Nhân vật đã có đường ra hố: nhổm/đứng, thở, đung đưa, quay về khay chờ.")]
         public StandSettings stand = new StandSettings();
+        [Header("Diễn khi chạy")]
+        public RunSettings run = new RunSettings();
 
         [Header("Khay chờ")]
         [Range(0.4f, 0.95f), Tooltip("Đường kính hố so với khoảng cách giữa các vị trí chờ.")]
@@ -98,6 +100,14 @@ namespace HoleOut.Runtime
         public float holeCatchSparkSize = 0.14f;
         [Tooltip("Material hạt billboard khi nhân vật lọt hố; nhân màu đỉnh (màu hố), texture chấm tròn.")]
         public Material holeCatchSparkMaterial;
+        [Range(0, 120), Tooltip("Số mảnh vụn khối vuông văng ra khi thân khối đi qua cổng (cho một khối 1 ô). 0 = tắt.")]
+        public int exitChips = 28;
+        [Min(0), Tooltip("Tốc độ văng của mảnh vụn khi khối đi qua cổng.")]
+        public float exitChipSpeed = 2.6f;
+        [Min(0), Tooltip("Cạnh mảnh vụn, tính theo ô bàn.")]
+        public float exitChipSize = 0.22f;
+        [Tooltip("Material mảnh vụn (mesh hộp), nhân màu đỉnh theo màu khối.")]
+        public Material exitChipMaterial;
 
         [Header("Chữ")]
         public TMP_FontAsset font;
@@ -123,6 +133,8 @@ namespace HoleOut.Runtime
         [Range(0, 3f)] public float blockLiftBounce = 1.6f;
         [Tooltip("Độ bám khi khối trượt về ô sau khi thả (càng lớn càng nhanh, không phụ thuộc FPS).")]
         [Range(5, 60)] public float blockSettleSharpness = 28f;
+        [Tooltip("Độ bám của khối theo vị trí kéo (làm mượt chỗ trượt dọc vật cản; càng lớn càng sát tay, không phụ thuộc FPS).")]
+        [Range(10, 80)] public float blockDragSharpness = 35f;
         [Tooltip("Khối mới lên bàn (đầu màn, đợt mới) rơi thẳng xuống, nối nhau như domino: thời gian rơi của mỗi khối (giây); 0 = hiện ngay.")]
         [Range(0, 2f)] public float blockDropDuration = 0.4f;
         [Tooltip("Độ cao bắt đầu rơi (đơn vị thế giới, theo hướng vuông góc mặt bàn).")]

@@ -133,7 +133,13 @@ namespace HoleOut.Runtime
                 if (_targeting && !b.mystery && !b.Frozen) target += BoardSpace.LeanRotation * Vector3.up * Mathf.Abs(Mathf.Sin(Time.time * 6 + b.id)) * 0.12f;
                 else if (focused) target += BoardSpace.LeanRotation * Vector3.up * focusPulse * 0.12f;
                 target += ShakeOffset(b.id);
-                if (dragging) { _dropStart.Remove(b.id); rig.transform.position = target; }
+                if (dragging)
+                {
+                    // Bám vị trí kéo theo hàm mũ: xóa giật khi solver đẩy khối dọc vật cản.
+                    _dropStart.Remove(b.id);
+                    float k = 1 - Mathf.Exp(-_visuals.BlockDragSharpness * dt);
+                    rig.transform.position = Vector3.Lerp(rig.transform.position, target, k);
+                }
                 else if (_dropStart.TryGetValue(b.id, out float dropStart))
                 {
                     // Khối rơi thẳng từ trên xuống ô, nhanh dần theo trọng lực rồi nén nhẹ khi chạm bàn.

@@ -74,13 +74,15 @@ namespace HoleOut.Runtime
                     var block = sim.Board.Find(_pressBlock);
                     var current = new Vector2((float)sim.DragX, (float)sim.DragY);
                     // Khối bị kẹp ở mép bàn: giữ phần điểm kéo đã vượt ra ngoài để đủ lực đẩy qua cổng.
+                    // Chỉ giữ khi tay vẫn còn đẩy ra ngoài; tay quay lại thì khối đi theo ngay, không khựng.
+                    var finger = _blockOrigin + d;
                     if (block != null && _hasChase)
                     {
                         float maxX = DragSolver.BoardWidth - block.w, maxY = DragSolver.BoardHeight - block.h;
-                        if ((current.x <= 0f && _chase.x < 0f) || (current.x >= maxX && _chase.x > maxX)) current.x = _chase.x;
-                        if ((current.y <= 0f && _chase.y < 0f) || (current.y >= maxY && _chase.y > maxY)) current.y = _chase.y;
+                        if ((current.x <= 0f && _chase.x < 0f && finger.x < 0f) || (current.x >= maxX && _chase.x > maxX && finger.x > maxX)) current.x = _chase.x;
+                        if ((current.y <= 0f && _chase.y < 0f && finger.y < 0f) || (current.y >= maxY && _chase.y > maxY && finger.y > maxY)) current.y = _chase.y;
                     }
-                    var target = Vector2.MoveTowards(current, _blockOrigin + d, _followSpeed * Time.deltaTime);
+                    var target = Vector2.MoveTowards(current, finger, _followSpeed * Time.deltaTime);
                     _chase = target; _hasChase = true;
                     var r = sim.DragTo(target.x, target.y);
                     if (sim.DraggingBlockId != _pressBlock)

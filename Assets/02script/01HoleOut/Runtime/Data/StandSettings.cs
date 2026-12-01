@@ -11,6 +11,7 @@ namespace HoleOut.Runtime
     [Serializable]
     public class StandSettings
     {
+        [Header("Nhân vật đứng chờ")]
         [Range(0.3f, 1), Tooltip("Mức đứng khi chưa có hố cùng màu (1 = đứng hẳn).")]
         public float waitingHeight = 0.6f;
         [Range(0, 30), Tooltip("Góc ngả người về phía khay chờ khi đang ngóng (độ).")]
@@ -33,21 +34,23 @@ namespace HoleOut.Runtime
         public float swaySpeed = 1.7f;
 
         [Range(0, 0.3f), Tooltip("Độ cao nhún hăng hái khi đã có hố cùng màu (tính theo ô).")]
-        public float eagerHop = 0.12f;
+        public float eagerHop = 0.04f;
         [Min(0), Tooltip("Tốc độ nhún hăng hái (rad/giây).")]
         public float eagerSpeed = 9f;
 
-        [Range(0, 60), Tooltip("Góc quay tối đa về phía khay chờ (độ).")]
+        [Range(0, 60), Tooltip("Góc ngó nghiêng tối đa sang hai bên (độ).")]
         public float lookAngle = 35f;
-        [Min(0), Tooltip("Tốc độ quay đầu về mục tiêu.")]
+        [Min(0), Tooltip("Tốc độ quay đầu sang hướng ngó mới.")]
         public float lookSharpness = 6f;
+        [Min(0.1f), Tooltip("Thời gian giữ mỗi hướng ngó trước khi đổi (giây).")]
+        public float glanceInterval = 1.6f;
 
         [Tooltip("Khoảng thời gian ngẫu nhiên giữa hai lần nhảy tưng của một con (giây). x = 0 để tắt.")]
-        public Vector2 hopInterval = new Vector2(4f, 8f);
+        public Vector2 hopInterval = new Vector2(8f, 15f);
         [Min(0.05f), Tooltip("Thời gian một cú nhảy tưng (giây).")]
         public float hopDuration = 0.45f;
         [Range(0, 0.5f), Tooltip("Độ cao nhảy tưng (tính theo ô).")]
-        public float hopHeight = 0.25f;
+        public float hopHeight = 0.16f;
 
         [Header("Phản ứng đám đông")]
         [Range(0, 0.5f), Tooltip("Một con rời tranh: các con quanh đó nhún lan ra (độ cao tính theo ô). 0 = tắt.")]

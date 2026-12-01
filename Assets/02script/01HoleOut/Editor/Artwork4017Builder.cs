@@ -15,7 +15,7 @@ namespace HoleOut.EditorTools
         const string Folder = "Assets/07data/HoleOutTestLevels";
         public const string LevelPath = Folder + "/holeout-artwork-4017.asset";
         const string VisualsPath = Folder + "/Artwork4017Visuals.asset";
-        const string MaterialsPath = "Assets/04art/Material/HoleOut/Artwork4017";
+        const string MaterialsPath = "Assets/04art/Gameplay/Materials/Artwork4017";
 
         [Serializable] class Artwork { public string[] grid; public Swatch[] palette; }
         [Serializable] class Swatch
@@ -43,7 +43,7 @@ namespace HoleOut.EditorTools
             var shader = Shader.Find("HoleOut/Picture Cell");
             if (!shader) throw new InvalidOperationException("Thiếu shader ô tranh.");
             if (!AssetDatabase.IsValidFolder(MaterialsPath))
-                AssetDatabase.CreateFolder("Assets/04art/Material/HoleOut", "Artwork4017");
+                AssetDatabase.CreateFolder("Assets/04art/Gameplay/Materials", "Artwork4017");
             var visuals = LoadOrCreate<VisualsSO>(VisualsPath);
             EditorUtility.CopySerialized(defaults, visuals);
             visuals.name = "Artwork4017Visuals";

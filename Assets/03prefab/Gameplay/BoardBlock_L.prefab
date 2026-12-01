@@ -207,7 +207,7 @@ RectTransform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 426928283701340861}
   m_LocalRotation: {x: 0.7071068, y: 0, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: 0, y: 0, z: -0.5}
+  m_LocalPosition: {x: 0, y: 0, z: -0.4}
   m_LocalScale: {x: 0.85383534, y: 0.85383534, z: 0.85383534}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1824,8 +1824,8 @@ Transform:
   m_GameObject: {fileID: 5069480163656413404}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.5, y: 0.3, z: 0.46}
-  m_LocalScale: {x: 0.88, y: 0.88, z: 0.88}
+  m_LocalPosition: {x: -0.5, y: 0.3, z: -0.4}
+  m_LocalScale: {x: 1.1, y: 1.1, z: 1.1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 6029490022229404143}
@@ -2489,8 +2489,8 @@ MonoBehaviour:
   selectionRenderers:
   - {fileID: 2503953762781217333}
   - {fileID: 4515392821717381299}
-  holeCenter: {x: -0.5, y: 0.42, z: -0.5}
-  labelDiameter: 0.44
+  holeCenter: {x: -0.5, y: 0.42, z: -0.4}
+  labelDiameter: 0.55
   baseVertexGreen: 0.39607844
   bodyHeight: 0.25
   bevelWidth: 0.045

@@ -27,12 +27,15 @@ namespace HoleOut.Runtime
         [SerializeField] float cameraPitch = 55f;
         [SerializeField, Range(0, 1), Tooltip("Mức dựng bàn khối về phía camera: 0 nằm phẳng như tranh, 1 thẳng mặt camera.")]
         float boardUpright = 1f;
-        [Tooltip("Phóng to bàn khối so với tranh (quanh mép trên của bàn). 1 = kích thước dựng sẵn.")]
-        [SerializeField, Range(0.8f, 1.6f)] float boardScale = 1.05f;
+        [Tooltip("Phóng to/thu nhỏ bàn khối so với tranh (quanh mép trên của bàn). 1 = kích thước dựng sẵn.")]
+        [SerializeField, Range(0.6f, 1.6f)] float boardScale = 0.9f;
+        [Tooltip("Tỉ lệ bề ngang bàn, khay chờ và khe hở giữa các phần trên màn hình.")]
+        [SerializeField] ScreenLayoutSettings screenLayout = ScreenLayoutSettings.Default;
         [SerializeField, Range(0, 1), Tooltip("Mức giãn hàng tranh bù góc nhìn chéo: 0 giữ nguyên, 1 để ô tranh hiện vuông trên màn hình.")]
         float pictureSquareness = 1f;
         [Tooltip("Tốc độ tối đa khối đuổi theo tay khi kéo (ô/giây). Khi hết vướng, khối trượt tới tay thay vì nhảy ngay.")]
         [SerializeField, Min(1)] float dragFollowSpeed = 40f;
+        [SerializeField, Tooltip("Chữ khen bật lên khi một hố đầy (tùy chọn).")] PraisePopup praise;
         [Tooltip("Chờ sau khi thắng rồi mới hiện bảng, để hiệu ứng hố cuối diễn xong (giây).")]
         [SerializeField, Min(0)] float winPanelDelay = 0.8f;
         [Tooltip("Chờ từ lúc bàn sạch tới khi đợt khối kế tiếp xuất hiện (giây).")]
@@ -192,12 +195,13 @@ namespace HoleOut.Runtime
             }
             // Đặt trước khi tạo mô phỏng: bố cục tranh đọc hệ số này lúc khởi tạo.
             DefaultBoardLayout.RowStretch = Mathf.Lerp(1f, 1f / Mathf.Sin(cameraPitch * Mathf.Deg2Rad), pictureSquareness);
-            _sim = new GameSimulation(level.data, seed);
+            _sim = new GameSimulation(level.data, seed, screenLayout.CreatePictureLayout(level.data));
             _outcome.Reset();
             _claiming = false;
             _wonAt = -1;
             _wonShown = false;
             BoardSpace.SetLean(boardUpright * (90 - cameraPitch), cameraPitch, boardScale);
+            _view.SetDockWidthFraction(screenLayout.dockWidthFraction, screenLayout.boardWidthFraction);
             _view.Bind(_sim);
             _boosters.Bind(_sim, _view, _levelIndex + 1);
             // Hướng dẫn màn đầu: tay chỉ và làm nổi khối/cổng tới khi khối đầu tiên ra cổng.
@@ -209,12 +213,11 @@ namespace HoleOut.Runtime
             _boosterIntro.End();
             var unlocked = _boosters.TakeUnlock();
             if (unlocked.HasValue) _boosterIntro.Begin(unlocked.Value, _sim);
-            _hud.SetWaves(_sim.Board.WaveTotal, true);
             _sim.WaveDelay = waveDelay;
             _waveToAnnounce = 1;
             _mechanicIntro = MechanicIntro.For(levels, _levelIndex);
             UpdateHud();
-            _cameraFitter.Fit(_view, cameraPitch);
+            _cameraFitter.Fit(_view, cameraPitch, screenLayout);
         }
 
         /// <summary>Màn nhiều đợt: báo số đợt sau khi khối của đợt đó rơi xong lên bàn.</summary>
@@ -231,7 +234,10 @@ namespace HoleOut.Runtime
             _sim.Step(Mathf.Min(Time.deltaTime, maxStep));
             _view.ProcessEvents(_sim.Events);
             foreach (var e in _sim.Events)
+            {
                 if (e.Type == GameEventType.WaveSpawned) _waveToAnnounce = e.Value;
+                else if (e.Type == GameEventType.HoleClosing && praise) praise.Show();
+            }
             // Booster chờ chạm mục tiêu sẽ đè lớp tối của hướng dẫn trong Refresh, nên hướng dẫn không cần tự ẩn.
             _tutorial.Tick(_sim.Events, _boosters.BoardInputOpen);
             _idleHint.Tick(_input.IsPressing || _sim.DraggingBlockId >= 0, _boosters.BoardInputOpen, _tutorial.Active);
@@ -251,7 +257,7 @@ namespace HoleOut.Runtime
 
         void LateUpdate()
         {
-            if (_sim != null && _cameraFitter.ScreenChanged) _cameraFitter.Fit(_view, cameraPitch);
+            if (_sim != null && _cameraFitter.ScreenChanged) _cameraFitter.Fit(_view, cameraPitch, screenLayout);
         }
 
         void UpdateHud()

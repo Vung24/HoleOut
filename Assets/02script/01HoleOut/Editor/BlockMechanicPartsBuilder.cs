@@ -15,9 +15,9 @@ namespace HoleOut.EditorTools
     public static class BlockMechanicPartsBuilder
     {
         const string Folder = "Assets/03prefab/Gameplay/Mechanics";
-        const string IceMaterialPath = "Assets/04art/Material/Ice.mat";
-        const string ArrowSpritePath = "Assets/04art/GameplayUI/Mechanics/AxisHalfArrow.png";
-        const string ShardMeshPath = "Assets/04art/BoardBlock/IceShard.asset";
+        const string IceMaterialPath = "Assets/04art/Shared/Materials/Ice.mat";
+        const string ArrowSpritePath = "Assets/04art/UI/Gameplay/Mechanics/AxisHalfArrow.png";
+        const string ShardMeshPath = "Assets/04art/Gameplay/BoardBlock/IceShard.asset";
         const int ShardCount = 10;
         // Mũi tên vẽ trên mặt khối, dưới chữ số (30) và trên thân khối.
         const int ArrowSortingOrder = 5;

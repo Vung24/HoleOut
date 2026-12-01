@@ -13,8 +13,8 @@ namespace HoleOut.EditorTools
     public static class BoardBlockPrefabBuilder
     {
         public const string PrefabPath = "Assets/03prefab/Gameplay/BoardBlock.prefab";
-        const string Art = "Assets/04art/BoardArtKit/Textures/Blocks/Blue/";
-        const string ResourcesPath = "Assets/04art/BoardBlock";
+        const string Art = "Assets/04art/Gameplay/BoardArtKit/Textures/Blocks/Blue/";
+        const string ResourcesPath = "Assets/04art/Gameplay/BoardBlock";
 
         // Mảnh cạnh của art kit: 32px ứng với EdgeTile trên khối 1 ô = 1 đơn vị.
         const float EdgeTile = 0.24f;

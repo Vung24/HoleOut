@@ -18,6 +18,10 @@ namespace HoleOut.Core
         public bool Validate = true;
         /// <summary>Đo mồi và số lần dời trên bàn. Tắt khi chỉ cần đo số và đợt.</summary>
         public bool AnalyzeBoard = true;
+        /// <summary>Bỏ qua mô phỏng ngẫu nhiên nếu màn không có lời giải bền (tiết kiệm thời gian khi tự thiết kế).</summary>
+        public bool SkipRandomIfUnsolvable;
+        /// <summary>Khi đo từng bước chỉ kiểm tra lựa chọn cùng màu khác số (nhanh hơn nhiều cho vòng tìm số khối).</summary>
+        public bool SameColorTrapsOnly;
         public CancellationToken Cancel;
     }
 
@@ -31,7 +35,7 @@ namespace HoleOut.Core
         public static DifficultyReport Analyze(LevelData level, LevelSolution solution = null, DifficultyOptions options = null)
         {
             options = options ?? new DifficultyOptions();
-            var report = new DifficultyReport();
+            var report = new DifficultyReport { analysisVersion = DifficultyReport.CurrentAnalysisVersion };
 
             var errors = options.Validate ? LevelValidator.Validate(level) : new List<string>();
             if (errors.Count > 0)
@@ -44,12 +48,17 @@ namespace HoleOut.Core
             var models = OrderSearch.CreateModels(level);
             var model = models[0];
             var oracle = new WinOracle(model, options.Cancel);
+            var pictureColors = new HashSet<char>();
+            foreach (var row in level.grid) foreach (char color in row) pictureColors.Add(color);
+            report.pictureColors = pictureColors.Count;
 
-            MeasureRandom(model, options, report);
+            if (!options.SkipRandomIfUnsolvable) MeasureRandom(model, options, report);
             MeasureGreedy(model, report);
 
             var order = PickReference(level, solution, models, oracle, options, report);
             if (order == null) return report;
+
+            if (options.SkipRandomIfUnsolvable) MeasureRandom(model, options, report);
 
             report.solvable = true;
             report.referenceOrder = order;
@@ -141,22 +150,30 @@ namespace HoleOut.Core
             report.randomWins = wins;
         }
 
-        static void MeasureGreedy(DrainModel model, DifficultyReport report)
+        internal static void MeasureGreedy(DrainModel model, DifficultyReport report)
         {
             var exposed = new Dictionary<string, int>();
             var choices = new List<int>();
             foreach (GreedyPolicy policy in Enum.GetValues(typeof(GreedyPolicy)))
             {
                 var s = model.Initial();
+                int peakDock = 0, tightSteps = 0;
                 while (s.Status == DrainStatus.Playing)
                 {
                     model.Choices(s, choices);
                     if (choices.Count == 0) break;
                     model.CountExposed(s, exposed);
                     model.LaunchInPlace(s, Pick(model, policy, choices, exposed));
+                    if (s.Dock.Count > peakDock) peakDock = s.Dock.Count;
+                    if (s.Status == DrainStatus.Playing && s.Dock.Count >= model.Slots - 1) tightSteps++;
                 }
                 bool won = s.Status == DrainStatus.Won;
-                report.greedy.Add(new GreedyResult { policy = policy, won = won, launched = s.LaunchCount });
+                if (!won) peakDock = model.Slots;
+                report.greedy.Add(new GreedyResult
+                {
+                    policy = policy, won = won, launched = s.LaunchCount,
+                    peakDock = peakDock, tightDockSteps = tightSteps
+                });
                 if (!won) report.greedyLosses++;
             }
         }
@@ -194,6 +211,9 @@ namespace HoleOut.Core
         {
             var s = model.Initial();
             var choices = new List<int>();
+            var exposed = new Dictionary<string, int>();
+            var exposedAfter = new Dictionary<string, int>();
+            var losingColors = new Dictionary<string, bool>();
             foreach (int id in order)
             {
                 var correct = model.Blocks[id];
@@ -203,16 +223,33 @@ namespace HoleOut.Core
                 };
                 model.Choices(s, choices);
                 step.choices = choices.Count;
+                model.CountExposed(s, exposed);
+                losingColors.Clear();
+                foreach (int j in choices) losingColors[model.Blocks[j].color] = true;
+                losingColors[correct.color] = false;
                 foreach (int j in choices)
                 {
                     if (j == id) continue;
-                    var v = oracle.CanWin(model.Launch(s, j), options.OracleBudget);
+                    var other = model.Blocks[j];
+                    bool sameColorDiffCap = ReferenceEquals(other.color, correct.color) && other.capacity != correct.capacity;
+                    if (options.SameColorTrapsOnly && !sameColorDiffCap) continue;
+                    var next = model.Launch(s, j);
+                    var v = oracle.CanWin(next, options.OracleBudget);
+                    if (v != WinVerdict.Lose) losingColors[other.color] = false;
                     if (v != WinVerdict.Lose) continue;
                     step.losingChoices++;
-                    var other = model.Blocks[j];
-                    if (ReferenceEquals(other.color, correct.color) && other.capacity != correct.capacity) step.wrongCapacityTraps++;
+                    if (next.Status == DrainStatus.Playing && next.Remaining < s.Remaining) step.delayedTraps++;
+                    if (sameColorDiffCap) step.wrongCapacityTraps++;
                 }
+                // Chỉ tính bẫy chọn màu khi màu đúng và màu sai đều đang lộ; khác số cùng màu không tính.
+                if (!options.SameColorTrapsOnly && exposed.ContainsKey(correct.color))
+                    foreach (var color in losingColors)
+                        if (color.Value && exposed.ContainsKey(color.Key)) step.wrongColorChoices++;
+                step.tightDockDecision = choices.Count > 1 && step.losingChoices > 0 && model.Slots - s.Dock.Count == 1;
                 model.LaunchInPlace(s, id);
+                model.CountExposed(s, exposedAfter);
+                foreach (var color in exposedAfter.Keys)
+                    if (color != correct.color && !exposed.ContainsKey(color)) step.newExposedColors++;
                 step.freeSlotsAfter = model.Slots - s.Dock.Count;
                 report.steps.Add(step);
             }
@@ -260,6 +297,12 @@ namespace HoleOut.Core
                 }
 
                 if (target.Frozen) { report.boardError = $"Bước {k + 1}: khối {target.id} còn {target.ice} lớp băng."; return; }
+                List<BlockData> openingBoard = null;
+                if (k == 0)
+                {
+                    openingBoard = new List<BlockData>();
+                    foreach (var b in board) openingBoard.Add(b.Copy());
+                }
                 var moves = BoardReach.Unlock(target, board, level.gates, options.BoardStateLimit);
                 if (moves == null)
                 {
@@ -267,6 +310,10 @@ namespace HoleOut.Core
                     return;
                 }
                 step.unlockMoves = moves.Count;
+                if (k == 0) report.initialUnlockMoves = BoardReach.MinimumUnlockMoves(openingBoard, level.gates, moves.Count, options.BoardStateLimit);
+                var blockers = new HashSet<int>();
+                foreach (var move in moves) blockers.Add(move.Block);
+                step.unlockBlockers = blockers.Count;
                 board.Remove(target);
                 BlockBoard.ThawAfterExit(board);
                 model.LaunchInPlace(s, id);
@@ -277,14 +324,26 @@ namespace HoleOut.Core
         static void Aggregate(DifficultyReport report)
         {
             int run = 0;
-            foreach (var st in report.steps)
+            for (int index = 0; index < report.steps.Count; index++)
             {
+                var st = report.steps[index];
                 report.wrongCapacityTraps += st.wrongCapacityTraps;
+                if (st.tightDockDecision) report.tightDockSteps++;
+                if (st.delayedTraps > 0) report.delayedTrapSteps++;
+                if (st.wrongColorChoices > 0) report.colorOrderSteps++;
+                if (st.newExposedColors > 0) report.colorUnlockSteps++;
                 if (st.wave == 0) report.wrongCapacityTrapsWave1 += st.wrongCapacityTraps;
                 if (report.boardAnalyzed)
                 {
                     if (st.baitBlocks > 0) report.baitSteps++;
                     report.totalUnlockMoves += st.unlockMoves;
+                    if (st.unlockMoves > 0) report.unlockSteps++;
+                    if (st.unlockMoves >= 2) report.multiMoveUnlockSteps++;
+                    if (index < DifficultyReport.OpeningStepCount)
+                    {
+                        report.openingUnlockMoves += st.unlockMoves;
+                        if (st.baitBlocks > 0) report.openingBaitSteps++;
+                    }
                 }
                 run = st.HasPressure(report.boardAnalyzed) ? 0 : run + 1;
                 report.longestBreather = Math.Max(report.longestBreather, run);

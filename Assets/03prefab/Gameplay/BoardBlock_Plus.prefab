@@ -817,7 +817,7 @@ MonoBehaviour:
   - {fileID: 1889715470803776013}
   - {fileID: 3313803878556819507}
   holeCenter: {x: 0, y: 0.38, z: 0}
-  labelDiameter: 0.42
+  labelDiameter: 0.567
   baseVertexGreen: 0.73333335
   bodyHeight: 0.25
   bevelWidth: 0.045
@@ -3425,8 +3425,8 @@ Transform:
   m_GameObject: {fileID: 5861021571348854024}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.3, z: 0.96}
-  m_LocalScale: {x: 0.88, y: 0.88, z: 0.88}
+  m_LocalPosition: {x: 0, y: 0.3, z: 0}
+  m_LocalScale: {x: 1.188, y: 1.188, z: 1.188}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 7475797039596094373}

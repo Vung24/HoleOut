@@ -4,6 +4,7 @@
     "references": [
         "HoleOut.Core",
         "HoleOut.Runtime",
+        "HoleOut.Editor",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

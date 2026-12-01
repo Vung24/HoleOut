@@ -31,9 +31,34 @@ namespace HoleOut.Tests
         }
 
         [Test]
+        public void BoardReach_UnlocksWithOverTwentyTwoBlocksAcrossEightColumns()
+        {
+            var blocks = new List<BlockData>();
+            for (int i = 0; i < 22; i++)
+            {
+                var fixedBlock = Block(i, i % DragSolver.BoardWidth, i / DragSolver.BoardWidth, "B", 1);
+                fixedBlock.ice = 1;
+                blocks.Add(fixedBlock);
+            }
+            var target = Block(22, 6, 5, "R", 1);
+            var blocker = Block(23, 7, 5, "B", 1);
+            blocks.Add(target);
+            blocks.Add(blocker);
+            var gates = new List<GateData> { Gate("R", GateSide.Right, 5), Gate("B", GateSide.Bottom, 7) };
+            Assert.IsFalse(BoardReach.CanExit(target, blocks, gates));
+            var moves = BoardReach.Unlock(target, blocks, gates, 1000);
+            Assert.IsNotNull(moves);
+            Assert.AreEqual(1, moves.Count);
+            Assert.AreEqual(blocker.id, moves[0].Block);
+            Assert.IsTrue(BoardReach.CanExit(target, blocks, gates));
+        }
+
+        [Test]
         public void BoardSpace_KeepsTopEdgeAndCentersAllRows()
         {
+            Assert.AreEqual(8, DragSolver.BoardWidth);
             Assert.AreEqual(6, DragSolver.BoardHeight);
+            Assert.AreEqual(-8 * HoleOut.Runtime.BoardSpace.BoardCell / 2, HoleOut.Runtime.BoardSpace.BoardStartX, 0.0001f);
             Assert.AreEqual(1.77f, HoleOut.Runtime.BoardSpace.BoardStartZ, 0.0001f);
             Assert.AreEqual(HoleOut.Runtime.BoardSpace.BoardStartZ + DragSolver.BoardHeight * HoleOut.Runtime.BoardSpace.BoardCell / 2,
                 HoleOut.Runtime.BoardSpace.BoardCenterZ, 0.0001f);
@@ -121,19 +146,33 @@ namespace HoleOut.Tests
         [Test]
         public void Simulation_DragCannotExitThroughObstacle()
         {
+            int rightCol = DragSolver.BoardWidth - 1;
+            int beyondRight = DragSolver.BoardWidth;
             var sim = Sim(new List<GateData> { Gate("R", GateSide.Right, 0) }, 5,
                 Block(1, 0, 0, "R", 1), Block(2, 2, 0, "B", 1));
             Assert.IsTrue(sim.BeginDrag(1));
 
-            var stopped = sim.DragTo(6, 0);
+            var stopped = sim.DragTo(beyondRight, 0);
             Assert.IsNull(stopped.Exit);
             Assert.IsTrue(stopped.Blocked);
             Assert.AreEqual(1, sim.DraggingBlockId);
             Assert.AreEqual(0, sim.Dock.Flying.Count);
 
-            Assert.AreEqual(5, sim.DragTo(5, 1).SnapX);
-            Assert.IsNotNull(sim.DragTo(6, 0).Exit);
+            Assert.AreEqual(rightCol, sim.DragTo(rightCol, 1).SnapX);
+            Assert.IsNotNull(sim.DragTo(beyondRight, 0).Exit);
             Assert.AreEqual(1, sim.Dock.Flying.Count);
+        }
+
+        [Test]
+        public void Exit_WorksAtEighthColumnTopAndBottomGates()
+        {
+            var topBlock = Block(1, 7, 0, "R", 1);
+            var topGates = new List<GateData> { Gate("R", GateSide.Top, 7) };
+            Assert.AreSame(topGates[0], DragSolver.Drag(topBlock, new List<BlockData> { topBlock }, topGates, 7, 0, 7, -1, false).Exit);
+
+            var bottomBlock = Block(2, 7, 5, "B", 1);
+            var bottomGates = new List<GateData> { Gate("B", GateSide.Bottom, 7) };
+            Assert.AreSame(bottomGates[0], DragSolver.Drag(bottomBlock, new List<BlockData> { bottomBlock }, bottomGates, 7, 5, 7, 6, false).Exit);
         }
 
         [Test]

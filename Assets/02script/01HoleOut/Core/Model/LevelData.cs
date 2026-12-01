@@ -11,7 +11,7 @@ namespace HoleOut.Core
     /// <summary>Hướng khối được phép trượt. Horizontal: chỉ trái/phải; Vertical: chỉ lên/xuống.</summary>
     public enum BlockAxis { Free, Horizontal, Vertical }
 
-    /// <summary>Một khối trên bàn 6×6. Màu là mã một ký tự trong tranh.</summary>
+    /// <summary>Một khối trên bàn 8×6. Màu là mã một ký tự trong tranh.</summary>
     [Serializable]
     public class BlockData
     {
@@ -29,11 +29,26 @@ namespace HoleOut.Core
 
         public bool Frozen => ice > 0;
 
-        /// <summary>Khối chỉ trượt theo một trục; cổng ở hai cạnh còn lại không nhận khối. Khối 1×1 không khóa trục.</summary>
+        /// <summary>Khối chỉ trượt theo một trục; cổng ở hai cạnh còn lại không nhận khối. Trục cho phép theo hình: xem <see cref="AllowsAxis"/>.</summary>
         public BlockAxis axis;
 
-        /// <summary>Khối 1×1 không có chỗ cho dấu trục quanh hố nên không được khóa trục.</summary>
-        public bool CanLockAxis => !(w == 1 && h == 1);
+        /// <summary>
+        /// Trục hình này được khóa: 1×1 và chữ L không khóa trục; chữ T chỉ khóa ngang (dọc theo hàng dưới đủ ba ô);
+        /// dấu + và khối chữ nhật khóa được cả hai trục.
+        /// </summary>
+        public bool AllowsAxis(BlockAxis a)
+        {
+            if (a == BlockAxis.Free) return true;
+            if (w == 1 && h == 1) return false;
+            switch (shape)
+            {
+                case BlockShape.L: return false;
+                case BlockShape.T: return a == BlockAxis.Horizontal;
+                default: return true;
+            }
+        }
+
+        public bool CanLockAxis => AllowsAxis(BlockAxis.Horizontal) || AllowsAxis(BlockAxis.Vertical);
 
         /// <summary>Khối được dịch theo hướng (dx, dy) không. Đây là nơi duy nhất quyết định luật trục.</summary>
         public bool MovesAlong(double dx, double dy) =>

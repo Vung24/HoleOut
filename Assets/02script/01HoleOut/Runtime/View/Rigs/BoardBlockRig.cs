@@ -351,6 +351,43 @@ namespace HoleOut.Runtime
             solidRenderer.SetPropertyBlock(_solidColor);
         }
 
+        static readonly int[] FaceColorIds =
+        {
+            Shader.PropertyToID("_Color"), Shader.PropertyToID("_HighlightColor"),
+            Shader.PropertyToID("_EdgeColor"), Shader.PropertyToID("_FrontColor")
+        };
+
+        /// <summary>Chép 4 màu mặt khối đang hiển thị (trên, vát, cạnh, trước) sang <paramref name="into"/>.</summary>
+        public bool CopyFaceColors(MaterialPropertyBlock into)
+        {
+            if (_solidColor == null) return false;
+            foreach (int id in FaceColorIds) into.SetColor(id, _solidColor.GetColor(id));
+            return true;
+        }
+
+        static readonly int ClipPlaneId = Shader.PropertyToID("_ClipPlane");
+        MaterialPropertyBlock _clipBlock;
+        Renderer[] _clipRenderers;
+
+        /// <summary>
+        /// Ẩn phần thân nằm phía trước mặt phẳng (thế giới) qua <paramref name="point"/> với pháp tuyến <paramref name="normal"/>:
+        /// dùng khi khối đi qua cổng. Số trên khối được ẩn luôn.
+        /// </summary>
+        public void SetClipPlane(Vector3 point, Vector3 normal)
+        {
+            if (label) label.enabled = false;
+            _clipRenderers ??= GetComponentsInChildren<Renderer>(false);
+            _clipBlock ??= new MaterialPropertyBlock();
+            var plane = new Vector4(normal.x, normal.y, normal.z, Vector3.Dot(normal, point));
+            foreach (var r in _clipRenderers)
+            {
+                if (!r || r == (Renderer)label?.GetComponent<Renderer>()) continue;
+                r.GetPropertyBlock(_clipBlock);
+                _clipBlock.SetVector(ClipPlaneId, plane);
+                r.SetPropertyBlock(_clipBlock);
+            }
+        }
+
         void SetHoleColor(Color color)
         {
             // Khối sáng (trắng, vàng nhạt) dùng vành tối hơn một chút để vẫn tách khỏi mặt khối.

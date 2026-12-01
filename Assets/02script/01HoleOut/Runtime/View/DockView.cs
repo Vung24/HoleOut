@@ -6,7 +6,7 @@ namespace HoleOut.Runtime
     /// <summary>Khay chờ: khay bo góc từ prefab và một hốc (prefab ô chờ) cho mỗi vị trí đặt hố.</summary>
     public sealed class DockView
     {
-        const float Depth = 1.7f;
+        const float Depth = 1.52f;
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         readonly float _socketFill;
         readonly DockVisuals _visuals;
@@ -21,9 +21,12 @@ namespace HoleOut.Runtime
         bool _rimTinted;
 
         readonly Transform _root;
+        readonly TrayRig _tray;
         readonly Transform[] _slots = new Transform[Dock.MaxSlotsLimit];
         readonly float _slotUnit;
         int _shownCount = -1;
+
+        public TrayRig Tray => _tray;
 
         public DockView(Transform parent, float width, DockVisuals visuals)
         {
@@ -36,6 +39,7 @@ namespace HoleOut.Runtime
             var tray = Object.Instantiate(visuals.TrayPrefab, _root);
             tray.name = "Tray";
             tray.SetBounds(-width / 2, width / 2, z - Depth / 2, z + Depth / 2);
+            _tray = tray;
             _rim = tray.rimLayer ? tray.rimLayer.GetComponent<MeshRenderer>() : null;
             var rimMaterial = _rim ? _rim.sharedMaterial : null;
             if (rimMaterial && rimMaterial.HasProperty(BaseColorId)) _rimColor = rimMaterial.GetColor(BaseColorId);
@@ -146,7 +150,7 @@ namespace HoleOut.Runtime
 
         public void Clear()
         {
-            if (_root) Object.Destroy(_root.gameObject);
+            if (_root) { if (Application.isPlaying) Object.Destroy(_root.gameObject); else Object.DestroyImmediate(_root.gameObject); }
         }
     }
 }

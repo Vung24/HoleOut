@@ -78,7 +78,7 @@ MonoBehaviour:
         capacity: 102
         mystery: 0
         ice: 0
-        axis: 2
+        axis: 0
       - id: 3
         gx: 3
         gy: 0
@@ -181,54 +181,28 @@ MonoBehaviour:
   tutorialFirstDrag: 0
   solution:
     levelId: holeout-p53-cactus
-    dataVersion: 1666268126
+    dataVersion: 875622672
     verifiedMode: 1
     seed: 1
     steps:
-    - kind: 0
-      block: 6
-      path:
-      - x: 2
-        y: 0
-      door: 0
-    - kind: 0
-      block: 9
-      path:
-      - x: 5
-        y: 3
-      door: 0
-    - kind: 0
-      block: 7
-      path:
-      - x: 4
-        y: 3
-      door: 0
-    - kind: 0
-      block: 2
-      path:
-      - x: 2
-        y: 2
-      door: 0
-    - kind: 0
-      block: 3
-      path:
-      - x: 2
-        y: 0
-      door: 0
     - kind: 1
       block: 0
       path:
       - x: 5
         y: 2
-      - x: 5
+      - x: 6
+        y: 2
+      - x: 6
         y: 1
+      - x: 6
+        y: 0
       - x: 5
         y: 0
       door: 0
     - kind: 0
       block: 4
       path:
-      - x: 0
+      - x: 2
         y: 3
       door: 0
     - kind: 1
@@ -236,39 +210,63 @@ MonoBehaviour:
       path:
       - x: 1
         y: 2
+      - x: 1
+        y: 3
+      - x: 1
+        y: 4
       door: 1
     - kind: 1
       block: 2
-      path: []
+      path:
+      - x: 1
+        y: 1
+      - x: 0
+        y: 1
+      - x: 0
+        y: 2
+      - x: 0
+        y: 3
+      - x: 1
+        y: 3
+      - x: 1
+        y: 4
       door: 1
     - kind: 1
       block: 3
       path:
-      - x: 2
+      - x: 4
+        y: 0
+      - x: 5
+        y: 0
+      - x: 5
         y: 1
-      - x: 1
-        y: 1
-      - x: 1
+      - x: 5
         y: 2
+      - x: 5
+        y: 3
+      - x: 5
+        y: 4
+      - x: 4
+        y: 4
+      - x: 3
+        y: 4
+      - x: 2
+        y: 4
+      - x: 1
+        y: 4
       door: 1
     - kind: 0
       block: 5
       path:
-      - x: 1
-        y: 1
-      door: 0
-    - kind: 0
-      block: 5
-      path:
       - x: 2
-        y: 1
+        y: 0
       door: 0
     - kind: 1
       block: 4
       path:
-      - x: 0
+      - x: 2
         y: 2
-      - x: 0
+      - x: 2
         y: 1
       - x: 1
         y: 1
@@ -284,6 +282,8 @@ MonoBehaviour:
     - kind: 1
       block: 5
       path:
+      - x: 2
+        y: 1
       - x: 1
         y: 1
       - x: 0
@@ -294,6 +294,8 @@ MonoBehaviour:
     - kind: 1
       block: 6
       path:
+      - x: 3
+        y: 1
       - x: 2
         y: 1
       - x: 1
@@ -306,10 +308,8 @@ MonoBehaviour:
     - kind: 1
       block: 7
       path:
-      - x: 4
+      - x: 3
         y: 2
-      - x: 4
-        y: 1
       - x: 3
         y: 1
       - x: 2
@@ -320,12 +320,6 @@ MonoBehaviour:
         y: 1
       - x: 0
         y: 0
-      door: 0
-    - kind: 0
-      block: 9
-      path:
-      - x: 5
-        y: 2
       door: 0
     - kind: 1
       block: 8
@@ -336,22 +330,26 @@ MonoBehaviour:
         y: 0
       - x: 4
         y: 0
-      - x: 4
-        y: 1
-      - x: 4
-        y: 2
-      - x: 4
-        y: 3
       - x: 5
+        y: 0
+      - x: 6
+        y: 0
+      - x: 7
+        y: 0
+      - x: 7
+        y: 1
+      - x: 7
+        y: 2
+      - x: 7
         y: 3
       door: 3
     - kind: 1
       block: 9
       path:
-      - x: 5
+      - x: 4
+        y: 2
+      - x: 4
         y: 1
-      - x: 5
-        y: 0
       - x: 4
         y: 0
       - x: 3
@@ -361,8 +359,7 @@ MonoBehaviour:
       - x: 1
         y: 0
       door: 0
-  lastReplay: "G\u1EAFn Axis: L76 (d\u1ECDc), L102 (d\u1ECDc). Ch\u01A1i l\u1EA1i
-    3 l\u1EA7n \u0111\u1EC1u th\u1EAFng."
+  lastReplay: "\u0110\u00E3 g\u1EAFn kh\u1ED1i m\u1ED9t tr\u1EE5c/b\u0103ng, ch\u01A1i l\u1EA1i th\u1EAFng (13 b\u01B0\u1EDBc). Th\u1EAFng ng\u1EABu nhi\u00EAn 109/300, tham thua 0/4. Ch\u1EA1y l\u1EA1i ph\u00E2n t\u00EDch trong Level Editor \u0111\u1EC3 c\u1EADp nh\u1EADt b\u00E1o c\u00E1o."
   targetTier: "V\u1EEBa"
   lastReport:
     solvable: 1

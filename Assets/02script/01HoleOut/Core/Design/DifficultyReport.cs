@@ -23,6 +23,10 @@ namespace HoleOut.Core
         public bool won;
         /// <summary>Số khối đã đưa ra khi thua (bằng tổng số khối nếu thắng).</summary>
         public int launched;
+        /// <summary>Số hố nhiều nhất từng nằm cùng lúc trên khay trong lượt chơi tham.</summary>
+        public int peakDock;
+        /// <summary>Số lượt chơi tham mà khay chỉ còn đúng 1 chỗ trống.</summary>
+        public int tightDockSteps;
     }
 
     /// <summary>Một bước của thứ tự tham chiếu.</summary>
@@ -37,6 +41,12 @@ namespace HoleOut.Core
         public int wrongCapacityTraps;
         /// <summary>Số lựa chọn khác (mọi màu) mà lấy là hết đường thắng.</summary>
         public int losingChoices;
+        /// <summary>Lựa chọn sai vẫn ăn được ô và chưa kẹt ngay, nhưng không còn đường thắng.</summary>
+        public int delayedTraps;
+        /// <summary>Số màu khác đang lộ mà mọi khối có thể chọn của màu đó đều làm mất đường thắng.</summary>
+        public int wrongColorChoices;
+        /// <summary>Số màu khác mới lộ sau khi lấy khối tham chiếu.</summary>
+        public int newExposedColors;
         public int choices;
         /// <summary>Bàn: số khối khác ra được cổng ngay.</summary>
         public int directBlocks;
@@ -46,8 +56,11 @@ namespace HoleOut.Core
         public int wrongCapacityBait;
         /// <summary>Bàn: số lần dời ít nhất để khối đúng ra cổng; -1 nếu không ra được.</summary>
         public int unlockMoves = -1;
+        public int unlockBlockers;
         /// <summary>Chỗ khay còn trống sau khi lắng.</summary>
         public int freeSlotsAfter;
+        /// <summary>Khay chỉ còn một chỗ trước lượt có nhiều lựa chọn, ít nhất một lựa chọn sai.</summary>
+        public bool tightDockDecision;
 
         public bool HasPressure(bool boardAnalyzed) => wrongCapacityTraps > 0 || (boardAnalyzed ? baitBlocks > 0 : losingChoices > 0);
     }
@@ -56,6 +69,9 @@ namespace HoleOut.Core
     [Serializable]
     public class DifficultyReport
     {
+        public const int CurrentAnalysisVersion = 2;
+        public const int OpeningStepCount = 3;
+        public int analysisVersion;
         public bool solvable;
         /// <summary>Thứ tự tham chiếu thắng với cả 4 kiểu duyệt ô.</summary>
         public bool robust;
@@ -79,12 +95,33 @@ namespace HoleOut.Core
         public string boardError;
         public int baitSteps;
         public int totalUnlockMoves;
+        public int unlockSteps;
+        /// <summary>Số lượt cần dời khối khác ít nhất hai ô để mở đường.</summary>
+        public int multiMoveUnlockSteps;
+        public int tightDockSteps;
+        public int delayedTrapSteps;
+        public int pictureColors;
+        public int colorOrderSteps;
+        public int colorUnlockSteps;
         public int longestBreather;
+        public int openingUnlockMoves;
+        public int openingBaitSteps;
+        public int initialUnlockMoves = -1;
 
         public List<StepReport> steps = new List<StepReport>();
         public List<string> notes = new List<string>();
 
         public float BaitStepRatio => steps.Count > 0 ? (float)baitSteps / steps.Count : 0;
+        public float UnlockStepRatio => steps.Count > 0 ? (float)unlockSteps / steps.Count : 0;
+
+        /// <summary>Điểm chọn ứng viên; tiêu chí đạt cấp vẫn phải kiểm tra riêng.</summary>
+        public double DesignScore => -Math.Log10(Math.Max(randomWins, 0.5) / Math.Max(1, randomSamples))
+            + 0.8 * wrongCapacityTraps + 2.0 * greedyLosses
+            + 0.6 * delayedTrapSteps + 0.5 * tightDockSteps
+            + 0.8 * colorOrderSteps + 0.4 * colorUnlockSteps
+            + (boardAnalyzed ? 4 * UnlockStepRatio + 0.25 * Math.Min(totalUnlockMoves, 20)
+                + 0.5 * multiMoveUnlockSteps + 2 * BaitStepRatio
+                + 2 * openingUnlockMoves + 3 * openingBaitSteps : 0);
 
         public string Summary()
         {
@@ -100,9 +137,11 @@ namespace HoleOut.Core
             sb.Append($" | người chơi tham thua {greedyLosses}/{greedy.Count}");
             sb.Append($" | bẫy sai số {wrongCapacityTraps} (đợt 1: {wrongCapacityTrapsWave1})");
             if (boardAnalyzed)
-                sb.Append($"\nBước có mồi {100f * BaitStepRatio:0}% | tổng lần dời {totalUnlockMoves} | khoảng thở dài nhất {longestBreather}");
+                sb.Append($"\nBước có mồi {100f * BaitStepRatio:0}% | tổng lần dời {totalUnlockMoves} | bước mở đường {100f * UnlockStepRatio:0}% (≥2 ô: {multiMoveUnlockSteps}) | khoảng thở dài nhất {longestBreather}");
             else if (!string.IsNullOrEmpty(boardError))
                 sb.Append($"\nBàn: {boardError}");
+            sb.Append($"\nQuyết định khay sát đầy {tightDockSteps} | bước có bẫy chưa kẹt ngay {delayedTrapSteps}");
+            sb.Append($"\nTranh {pictureColors} màu | bước phải chọn thứ tự màu {colorOrderSteps} | bước mở màu mới {colorUnlockSteps}");
             sb.Append("\nTừng bước (bẫy sai số/mồi/dời):");
             int wave = -1;
             foreach (var s in steps)
