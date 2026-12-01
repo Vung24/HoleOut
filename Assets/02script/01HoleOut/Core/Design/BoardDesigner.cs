@@ -193,8 +193,10 @@ namespace HoleOut.Core
                             if (DragSolver.Free(b, x, y, placed.blocks)) spots.Add((x, y));
                     if (spots.Count == 0) return null;
 
-                    var pick = PickSpot(spots, b, useBias, earlyTargets.Contains(b.id),
-                        earlyWrongCapBaits.Contains(b.id) || earlyBaits.Contains(b.id), rng);
+                    var pick = PickSpot(spots, b, useBias || easyExitFallback,
+                        useBias && earlyTargets.Contains(b.id),
+                        (useBias && (earlyWrongCapBaits.Contains(b.id) || earlyBaits.Contains(b.id)))
+                            || (easyExitFallback && (earlyTargets.Contains(b.id) || b.w * b.h >= 4)), rng);
                     b.gx = pick.x; b.gy = pick.y;
                     placed.blocks.Add(b);
                     colorsLen[b.color] = Math.Max(colorsLen.TryGetValue(b.color, out var l) ? l : 1, Math.Max(b.w, b.h));

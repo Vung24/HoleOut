@@ -154,35 +154,32 @@ namespace HoleOut.Core
                 }
                 if (n == null || !Valid(n, o, counts)) continue;
 
-                // Vòng lọc nhanh bằng 4 kiểu chơi tham trước khi chạy tìm lời giải bền tốn thời gian.
+                // Vòng lọc nhanh bằng 4 kiểu chơi tham trước khi chạy tìm lời giải bền.
                 if (focusTraps && best != null)
                 {
                     var quick = QuickGreedy(picture, n, o.Waves);
                     double qMetric = QuickGreedyMetric(quick);
                     int bestGreedy = best.Report.greedyLosses;
 
-                    if (bestGreedy == 0)
+                    if (quick.greedyLosses < bestGreedy)
                     {
-                        if (quick.greedyLosses == 0)
-                        {
-                            quickSkips++;
-                            if (qMetric >= curGreedyEval || rng.NextDouble() < 0.22)
-                            {
-                                cur = n;
-                                curGreedyEval = qMetric;
-                            }
-                            if (quickSkips < 25) continue;
-                            quickSkips = 0;
-                        }
-                    }
-                    else
-                    {
-                        int minAccept = quickSkips > 35 ? Math.Max(1, bestGreedy - 1) : bestGreedy;
-                        if (quick.greedyLosses < minAccept && rng.NextDouble() < 0.92)
+                        // Tránh tụt số kiểu chơi tham thua (chỉ thỉnh thoảng cho qua để thoát cực trị địa phương).
+                        if (quickSkips < 24 && rng.NextDouble() < 0.88)
                         {
                             quickSkips++;
                             continue;
                         }
+                        quickSkips = 0;
+                    }
+                    else if (bestGreedy == 0 && quick.greedyLosses == 0 && qMetric < curGreedyEval - 0.5 && quickSkips < 4)
+                    {
+                        // Khi cả hai đều 0/4 thua tham: chỉ bỏ qua nhanh vài bước lùi rõ rệt về áp lực khay,
+                        // vẫn chấm Score đều đặn để leo bẫy sai số (wrongCapacityTraps).
+                        quickSkips++;
+                        continue;
+                    }
+                    else
+                    {
                         quickSkips = 0;
                     }
                 }
@@ -459,7 +456,7 @@ namespace HoleOut.Core
                             RandomSamples = focusTraps ? 0 : 100,
                             SkipRandomIfUnsolvable = true,
                             SameColorTrapsOnly = focusTraps,
-                            SearchNodeLimit = 7000, OracleBudget = 6000, Cancel = cts.Token
+                            SearchNodeLimit = 12000, OracleBudget = 8000, Cancel = cts.Token
                         });
                     }
                     catch (OperationCanceledException) when (!o.Cancel.IsCancellationRequested)
@@ -475,8 +472,8 @@ namespace HoleOut.Core
             var order = new List<int>();
             foreach (int idx in report.referenceOrder) order.Add(flat[idx].id);
 
-            // Hãm dần thưởng bẫy sai số sau ngưỡng 8 để không đánh đổi số kiểu chơi tham thua lấy quá nhiều bẫy phụ.
-            double trapTerm = Math.Min(report.wrongCapacityTraps, 8) + 0.25 * Math.Max(0, report.wrongCapacityTraps - 8);
+            // Hãm dần thưởng bẫy sai số sau ngưỡng 10 để vừa đẩy bẫy sai số cao vừa không đánh đổi số kiểu chơi tham thua.
+            double trapTerm = Math.Min(report.wrongCapacityTraps, 10) + 0.3 * Math.Max(0, report.wrongCapacityTraps - 10);
             double greedyPressure = 0;
             if (focusTraps)
             {
@@ -484,16 +481,17 @@ namespace HoleOut.Core
                 {
                     if (!g.won) continue;
                     // Tạo dốc liên tục khi người chơi tham bị ép sát đầy khay, dẫn đường tới chỗ làm thua hẳn.
-                    greedyPressure += 0.4 * g.peakDock + 0.12 * Math.Min(g.tightDockSteps, 6);
+                    greedyPressure += 0.45 * g.peakDock + 0.14 * Math.Min(g.tightDockSteps, 6);
                 }
             }
+            double extraPressure = focusTraps ? 0.35 * report.tightDockSteps + 0.45 * report.delayedTrapSteps : 0;
             double comboBonus = focusTraps && report.greedyLosses >= 3 && report.wrongCapacityTraps >= 3
-                ? 2.5 * (report.greedyLosses - 2) + 0.6 * Math.Min(report.wrongCapacityTraps, 8) : 0;
+                ? 3.0 * (report.greedyLosses - 2) + 0.6 * Math.Min(report.wrongCapacityTraps, 10) : 0;
 
             double objective = report.DesignScore
                 + o.GreedyLossWeight * report.greedyLosses
                 + o.TrapWeight * trapTerm
-                + greedyPressure + comboBonus;
+                + greedyPressure + extraPressure + comboBonus;
 
             return new CapsDesignResult
             {
@@ -575,7 +573,7 @@ namespace HoleOut.Core
                 return new List<int> { first, second };
             }
 
-            // Từ 3 mảnh trở lên: đặt một mảnh nhỏ làm mồi, một mảnh bám mốc (nếu có), phần còn lại chia hợp lệ.
+            // Từ 3 mảnh trở lên: khi không có mốc, ưu tiên mẫu [mồi nhỏ 1, mồi nhỏ 2, ..., mảnh lớn] để sinh nhiều bẫy sai số.
             var caps = new List<int>(pieces);
             int rem = total;
             int left = pieces;
@@ -586,6 +584,27 @@ namespace HoleOut.Core
                 caps.Add(a);
                 rem -= a;
                 left--;
+            }
+
+            if (anchor <= 0 && rng.NextDouble() < 0.72)
+            {
+                int curSmall = minCap + rng.Next(0, 3);
+                bool ok = true;
+                for (int sIdx = 0; sIdx < pieces - 1; sIdx++)
+                {
+                    if (curSmall > maxCap) { ok = false; break; }
+                    caps.Add(curSmall);
+                    rem -= curSmall;
+                    curSmall += gap + rng.Next(0, 4);
+                }
+                if (ok && rem >= minCap && rem <= maxCap && (o.Waves > 1 || !HasGapConflict(caps, rem, gap)))
+                {
+                    caps.Add(rem);
+                    return caps;
+                }
+                caps.Clear();
+                rem = total;
+                left = pieces;
             }
 
             // Thêm mảnh mồi nhỏ ở gần minCap để dụ các kiểu chơi tham lấy số nhỏ.
@@ -858,7 +877,8 @@ namespace HoleOut.Core
                     : colors[rng.Next(colors.Count)];
                 int curPieces = 0;
                 foreach (var b in n) if (b.color == c) curPieces++;
-                int targetPieces = rng.NextDouble() < 0.65 ? 2 : Math.Max(2, curPieces);
+                int targetPieces = rng.NextDouble() < 0.45 ? 2
+                    : (rng.NextDouble() < 0.5 && n.Count < o.MaxPerWave * o.Waves ? Math.Min(o.MaxPiecesPerColor, Math.Max(3, curPieces + 1)) : Math.Max(2, curPieces));
                 var caps = BuildBaitCaps(counts[c], targetPieces, 0, o, rng);
                 if (caps == null) return null;
                 n = ReplaceColor(n, c, caps, o, rng);
@@ -928,14 +948,14 @@ namespace HoleOut.Core
                 int toPieces = pieceCounts[to] + 1;
                 bool toMulti = layers.Boundaries[to].Count > 0;
                 List<int> newCaps;
-                if (toMulti)
+                if (toMulti && !(firstRow[to] > 0 && counts[to] >= 120 && rng.NextDouble() < 0.35))
                 {
                     int anchor = rng.NextDouble() < 0.6 ? layers.Boundaries[to][rng.Next(layers.Boundaries[to].Count)] + rng.Next(0, 6) : 0;
                     newCaps = BuildBaitCaps(counts[to], toPieces, anchor, o, rng) ?? BuildBaitCaps(counts[to], toPieces, 0, o, rng);
                 }
                 else
                 {
-                    // Màu một lớp lớn (như màu trên đỉnh): chia đều hơn để hạ khối lớn nhất xuống, tránh giải cứu người chơi tham chọn số to.
+                    // Màu lớn ở phần trên: chia đều hơn để hạ khối lớn nhất xuống, tránh giải cứu người chơi tham chọn số to.
                     double avg = counts[to] / (double)toPieces;
                     int minCap = Math.Max(o.MinSplitPiece, (int)Math.Ceiling(avg * o.MinPieceRatio));
                     int maxCap = (int)Math.Floor(avg * o.MaxPieceRatio);
