@@ -35,7 +35,8 @@ namespace HoleOut.Runtime
         Vector3 _faceScale;
         bool _faceScaleReady;
 
-        const float DisabledAlpha = 0.55f;
+        [SerializeField, Range(0.3f, 1f), Tooltip("Độ rõ của nút khi chưa dùng được; giữ viền và icon đủ nổi trên nền tím.")]
+        float _unavailableAlpha = 0.85f;
 
         /// <summary>Ẩn nút trong lúc icon booster mới đang bay về; hiện lại thì nảy một nhịp.</summary>
         public void SetHidden(bool hidden)
@@ -79,7 +80,7 @@ namespace HoleOut.Runtime
             if (!_faceImage) _faceImage = _face.GetComponent<Image>();
             if (_faceImage.enabled == locked) _faceImage.enabled = !locked;
             bool available = (count > 0 || buyable) && (usable || selected);
-            _group.alpha = _hidden ? 0 : locked || available ? 1 : DisabledAlpha;
+            _group.alpha = _hidden ? 0 : locked || available ? 1 : _unavailableAlpha;
             if (_selected.activeSelf != selected) _selected.SetActive(selected);
             // Nút đang chọn nhún nhẹ để báo đang chờ chạm mục tiêu.
             float pulse = selected ? 1 + 0.05f * Mathf.Sin(Time.unscaledTime * 8) : 1;

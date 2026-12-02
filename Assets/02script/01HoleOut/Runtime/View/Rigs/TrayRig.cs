@@ -7,6 +7,8 @@ namespace HoleOut.Runtime
     public class TrayRig : MonoBehaviour
     {
         public MeshFilter baseLayer, rimLayer, surfaceLayer;
+        [Tooltip("Khung PNG 9-slice gắn sẵn trên prefab; chỉ thay đổi kích thước theo khay.")]
+        public SpriteRenderer frameArt;
         [Min(0.02f)] public float cornerRadius = 0.22f;
         [Min(0.01f)] public float borderWidth = 0.11f;
         readonly List<Mesh> _ownedMeshes = new List<Mesh>();
@@ -26,7 +28,8 @@ namespace HoleOut.Runtime
             float border = Mathf.Min(borderWidth, Mathf.Min(width, depth) * 0.2f);
             float radius = Mathf.Clamp(cornerRadius, border, Mathf.Min(width, depth) / 2);
             Assign(baseLayer, Panel(width, depth, radius, -0.095f, -0.04f, 0.025f, 0));
-            Assign(rimLayer, Panel(width, depth, radius, -0.055f, 0.035f, 0.025f, border));
+            if (frameArt) frameArt.size = new Vector2(width, depth);
+            else Assign(rimLayer, Panel(width, depth, radius, -0.055f, 0.035f, 0.025f, border));
             Assign(surfaceLayer, Panel(width - border * 2, depth - border * 2,
                 Mathf.Max(0.01f, radius - border), -0.055f, -0.005f, 0.012f, 0));
         }

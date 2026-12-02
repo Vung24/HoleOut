@@ -131,7 +131,7 @@ Material:
     - _MatCapMaskChannel: 0
     - _MatCapType: 0
     - _Metallic: 0
-    - _MinPixels: 2.5
+    - _MinPixels: 1
     - _Mode: 0
     - _NormalsSource: 0
     - _NormalsUVType: 0
@@ -194,11 +194,11 @@ Material:
     - _ZWrite: 1
     m_Colors:
     - _Ambient: {r: 0.62, g: 0.64, b: 0.68, a: 1}
-    - _BaseColor: {r: 0.15, g: 0.16, b: 0.3, a: 1}
+    - _BaseColor: {r: 0.09, g: 0.065, b: 0.21, a: 1}
     - _Color: {r: 0.15, g: 0.16, b: 0.3, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 0}
     - _HColor: {r: 1, g: 1, b: 1, a: 1}
-    - _LineColor: {r: 0.07, g: 0.08, b: 0.18, a: 1}
+    - _LineColor: {r: 0.045, g: 0.025, b: 0.11, a: 1}
     - _MatCapColor: {r: 1, g: 1, b: 1, a: 1}
     - _OutlineColor: {r: 0, g: 0, b: 0, a: 1}
     - _ReflectionColor: {r: 1, g: 1, b: 1, a: 1}

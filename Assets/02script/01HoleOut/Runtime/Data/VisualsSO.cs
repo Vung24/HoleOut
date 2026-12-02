@@ -163,7 +163,17 @@ namespace HoleOut.Runtime
         [Header("UI")]
         [Tooltip("Sprite bo góc 9-slice cho panel và nút.")]
         public Sprite roundedSprite;
-        public Color backgroundColor = new Color(0.62f, 0.8f, 0.9f);
+        [Tooltip("Màu nền dự phòng của camera và màu chuyển scene; cùng tông với mép gradient.")]
+        public Color backgroundColor = new Color(0.43f, 0.34f, 0.66f);
+
+        [Header("Nền gameplay")]
+        public Color backgroundCenterColor = new Color(0.20f, 0.13f, 0.38f);
+        public Color backgroundEdgeColor = new Color(0.43f, 0.34f, 0.66f);
+        public Vector2 backgroundCenter = new Vector2(0.5f, 0.5f);
+        [Min(0.01f), Tooltip("Bán kính theo chiều ngắn màn hình; 0.5 bằng nửa chiều ngắn.")]
+        public float backgroundRadius = 1.15f;
+        [Range(0.1f, 4f), Tooltip("Số mũ của khoảng cách: lớn hơn giữ vùng tâm đậm rộng hơn.")]
+        public float backgroundFalloff = 1.2f;
 
         [Header("Màu")]
         public List<ColorVisual> colors = new List<ColorVisual>();

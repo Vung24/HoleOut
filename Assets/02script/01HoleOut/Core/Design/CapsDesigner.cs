@@ -83,12 +83,13 @@ namespace HoleOut.Core
             var watch = Stopwatch.StartNew();
             CapsDesignResult best = Valid(cur, o, counts) ? Score(picture, cur, o, false) : null;
             double curScore = best != null ? best.Score : double.PositiveInfinity;
-            double curGreedyEval = best != null ? QuickGreedyMetric(best.Report) : -1;
+            DifficultyReport curReport = best?.Report;
+            double curGreedyEval = curReport != null ? QuickGreedyMetric(curReport) : -1;
             var hallOfFame = new List<CapsDesignResult>();
             if (best != null) AddHallOfFame(hallOfFame, best);
             int it = 0, sinceBest = 0, unsolvableRun = 0, quickSkips = 0;
             double lastBestSec = 0;
-            double cycleSec = Math.Max(3.0, o.Seconds / 5.0);
+            double cycleSec = Math.Max(3.5, o.Seconds / 5.0);
 
             while (watch.Elapsed.TotalSeconds < o.Seconds)
             {
@@ -116,11 +117,13 @@ namespace HoleOut.Core
                             if (m != null && Valid(m, o, counts)) kicked = m;
                         }
                         cur = kicked;
-                        curGreedyEval = QuickGreedyMetric(QuickGreedy(picture, cur, o.Waves));
+                        curReport = QuickGreedy(picture, cur, o.Waves);
+                        curGreedyEval = QuickGreedyMetric(curReport);
                         var ks = Score(picture, cur, o, false);
                         curScore = ks != null ? ks.Score : best.Score + 3.0;
                         if (ks != null)
                         {
+                            curReport = ks.Report;
                             AddHallOfFame(hallOfFame, ks);
                             if (ks.Score < best.Score) { best = ks; curScore = ks.Score; }
                         }
@@ -131,11 +134,13 @@ namespace HoleOut.Core
                         if (Valid(fresh, o, counts))
                         {
                             cur = fresh;
-                            curGreedyEval = QuickGreedyMetric(QuickGreedy(picture, fresh, o.Waves));
+                            curReport = QuickGreedy(picture, fresh, o.Waves);
+                            curGreedyEval = QuickGreedyMetric(curReport);
                             var fs = Score(picture, fresh, o, false);
                             curScore = fs != null ? fs.Score : double.PositiveInfinity;
                             if (fs != null)
                             {
+                                curReport = fs.Report;
                                 AddHallOfFame(hallOfFame, fs);
                                 if (fs.Score < best.Score) { best = fs; }
                             }
@@ -145,7 +150,11 @@ namespace HoleOut.Core
                 }
                 else
                 {
-                    n = Mutate(cur, counts, firstRow, layers, o, rng);
+                    // 30% lượt dùng đột biến có đích đánh thẳng vào màu giải cứu của kiểu chơi tham đang thắng.
+                    n = (focusTraps && curReport != null && curReport.greedyLosses < curReport.greedy.Count && rng.NextDouble() < 0.30)
+                        ? MutateAgainstGreedy(picture, cur, curReport, counts, firstRow, layers, o, rng)
+                        : null;
+                    if (n == null) n = Mutate(cur, counts, firstRow, layers, o, rng);
                     if (n != null && focusTraps && rng.NextDouble() < 0.22)
                     {
                         var n2 = Mutate(n, counts, firstRow, layers, o, rng);
@@ -163,7 +172,6 @@ namespace HoleOut.Core
 
                     if (quick.greedyLosses < bestGreedy)
                     {
-                        // Tránh tụt số kiểu chơi tham thua (chỉ thỉnh thoảng cho qua để thoát cực trị địa phương).
                         if (quickSkips < 24 && rng.NextDouble() < 0.88)
                         {
                             quickSkips++;
@@ -173,8 +181,6 @@ namespace HoleOut.Core
                     }
                     else if (bestGreedy == 0 && quick.greedyLosses == 0 && qMetric < curGreedyEval - 0.5 && quickSkips < 4)
                     {
-                        // Khi cả hai đều 0/4 thua tham: chỉ bỏ qua nhanh vài bước lùi rõ rệt về áp lực khay,
-                        // vẫn chấm Score đều đặn để leo bẫy sai số (wrongCapacityTraps).
                         quickSkips++;
                         continue;
                     }
@@ -194,6 +200,7 @@ namespace HoleOut.Core
                     best = s;
                     cur = n;
                     curScore = s.Score;
+                    curReport = s.Report;
                     curGreedyEval = QuickGreedyMetric(s.Report);
                     sinceBest = 0;
                     quickSkips = 0;
@@ -211,6 +218,7 @@ namespace HoleOut.Core
                 {
                     cur = n;
                     curScore = s.Score;
+                    curReport = s.Report;
                     curGreedyEval = QuickGreedyMetric(s.Report);
                 }
 
@@ -228,7 +236,8 @@ namespace HoleOut.Core
                     cur = kicked;
                     var ks = Score(picture, cur, o, false);
                     curScore = ks != null ? ks.Score : best.Score + 2.0;
-                    curGreedyEval = ks != null ? QuickGreedyMetric(ks.Report) : QuickGreedyMetric(QuickGreedy(picture, cur, o.Waves));
+                    curReport = ks != null ? ks.Report : QuickGreedy(picture, cur, o.Waves);
+                    curGreedyEval = QuickGreedyMetric(curReport);
                 }
             }
             if (hallOfFame.Count > 0)
@@ -245,6 +254,173 @@ namespace HoleOut.Core
             }
             if (best != null) best.Iterations = it;
             return best;
+        }
+
+        static string FindGreedySavior(LevelData picture, List<NumberBlock> bs, int waves, GreedyPolicy policy,
+            out string cleanMultiColor, PictureLayers layers, Random rng)
+        {
+            cleanMultiColor = null;
+            var level = NumbersLevel(picture, bs, waves);
+            var model = new DrainModel(level);
+            var s = model.Initial();
+            var choices = new List<int>();
+            var exposed = new Dictionary<string, int>();
+            var earlyCleanMulti = new List<string>();
+            string savior = null;
+            int saviorDock = -1;
+            int earlyCutoff = Math.Max(3, bs.Count * 3 / 4);
+
+            while (s.Status == DrainStatus.Playing)
+            {
+                model.Choices(s, choices);
+                if (choices.Count == 0) break;
+                model.CountExposed(s, exposed);
+                int pick = choices[0];
+                for (int i = 1; i < choices.Count; i++)
+                    if (BetterGreedy(model, policy, choices[i], pick, exposed)) pick = choices[i];
+
+                int dockBefore = s.Dock.Count;
+                string col = model.Blocks[pick].color;
+                model.LaunchInPlace(s, pick);
+                int dockAfter = s.Dock.Count;
+
+                // Màu được chọn khi khay đang chật mà lại giữ/hạ được số hố trên khay chính là màu "giải cứu" người chơi tham.
+                if (dockBefore >= model.Slots - 1 && dockAfter <= dockBefore)
+                {
+                    savior = col;
+                    saviorDock = dockBefore;
+                }
+                else if (saviorDock < model.Slots - 1 && dockBefore > 0 && dockAfter < dockBefore)
+                {
+                    savior = col;
+                    saviorDock = dockBefore;
+                }
+                // Ghi nhận các màu nhiều lớp thoát sạch khay ở 3/4 đầu ván (nơi dễ tạo kẹt khay nhất).
+                if (s.LaunchCount <= earlyCutoff && dockAfter <= dockBefore
+                    && layers.Boundaries.TryGetValue(col, out var bnd) && bnd.Count > 0 && !earlyCleanMulti.Contains(col))
+                    earlyCleanMulti.Add(col);
+            }
+            if (earlyCleanMulti.Count > 0) cleanMultiColor = earlyCleanMulti[rng.Next(earlyCleanMulti.Count)];
+            return s.Status == DrainStatus.Won ? savior : null;
+        }
+
+        static bool BetterGreedy(DrainModel model, GreedyPolicy policy, int a, int b, Dictionary<string, int> exposed)
+        {
+            BlockData A = model.Blocks[a], B = model.Blocks[b];
+            exposed.TryGetValue(A.color, out int ea);
+            exposed.TryGetValue(B.color, out int eb);
+            switch (policy)
+            {
+                case GreedyPolicy.MostExposedLargest: return ea != eb ? ea > eb : A.capacity > B.capacity;
+                case GreedyPolicy.MostExposedSmallest: return ea != eb ? ea > eb : A.capacity < B.capacity;
+                case GreedyPolicy.LargestExposed: return (ea > 0) != (eb > 0) ? ea > 0 : A.capacity > B.capacity;
+                default: return (ea > 0) != (eb > 0) ? ea > 0 : A.capacity < B.capacity;
+            }
+        }
+
+        /// <summary>
+        /// Đột biến có đích: theo dõi một kiểu chơi tham đang thắng để phá khối "giải cứu" của nó
+        /// (chia nhỏ đều màu giải cứu để đánh kiểu chọn lớn nhất, gom màu giải cứu để đánh kiểu chọn nhỏ nhất,
+        /// hoặc làm lệch màu nhiều lớp vừa thoát khay sạch).
+        /// </summary>
+        static List<NumberBlock> MutateAgainstGreedy(LevelData picture, List<NumberBlock> src, DifficultyReport curReport,
+            Dictionary<string, int> counts, Dictionary<string, int> firstRow, PictureLayers layers, CapsDesignOptions o, Random rng)
+        {
+            if (curReport == null || curReport.greedy.Count == 0) return null;
+            var winners = new List<GreedyPolicy>();
+            foreach (var g in curReport.greedy) if (g.won) winners.Add(g.policy);
+            if (winners.Count == 0) return null;
+
+            var policy = winners[rng.Next(winners.Count)];
+            string savior = FindGreedySavior(picture, src, o.Waves, policy, out string cleanMulti, layers, rng);
+            var n = new List<NumberBlock>(src);
+            var pieceCounts = new Dictionary<string, int>();
+            foreach (var b in n) pieceCounts[b.color] = (pieceCounts.TryGetValue(b.color, out var k) ? k : 0) + 1;
+
+            if (policy == GreedyPolicy.LargestExposed && savior != null)
+            {
+                // Chia đều màu giải cứu ra nhiều mảnh nhỏ để hạ khối lớn nhất xuống dưới khối bẫy của màu khác.
+                int curK = pieceCounts[savior];
+                int maxAdd = o.MaxPerWave * o.Waves - n.Count;
+                int targetK = curK;
+                for (int candK = Math.Min(o.MaxPiecesPerColor, curK + Math.Max(1, maxAdd)); candK > curK; candK--)
+                    if (CanSplitColor(counts[savior], candK, o)) { targetK = candK; break; }
+
+                // Nếu bàn đã chạm trần MaxPerWave, gom bớt mảnh từ màu đáy một lớp để nhường chỗ cho màu giải cứu.
+                if (targetK == curK && CanSplitColor(counts[savior], curK + 1, o))
+                {
+                    string donor = null;
+                    foreach (var kv in pieceCounts)
+                        if (kv.Key != savior && kv.Value >= 2 && (firstRow[kv.Key] == 0 || layers.Boundaries[kv.Key].Count == 0))
+                        { donor = kv.Key; break; }
+                    if (donor == null)
+                        foreach (var kv in pieceCounts)
+                            if (kv.Key != savior && kv.Value >= 2) { donor = kv.Key; break; }
+                    if (donor != null)
+                    {
+                        n = ReplaceColor(n, donor, new List<int> { counts[donor] }, o, rng);
+                        maxAdd = o.MaxPerWave * o.Waves - n.Count;
+                        for (int candK = Math.Min(o.MaxPiecesPerColor, curK + maxAdd); candK > curK; candK--)
+                            if (CanSplitColor(counts[savior], candK, o)) { targetK = candK; break; }
+                    }
+                }
+                if (targetK > curK)
+                {
+                    double avg = counts[savior] / (double)targetK;
+                    int minC = Math.Max(o.MinSplitPiece, (int)Math.Ceiling(avg * o.MinPieceRatio));
+                    int maxC = (int)Math.Floor(avg * o.MaxPieceRatio);
+                    var even = FillEvenCaps(counts[savior], targetK, minC, maxC, o.Waves == 1 ? o.MinGap : 1);
+                    if (even != null)
+                    {
+                        n = ReplaceColor(n, savior, even, o, rng);
+                        SortBlocks(n, firstRow);
+                        return n;
+                    }
+                }
+            }
+            else if (policy == GreedyPolicy.SmallestExposed && savior != null && pieceCounts[savior] >= 2)
+            {
+                // Gom màu giải cứu thành ít mảnh hơn (hoặc 1 mảnh lớn) để kiểu chọn nhỏ nhất bỏ qua nó và dính bẫy màu khác.
+                int curK = pieceCounts[savior];
+                int targetK = rng.NextDouble() < 0.7 ? 1 : curK - 1;
+                if (n.Count - (curK - targetK) >= o.MinPerWave * o.Waves)
+                {
+                    List<int> caps;
+                    if (targetK == 1) caps = new List<int> { counts[savior] };
+                    else
+                    {
+                        double avg = counts[savior] / (double)targetK;
+                        int minC = Math.Max(o.MinSplitPiece, (int)Math.Ceiling(avg * o.MinPieceRatio));
+                        int maxC = (int)Math.Floor(avg * o.MaxPieceRatio);
+                        caps = FillEvenCaps(counts[savior], targetK, minC, maxC, o.Waves == 1 ? o.MinGap : 1);
+                    }
+                    if (caps != null)
+                    {
+                        n = ReplaceColor(n, savior, caps, o, rng);
+                        SortBlocks(n, firstRow);
+                        return n;
+                    }
+                }
+            }
+
+            // Phá màu nhiều lớp vừa thoát sạch khay: ép nó thành mảnh vượt biên (hoặc 1 mảnh lớn) để dính trên khay.
+            string target = cleanMulti ?? (layers.MultiLayerColors.Count > 0 ? layers.MultiLayerColors[rng.Next(layers.MultiLayerColors.Count)] : null);
+            if (target == null) return null;
+            int tk = pieceCounts[target];
+            if (policy == GreedyPolicy.LargestExposed && rng.NextDouble() < 0.5 && n.Count - (tk - 1) >= o.MinPerWave * o.Waves)
+            {
+                n = ReplaceColor(n, target, new List<int> { counts[target] }, o, rng);
+                SortBlocks(n, firstRow);
+                return n;
+            }
+            var tbnd = layers.Boundaries[target];
+            int anchor = tbnd.Count > 0 ? tbnd[rng.Next(tbnd.Count)] + rng.Next(1, 10) : 0;
+            var newCaps = BuildBaitCaps(counts[target], Math.Max(2, Math.Min(tk, 3)), anchor, o, rng)
+                ?? BuildBaitCaps(counts[target], 2, anchor, o, rng);
+            if (newCaps == null) return null;
+            n = ReplaceColor(n, target, newCaps, o, rng);
+            SortBlocks(n, firstRow);
+            return n;
         }
 
         static DifficultyReport QuickGreedy(LevelData picture, List<NumberBlock> bs, int waves)
@@ -269,7 +445,7 @@ namespace HoleOut.Core
 
         static void AddHallOfFame(List<CapsDesignResult> hall, CapsDesignResult cand)
         {
-            const int maxKeep = 5;
+            const int maxKeep = 3;
             foreach (var item in hall)
                 if (SameBlocks(item.Blocks, cand.Blocks)) return;
             hall.Add(cand);
@@ -480,11 +656,11 @@ namespace HoleOut.Core
                 foreach (var g in report.greedy)
                 {
                     if (!g.won) continue;
-                    // Tạo dốc liên tục khi người chơi tham bị ép sát đầy khay, dẫn đường tới chỗ làm thua hẳn.
-                    greedyPressure += 0.45 * g.peakDock + 0.14 * Math.Min(g.tightDockSteps, 6);
+                    // Thưởng nhẹ vừa đủ làm dốc khi số kiểu thua và bẫy sai số hòa nhau, không lấn át bẫy sai số thật.
+                    greedyPressure += 0.12 * g.peakDock + 0.03 * Math.Min(g.tightDockSteps, 5);
                 }
             }
-            double extraPressure = focusTraps ? 0.35 * report.tightDockSteps + 0.45 * report.delayedTrapSteps : 0;
+            double extraPressure = focusTraps ? 0.12 * report.tightDockSteps + 0.35 * report.delayedTrapSteps : 0;
             double comboBonus = focusTraps && report.greedyLosses >= 3 && report.wrongCapacityTraps >= 3
                 ? 3.0 * (report.greedyLosses - 2) + 0.6 * Math.Min(report.wrongCapacityTraps, 10) : 0;
 
@@ -562,11 +738,19 @@ namespace HoleOut.Core
                 {
                     first = Math.Max(loFirst, Math.Min(hiFirst, anchor));
                 }
-                else
+                else if (rng.NextDouble() < 0.65)
                 {
                     // Tạo một mảnh mồi nhỏ sát đáy khoảng cho phép và một mảnh lớn gánh phần còn lại.
                     int hiBait = Math.Min(hiFirst, Math.Max(loFirst, loFirst + (int)((hiFirst - loFirst) * 0.25)));
                     first = loFirst + rng.Next(Math.Max(1, hiBait - loFirst + 1));
+                }
+                else
+                {
+                    // Chia vừa phải (30%-45%) để cả hai mảnh đều đủ lớn kẹt khay khi lấy sớm.
+                    int midLo = Math.Max(loFirst, (int)Math.Round(total * 0.30));
+                    int midHi = Math.Min(hiFirst, (int)Math.Round(total * 0.46));
+                    if (midLo > midHi) { midLo = loFirst; midHi = hiFirst; }
+                    first = midLo + rng.Next(Math.Max(1, midHi - midLo + 1));
                 }
                 int second = total - first;
                 if (o.Waves == 1 && Math.Abs(first - second) < o.MinGap) return null;
@@ -725,10 +909,9 @@ namespace HoleOut.Core
                     double next;
                     if (biasTraps)
                     {
-                        // Phần khối dư ưu tiên chia nhỏ các màu một lớp lớn (như màu trên đỉnh/màu cứu khay) để tránh một khối khổng lồ giải cứu người chơi tham,
-                        // hoặc chia thêm mảnh thứ 3 cho màu nhiều lớp đủ lớn.
+                        // Không dồn mảnh vào màu một lớp nằm sát đáy tranh (không tạo bẫy); ưu tiên chia nhỏ màu lớn trên cao hoặc thêm mảnh cho màu nhiều lớp.
                         bool multi = layers.Boundaries.TryGetValue(kv.Key, out var bnd) && bnd.Count > 0;
-                        double role = !multi ? (firstRow[kv.Key] > 0 ? 3.2 : 1.0) : (nextCount <= 3 && kv.Value >= 55 ? 1.8 : 0.4);
+                        double role = !multi ? (firstRow[kv.Key] > 0 ? 3.5 : 0.05) : (nextCount <= 3 && kv.Value >= 45 ? 2.0 : 0.45);
                         next = (kv.Value / (double)nextCount) * role * (0.55 + 0.9 * rng.NextDouble());
                     }
                     else
@@ -905,11 +1088,57 @@ namespace HoleOut.Core
                 return n;
             }
 
-            if (focusTraps && t < 0.82)
+            if (focusTraps && t < 0.86)
             {
-                // Chuyển ngân sách số khối giữa hai màu (gộp màu A, tách màu B) mà không làm đổi tổng số khối.
+                // Đột biến đảo tương quan cỡ khối giữa các màu (phá màu giải cứu cho kiểu chọn lớn nhất hoặc nhỏ nhất).
                 var pieceCounts = new Dictionary<string, int>();
                 foreach (var b in n) pieceCounts[b.color] = (pieceCounts.TryGetValue(b.color, out var k) ? k : 0) + 1;
+
+                if (rng.NextDouble() < 0.35)
+                {
+                    // Chọn ngẫu nhiên một màu tầng trên đang có khối lớn rồi chia đều nhỏ xuống, hoặc gom gọn một màu thành 1 khối duy nhất.
+                    var bigTop = new List<string>();
+                    foreach (var b in n)
+                        if (firstRow[b.color] > 0 && b.capacity >= 50 && CanSplitColor(counts[b.color], pieceCounts[b.color] + 1, o) && !bigTop.Contains(b.color))
+                            bigTop.Add(b.color);
+                    string maxColor = bigTop.Count > 0 ? bigTop[rng.Next(bigTop.Count)] : null;
+
+                    if (maxColor != null && rng.NextDouble() < 0.65)
+                    {
+                        int newK = Math.Min(o.MaxPiecesPerColor, pieceCounts[maxColor] + (n.Count + 2 <= o.MaxPerWave * o.Waves ? 2 : 1));
+                        while (newK > pieceCounts[maxColor] && (!CanSplitColor(counts[maxColor], newK, o) || n.Count + (newK - pieceCounts[maxColor]) > o.MaxPerWave * o.Waves))
+                            newK--;
+                        if (newK > pieceCounts[maxColor])
+                        {
+                            double avg = counts[maxColor] / (double)newK;
+                            int minC = Math.Max(o.MinSplitPiece, (int)Math.Ceiling(avg * o.MinPieceRatio));
+                            int maxC = (int)Math.Floor(avg * o.MaxPieceRatio);
+                            var even = FillEvenCaps(counts[maxColor], newK, minC, maxC, o.Waves == 1 ? o.MinGap : 1);
+                            if (even != null)
+                            {
+                                n = ReplaceColor(n, maxColor, even, o, rng);
+                                SortBlocks(n, firstRow);
+                                return n;
+                            }
+                        }
+                    }
+                    else
+                    {
+                        // Gom một màu nhiều mảnh về 1 khối duy nhất để vượt ngưỡng lớp hoặc ép kiểu chọn số nhỏ bỏ qua màu giải cứu.
+                        var multiPiece = new List<string>();
+                        foreach (var kv in pieceCounts)
+                            if (kv.Value >= 2 && n.Count - (kv.Value - 1) >= o.MinPerWave * o.Waves) multiPiece.Add(kv.Key);
+                        if (multiPiece.Count > 0)
+                        {
+                            string pick = multiPiece[rng.Next(multiPiece.Count)];
+                            n = ReplaceColor(n, pick, new List<int> { counts[pick] }, o, rng);
+                            SortBlocks(n, firstRow);
+                            return n;
+                        }
+                    }
+                }
+
+                // Chuyển ngân sách số khối giữa hai màu (gộp màu A, tách màu B) mà không làm đổi tổng số khối.
                 var mergeable = new List<string>();
                 var splittable = new List<string>();
                 foreach (var kv in counts)

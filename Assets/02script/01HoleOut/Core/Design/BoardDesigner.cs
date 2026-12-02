@@ -122,11 +122,24 @@ namespace HoleOut.Core
             }
 
             var shapes = new Dictionary<int, BoardPiece>();
+            var fallbackShapes = new Dictionary<int, BoardPiece>();
+            int maxFallbackCells = DragSolver.BoardWidth * DragSolver.BoardHeight - 7;
             foreach (var w in level.waves)
             {
                 var sorted = new List<BlockData>(w.blocks);
                 sorted.Sort((a, b) => b.capacity.CompareTo(a.capacity));
-                for (int i = 0; i < sorted.Count && i < o.Shapes.Length; i++) shapes[sorted[i].id] = o.Shapes[i];
+                int usedCells = sorted.Count;
+                for (int i = 0; i < sorted.Count && i < o.Shapes.Length; i++)
+                {
+                    var sh = o.Shapes[i];
+                    shapes[sorted[i].id] = sh;
+                    int extraCells = PieceCellCount(sh) - 1;
+                    if (usedCells + extraCells <= maxFallbackCells)
+                    {
+                        fallbackShapes[sorted[i].id] = sh;
+                        usedCells += extraCells;
+                    }
+                }
             }
 
             var watch = Stopwatch.StartNew();
@@ -139,11 +152,12 @@ namespace HoleOut.Core
                 o.Cancel.ThrowIfCancellationRequested();
                 tries++;
                 double elapsed = watch.Elapsed.TotalSeconds;
-                bool pastStrictWindow = o.AllowBestEffort && strictBest == null && (elapsed > o.Seconds * 0.25 || tries > 30);
-                bool emergencyFallback = o.AllowBestEffort && strictBest == null && fallbackBest == null && (elapsed > o.Seconds * 0.45 || tries > 80);
+                bool pastStrictWindow = o.AllowBestEffort && strictBest == null && elapsed > o.Seconds * 0.35;
+                bool emergencyFallback = o.AllowBestEffort && strictBest == null && fallbackBest == null && elapsed > o.Seconds * 0.55;
                 bool relaxedTry = emergencyFallback || (pastStrictWindow && (tries & 1) == 1);
                 bool lockOpening = !relaxedTry && o.MinInitialUnlockMoves > 0;
-                var layout = RandomLayout(level, shapes, rng, o.KeepBlockShapes, lockOpening, emergencyFallback,
+                var activeShapes = emergencyFallback && !o.KeepBlockShapes ? fallbackShapes : shapes;
+                var layout = RandomLayout(level, activeShapes, rng, o.KeepBlockShapes, lockOpening, emergencyFallback,
                     order[0], o.MinInitialUnlockMoves, o.MinFirstUnlockMoves, o.MinFirstUnlockBlockers,
                     earlyTargets, earlyBaits, earlyWrongCapBaits, allWrongCapBaits, o.BuryWeight > 0 && !emergencyFallback);
                 if (layout == null) continue;
@@ -317,6 +331,11 @@ namespace HoleOut.Core
                                 if (BoardReach.Unlock(checkedBlock, copy, gateArr, 3000, 1) != null) score += 2000;
                             }
                         }
+                        else if (minInitialMoves > 0 && !earlyWrongCapBaits.Contains(b.id) && !earlyBaits.Contains(b.id))
+                        {
+                            // Ngay cả ở lượt nới lỏng, vẫn tránh để khối không phải mồi ra thẳng cổng ngay từ nước đầu.
+                            if (BoardReach.CanExit(b, waves[0].blocks, gateArr)) score += 1200;
+                        }
 
                         var bb = afterFirst != null ? afterFirst.Find(item => item.id == b.id) : b;
                         if (bb == null) continue;
@@ -351,6 +370,17 @@ namespace HoleOut.Core
                 gates.Add(best[rng.Next(best.Count)]);
             }
             return (waves, gates);
+        }
+
+        static int PieceCellCount(BoardPiece sh)
+        {
+            switch (sh.Shape)
+            {
+                case BlockShape.L: return sh.W * sh.H - 1;
+                case BlockShape.T: return sh.W + sh.H - 1;
+                case BlockShape.Plus: return sh.W + sh.H - 1;
+                default: return sh.W * sh.H;
+            }
         }
 
         static List<BlockData> CopyBlocks(List<BlockData> src, int findId, out BlockData found)

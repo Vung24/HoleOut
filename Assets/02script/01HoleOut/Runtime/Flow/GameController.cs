@@ -20,6 +20,7 @@ namespace HoleOut.Runtime
         [SerializeField] string homeScene = "Home";
         [SerializeField] VisualsSO visuals;
         [SerializeField] Camera viewCamera;
+        [SerializeField] GameplayBackdrop backdrop;
         [SerializeField] int seed = 1;
         [Tooltip("Giới hạn bước thời gian mỗi frame (giây).")]
         [SerializeField] float maxStep = 0.05f;
@@ -123,6 +124,7 @@ namespace HoleOut.Runtime
             _hud.OnBoosterCancel = _boosters.CancelPending;
             if (_feedback) _hud.OnButtonClick = _feedback.PlayButtonClick;
             viewCamera.backgroundColor = visuals.backgroundColor;
+            if (backdrop) backdrop.Apply(visuals);
         }
 
         public CampaignSO Campaign => campaign;
@@ -192,6 +194,7 @@ namespace HoleOut.Runtime
                 _activeVisuals = levelVisuals;
                 _view = new GameView(transform, _activeVisuals);
                 viewCamera.backgroundColor = _activeVisuals.backgroundColor;
+                if (backdrop) backdrop.Apply(_activeVisuals);
             }
             // Đặt trước khi tạo mô phỏng: bố cục tranh đọc hệ số này lúc khởi tạo.
             DefaultBoardLayout.RowStretch = Mathf.Lerp(1f, 1f / Mathf.Sin(cameraPitch * Mathf.Deg2Rad), pictureSquareness);

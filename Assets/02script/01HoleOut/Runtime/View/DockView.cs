@@ -6,7 +6,9 @@ namespace HoleOut.Runtime
     /// <summary>Khay chờ: khay bo góc từ prefab và một hốc (prefab ô chờ) cho mỗi vị trí đặt hố.</summary>
     public sealed class DockView
     {
-        const float Depth = 1.52f;
+        const float Depth = 1.75f;
+        // Hốc nhô thấp hơn mặt khay nên trên màn hình trông lệch xuống; dời khay theo để hốc nằm giữa viền.
+        const float TrayOffsetZ = -0.08f;
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         readonly float _socketFill;
         readonly DockVisuals _visuals;
@@ -38,7 +40,7 @@ namespace HoleOut.Runtime
 
             var tray = Object.Instantiate(visuals.TrayPrefab, _root);
             tray.name = "Tray";
-            tray.SetBounds(-width / 2, width / 2, z - Depth / 2, z + Depth / 2);
+            tray.SetBounds(-width / 2, width / 2, z + TrayOffsetZ - Depth / 2, z + TrayOffsetZ + Depth / 2);
             _tray = tray;
             _rim = tray.rimLayer ? tray.rimLayer.GetComponent<MeshRenderer>() : null;
             var rimMaterial = _rim ? _rim.sharedMaterial : null;

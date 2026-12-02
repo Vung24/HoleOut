@@ -388,7 +388,7 @@ namespace HoleOut.EditorTools
         }
 
         /// <summary>Kích thước ô tranh dạng khối, dùng chung mọi màn.</summary>
-        public const float PictureCellFill = 1.08f, PictureCellHeight = 0.95f, PictureCellTilt = 0f;
+        public const float PictureCellFill = 1.06f, PictureCellHeight = 0.95f, PictureCellTilt = 0f;
 
         /// <summary>Độ sáng mặt trước ô tranh so với màu viền; tối hơn để các hàng tách rõ.</summary>
         public const float PictureFrontShade = 0.72f;

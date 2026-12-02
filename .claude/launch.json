@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "concept-art", "runtimeExecutable": "python", "runtimeArgs": ["-m", "http.server", "8765", "-d", "Docs/ConceptArt"], "port": 8765 }
+  ]
+}

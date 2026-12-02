@@ -25,7 +25,27 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
+    - _BaseVertexGreen: 0
+    - _CornerGlow: 0.7
+    - _FaceLift: 0.24
+    - _FaceReflection: 0.55
+    - _FaceShade: 0.6
+    - _GlossWhite: 0.12
+    - _GradientHeight: 0.42
     - _GradientStrength: 1
-    m_Colors: []
+    - _HighlightTightness: 6
+    - _KeyLight: 0.95
+    - _LowerCornerGlow: 0.8
+    - _LowerLight: 0.7
+    - _RecessLift: 0.45
+    - _Saturation: 0.18
+    - _SoftGloss: 1.15
+    m_Colors:
+    - _ClipPlane: {r: 0, g: 0, b: 0, a: 1}
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _EdgeColor: {r: 0.82, g: 0.82, b: 0.82, a: 1}
+    - _FaceFrame: {r: 0, g: 1, b: 2, a: 2}
+    - _FrontColor: {r: 0.58, g: 0.58, b: 0.58, a: 1}
+    - _HighlightColor: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
