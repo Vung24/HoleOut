@@ -11,6 +11,8 @@ namespace HoleOut.Core
         public static List<string> Validate(LevelData level)
         {
             var errors = new List<string>();
+            if (level.boardWidth < 1 || level.boardWidth > LevelData.MaxBoardSide || level.boardHeight < 1 || level.boardHeight > LevelData.MaxBoardSide)
+                errors.Add($"Kích thước bàn cần nằm trong 1..{LevelData.MaxBoardSide} ô mỗi cạnh.");
             if (level.grid == null || level.grid.Length == 0) { errors.Add("Tranh trống."); return errors; }
 
             int cols = level.grid[0].Length;
@@ -39,6 +41,18 @@ namespace HoleOut.Core
             if (level.waves == null || level.waves.Count == 0 || level.waves[0].blocks.Count == 0)
                 errors.Add("Không có đợt khối đầu tiên.");
 
+            var blockedSet = new HashSet<(int x, int y)>();
+            if (level.blockedCells != null)
+            {
+                foreach (var p in level.blockedCells)
+                {
+                    if (p.x < 0 || p.x >= level.boardWidth || p.y < 0 || p.y >= level.boardHeight)
+                        errors.Add($"Ô tường ({p.x},{p.y}) nằm ngoài bàn {level.boardWidth}×{level.boardHeight}.");
+                    else if (!blockedSet.Add((p.x, p.y)))
+                        errors.Add($"Ô tường ({p.x},{p.y}) bị trùng.");
+                }
+            }
+
             var capacity = new Dictionary<string, int>();
             var ids = new HashSet<int>();
             for (int wi = 0; wi < (level.waves?.Count ?? 0); wi++)
@@ -49,19 +63,37 @@ namespace HoleOut.Core
                 {
                     var b = blocks[i];
                     if (!ids.Add(b.id)) errors.Add($"ID khối {b.id} bị trùng.");
+                    if (b.rotation < 0 || b.rotation > 3) errors.Add($"Khối {b.id} có góc xoay {b.rotation} ngoài 0..3.");
                     if (b.ice < 0 || b.ice >= blocks.Count)
                         errors.Add($"Khối {b.id} có {b.ice} lớp băng; đợt {wi + 1} có {blocks.Count} khối nên cần 0..{blocks.Count - 1}.");
                     hasFreeBlock |= b.ice == 0;
                     if (!b.AllowsAxis(b.axis))
                         errors.Add($"Khối {b.id} ({(b.w == 1 && b.h == 1 ? "1×1" : b.shape.ToString())}) không được khóa trục {(b.axis == BlockAxis.Horizontal ? "ngang" : "dọc")}.");
-                    if (b.w < 1 || b.h < 1 || b.gx < 0 || b.gy < 0 || b.gx + b.w > DragSolver.BoardWidth || b.gy + b.h > DragSolver.BoardHeight)
+                    if (b.w < 1 || b.h < 1 || b.gx < 0 || b.gy < 0 || b.gx + b.w > level.boardWidth || b.gy + b.h > level.boardHeight)
                         errors.Add($"Khối {b.id} ở ({b.gx},{b.gy}) cỡ {b.w}×{b.h} nằm ngoài bàn.");
-                    var frame = BlockData.FrameOf(b.shape);
+                    var frame = BlockData.FrameOf(b.shape, b.rotation);
                     if (frame.HasValue && (b.w != frame.Value.w || b.h != frame.Value.h))
                         errors.Add($"Khối {b.shape} {b.id} cần khung {frame.Value.w}×{frame.Value.h}.");
                     if (b.capacity <= 0) errors.Add($"Khối {b.id} có sức chứa {b.capacity}.");
                     if (string.IsNullOrEmpty(b.color) || !pixels.ContainsKey(b.color)) errors.Add($"Khối {b.id} màu '{b.color}' không có trong tranh.");
                     else capacity[b.color] = (capacity.TryGetValue(b.color, out var c) ? c : 0) + b.capacity;
+                    if (b.Layered)
+                    {
+                        if (b.mystery) errors.Add($"Khối 2 lớp {b.id} không dùng cùng khối bí ẩn.");
+                        if (b.innerColor == b.color) errors.Add($"Khối 2 lớp {b.id} có vành và thân cùng màu '{b.color}'.");
+                        if (!pixels.ContainsKey(b.innerColor)) errors.Add($"Khối {b.id} thân màu '{b.innerColor}' không có trong tranh.");
+                        else capacity[b.innerColor] = (capacity.TryGetValue(b.innerColor, out var ci) ? ci : 0) + b.innerCapacity;
+                    }
+                    else if (!string.IsNullOrEmpty(b.innerColor) || b.innerCapacity != 0)
+                        errors.Add($"Khối {b.id} khai báo thân '{b.innerColor}' sức chứa {b.innerCapacity}: khối 2 lớp cần đủ màu và sức chứa > 0.");
+
+                    if (level.blockedCells != null)
+                        foreach (var p in level.blockedCells)
+                            if (b.ContainsCell(p.x - b.gx, p.y - b.gy))
+                            {
+                                errors.Add($"Đợt {wi + 1}: khối {b.id} đè lên ô tường ({p.x},{p.y}).");
+                                break;
+                            }
 
                     for (int j = 0; j < i; j++)
                     {
@@ -70,11 +102,8 @@ namespace HoleOut.Core
                             errors.Add($"Đợt {wi + 1}: khối {b.id} chồng khối {o.id}.");
                     }
 
-                    bool hasGate = false;
-                    foreach (var g in level.gates) hasGate |= g.color == b.color && DragSolver.Fits(b, g) && b.CanExitThrough(g.side);
-                    if (!hasGate) errors.Add(b.axis == BlockAxis.Free
-                        ? $"Khối {b.id} ({b.color} {b.w}×{b.h}) không có cổng cùng màu đủ rộng."
-                        : $"Khối {b.id} ({b.color} {b.w}×{b.h}, chỉ {(b.axis == BlockAxis.Horizontal ? "ngang" : "dọc")}) không có cổng cùng màu đủ rộng trên cạnh theo trục của nó.");
+                    CheckGate(level, b, b.color, errors);
+                    if (b.Layered) CheckGate(level, b, b.innerColor, errors);
                 }
                 if (!hasFreeBlock) errors.Add($"Đợt {wi + 1}: mọi khối đều đóng băng, không khối nào kéo được đầu tiên.");
             }
@@ -87,10 +116,33 @@ namespace HoleOut.Core
 
             foreach (var g in level.gates)
             {
-                int limit = g.side == GateSide.Top || g.side == GateSide.Bottom ? DragSolver.BoardWidth : DragSolver.BoardHeight;
-                if (g.len < 1 || g.start < 0 || g.start + g.len > limit) errors.Add($"Cổng {g.color} {g.side} {g.start}+{g.len} nằm ngoài cạnh.");
+                int limit = g.side == GateSide.Top || g.side == GateSide.Bottom ? level.boardWidth : level.boardHeight;
+                if (g.len < 1 || g.start < 0 || g.start + g.len > limit)
+                {
+                    errors.Add($"Cổng {g.color} {g.side} {g.start}+{g.len} nằm ngoài cạnh.");
+                    continue;
+                }
+                for (int k = g.start; k < g.start + g.len; k++)
+                {
+                    int ex = g.side == GateSide.Top || g.side == GateSide.Bottom ? k : (g.side == GateSide.Left ? 0 : level.boardWidth - 1);
+                    int ey = g.side == GateSide.Left || g.side == GateSide.Right ? k : (g.side == GateSide.Top ? 0 : level.boardHeight - 1);
+                    if (blockedSet.Contains((ex, ey)))
+                    {
+                        errors.Add($"Cổng {g.color} {g.side} {g.start}+{g.len} chạm ô tường ({ex},{ey}).");
+                        break;
+                    }
+                }
             }
             return errors;
+        }
+
+        static void CheckGate(LevelData level, BlockData b, string color, List<string> errors)
+        {
+            bool hasGate = false;
+            foreach (var g in level.gates) hasGate |= g.color == color && DragSolver.Fits(b, g) && b.CanExitThrough(g.side);
+            if (!hasGate) errors.Add(b.axis == BlockAxis.Free
+                ? $"Khối {b.id} ({color} {b.w}×{b.h}) không có cổng cùng màu đủ rộng."
+                : $"Khối {b.id} ({color} {b.w}×{b.h}, chỉ {(b.axis == BlockAxis.Horizontal ? "ngang" : "dọc")}) không có cổng cùng màu đủ rộng trên cạnh theo trục của nó.");
         }
     }
 }

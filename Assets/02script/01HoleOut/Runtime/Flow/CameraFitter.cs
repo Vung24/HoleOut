@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using UnityEngine;
 using HoleOut.Core;
 
@@ -8,11 +8,11 @@ namespace HoleOut.Runtime
     [Serializable]
     public struct ScreenLayoutSettings
     {
-        [Range(0.6f, 0.96f), Tooltip("Bề ngang bàn khối theo tỉ lệ màn hình (mặc định ~92%).")]
+        [Range(0.6f, 0.9f), Tooltip("Bề ngang bàn khối theo tỉ lệ màn hình (mặc định 78%, chừa lề vuốt qua cổng).")]
         public float boardWidthFraction;
-        [Range(0.6f, 0.96f), Tooltip("Bề ngang tối đa của bàn khi phóng nội dung để giảm khoảng trống trên màn hình dài.")]
+        [Range(0.6f, 0.9f), Tooltip("Bề ngang tối đa của bàn khi đủ chiều cao (mặc định 80%, chừa ít nhất 10% mỗi bên để vuốt).")]
         public float maxBoardWidthFraction;
-        [Range(0.5f, 0.9f), Tooltip("Bề ngang khay chờ theo tỉ lệ màn hình (mặc định ~71%).")]
+        [Range(0.5f, 0.9f), Tooltip("Bề ngang khay chờ theo tỉ lệ màn hình (mặc định ~63%).")]
         public float dockWidthFraction;
         [Range(0.005f, 0.05f), Tooltip("Khe hở giữa HUD, tranh, khay chờ, bàn khối và thanh booster theo tỉ lệ chiều cao màn hình (mặc định ~1,6%).")]
         public float sectionGap;
@@ -23,9 +23,9 @@ namespace HoleOut.Runtime
 
         public static ScreenLayoutSettings Default => new ScreenLayoutSettings
         {
-            boardWidthFraction = 0.92f,
-            maxBoardWidthFraction = 0.94f,
-            dockWidthFraction = 0.71f,
+            boardWidthFraction = 0.78f,
+            maxBoardWidthFraction = 0.8f,
+            dockWidthFraction = 0.63f,
             sectionGap = 0.016f,
             dockBoardGap = 0.04f,
             pictureReferenceCells = 22
@@ -77,6 +77,33 @@ namespace HoleOut.Runtime
         }
 
         /// <summary>
+        /// Hệ số nhân cho cỡ bàn hiện tại để bàn chạm đúng giới hạn bề ngang và cả cụm vừa khít chiều cao:
+        /// &lt;1 khi màn dài (dư chiều cao, nhường cho tranh to hơn), &gt;1 khi màn ngắn.
+        /// </summary>
+        public float FillHeightBoardFactor(GameView view, float pitch, ScreenLayoutSettings settings)
+        {
+            if (_camera == null || view == null) return 1f;
+            _camera.ResetAspect();
+            float aspect = Mathf.Max(0.1f, _camera.aspect);
+            float topBar = _hud != null ? _hud.TopBarFraction() : 0.065f;
+            float bottomBar = _hud != null ? _hud.BottomBarFraction() : 0.095f;
+            var inv = Quaternion.Inverse(Quaternion.Euler(pitch, 0, 0));
+            BoardSpace.SetZOffset(0f);
+            view.ApplyBoardPose();
+            ProjectBounds(inv, view.CollectPictureCorners, out _, out _, out _, out float picMaxY);
+            ProjectBounds(inv, view.CollectDockCorners, out _, out _, out float dockMinY, out _);
+            ProjectBounds(inv, view.BoardCorners, out float bMinX, out float bMaxX, out float bMinY, out float bMaxY);
+            float gapFrac = Mathf.Clamp(settings.sectionGap, 0f, 0.08f);
+            float avail = Mathf.Max(0.2f, 1f - topBar - bottomBar - 2f * gapFrac);
+            float boardW = bMaxX - bMinX, boardH = bMaxY - bMinY, upperH = picMaxY - dockMinY;
+            float maxFrac = Mathf.Clamp(settings.maxBoardWidthFraction, 0.5f, 0.96f);
+            float boardStack = boardW * Mathf.Clamp(settings.dockBoardGap, 0.01f, 0.08f) + boardH;
+            // Cỡ camera theo bề ngang (k·boardW/maxFrac/2a) bằng cỡ theo chiều cao ((upperH + k·boardStack)/2·avail).
+            float denom = boardW * avail / (maxFrac * aspect) - boardStack;
+            return denom > 0.001f && upperH > 0f ? upperH / denom : float.MaxValue;
+        }
+
+        /// <summary>
         /// Căn theo bề ngang, phóng thêm trong giới hạn nếu dư chiều cao; thu nhỏ cả cụm nếu thiếu chỗ.
         /// Giữ khay và bàn gần nhau, chia đều chiều cao dư ở trên và dưới cụm gameplay.
         /// </summary>
@@ -110,6 +137,9 @@ namespace HoleOut.Runtime
             float contentHeight = upperH + dockBoardGap + boardH;
             float sizeForHeight = contentHeight / (2f * availFrac);
             float maxBoardWidth = Mathf.Clamp(settings.maxBoardWidthFraction, boardWidthFrac, 0.96f);
+            float swipeWidth = 2f * (float)(DragSolver.ExitThreshold + 0.1) * BoardSpace.BoardCell * BoardSpace.Scale;
+            maxBoardWidth = Mathf.Min(maxBoardWidth, boardW / (boardW + swipeWidth));
+            // Căn theo kích thước thật của màn hiện tại để bàn nhỏ tận dụng được phần trống.
             float minCamW = Mathf.Max(boardW / maxBoardWidth, upperW / (1f - 2f * SideMargin));
             float minSizeForWidth = minCamW / (2f * _camera.aspect);
             float size = Mathf.Max(sizeForHeight, minSizeForWidth);

@@ -15,10 +15,10 @@ namespace HoleOut.EditorTools
             public float cornerRadius = 0.19f;
             public float shoulderWidth = 0.10f;
             public float shoulderHeight = 0.14f;
-            public float smallHoleRadius = 0.30f;
-            public float wideHoleRadius = 0.42f;
-            public float junctionHoleRadius = 0.37f;
-            public float tHoleRadius = 0.33f;
+            public float smallHoleRadius = 0.324f;
+            public float wideHoleRadius = 0.4536f;
+            public float junctionHoleRadius = 0.3996f;
+            public float tHoleRadius = 0.3564f;
             public int radialSegments = 256;
         }
 

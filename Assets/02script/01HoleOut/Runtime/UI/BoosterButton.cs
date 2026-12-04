@@ -9,11 +9,19 @@ namespace HoleOut.Runtime
     {
         public Button button;
         [SerializeField] RectTransform _face;
+        [SerializeField, Tooltip("Icon riêng bên trong khung booster.")]
+        Image _iconImage;
         [SerializeField] GameObject _countBadge;
         [SerializeField] TMP_Text _count;
         [Tooltip("Nền huy hiệu khi còn lượt và khi hết lượt nhưng mua được (đã có dấu + trong ảnh).")]
         [SerializeField] Image _countImage;
         [SerializeField] Sprite _countSprite, _buySprite;
+        [Header("Khoảng hiển thị badge")]
+        [SerializeField] Vector2 _badgePosition = new Vector2(66, 66);
+        [Tooltip("Cỡ ảnh đỏ đã bù lề trong suốt để phần hình bằng badge xanh.")]
+        [SerializeField] Vector2 _countBadgeSize = new Vector2(70.65f, 73.98f);
+        [SerializeField] Vector2 _countBadgeOffset = new Vector2(0.63f, -2.46f);
+        [SerializeField] Vector2 _buyBadgeSize = new Vector2(56, 56);
         [SerializeField] GameObject _lockBadge;
         [SerializeField] TMP_Text _lockLevel;
         [SerializeField] GameObject _selected;
@@ -25,8 +33,9 @@ namespace HoleOut.Runtime
         [SerializeField, Range(0, 0.15f)] float _popAmount = 0.12f;
 
         public RectTransform Face => _face;
+        public RectTransform Icon => _iconImage.rectTransform;
 
-        // Ảnh booster nằm trên chính _face; lấy một lần khi cần.
+        // Ảnh khung trên _face; icon con cùng nảy và bay theo khung.
         Image _faceImage;
         // Canvas con để nút vẽ nổi trên lớp tối của hướng dẫn; chỉ tạo khi cần làm sáng nút.
         Canvas _spotlight;
@@ -34,9 +43,6 @@ namespace HoleOut.Runtime
         float _popAt = float.NegativeInfinity;
         Vector3 _faceScale;
         bool _faceScaleReady;
-
-        [SerializeField, Range(0.3f, 1f), Tooltip("Độ rõ của nút khi chưa dùng được; giữ viền và icon đủ nổi trên nền tím.")]
-        float _unavailableAlpha = 0.85f;
 
         /// <summary>Ẩn nút trong lúc icon booster mới đang bay về; hiện lại thì nảy một nhịp.</summary>
         public void SetHidden(bool hidden)
@@ -74,13 +80,22 @@ namespace HoleOut.Runtime
                 if (_count.enabled == buy) _count.enabled = !buy;
                 var sprite = buy ? _buySprite : _countSprite;
                 if (_countImage && sprite && _countImage.sprite != sprite) _countImage.sprite = sprite;
+                if (_countImage)
+                {
+                    var badge = _countImage.rectTransform;
+                    badge.sizeDelta = buy ? _buyBadgeSize : _countBadgeSize;
+                    badge.anchoredPosition = _badgePosition + (buy ? Vector2.zero : _countBadgeOffset);
+                    _count.rectTransform.anchoredPosition = buy ? Vector2.zero : -_countBadgeOffset;
+                    _count.alignment = TextAlignmentOptions.MidlineGeoAligned;
+                }
             }
             button.interactable = true;
             // Nút khóa: mặt khóa che kín, không lộ ảnh booster phía sau và không làm mờ cả nút.
             if (!_faceImage) _faceImage = _face.GetComponent<Image>();
             if (_faceImage.enabled == locked) _faceImage.enabled = !locked;
-            bool available = (count > 0 || buyable) && (usable || selected);
-            _group.alpha = _hidden ? 0 : locked || available ? 1 : _unavailableAlpha;
+            if (_iconImage && _iconImage.enabled == locked) _iconImage.enabled = !locked;
+            // Nút luôn nhận chạm; controller kiểm tra điều kiện và báo lý do khi bấm liên tục.
+            _group.alpha = _hidden ? 0 : 1;
             if (_selected.activeSelf != selected) _selected.SetActive(selected);
             // Nút đang chọn nhún nhẹ để báo đang chờ chạm mục tiêu.
             float pulse = selected ? 1 + 0.05f * Mathf.Sin(Time.unscaledTime * 8) : 1;

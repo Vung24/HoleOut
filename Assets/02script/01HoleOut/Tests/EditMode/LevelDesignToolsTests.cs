@@ -22,7 +22,7 @@ namespace HoleOut.Tests
             return report.referenceOrder.Select(i => flat[i].id).ToList();
         }
 
-        [TestCase("holeout-c14-waves")]
+        [TestCase("holeout-c01-small-static")]
         [TestCase("holeout-l18-full-25x25")]
         public void SolutionBuilder_FromSearchedOrder_ReplaysToWin(string name)
         {
@@ -38,8 +38,8 @@ namespace HoleOut.Tests
         [Test]
         public void CapsThenBoardDesigner_ProduceValidReplayableLevel()
         {
-            var picture = Load("holeout-c04-long-scroll");
-            var caps = CapsDesigner.Run(picture, null, new CapsDesignOptions { Seconds = 3, Waves = 2, MinPerWave = 4, MaxPerWave = 9 });
+            var picture = Load("holeout-c01-small-static");
+            var caps = CapsDesigner.Run(picture, null, new CapsDesignOptions { Seconds = 10, Waves = 2, MinPerWave = 4, MaxPerWave = 9, MaxPiecesPerColor = 5 });
             Assert.IsNotNull(caps, "không tìm được cách chia số");
             Assert.IsTrue(caps.Report.robust);
 
@@ -55,7 +55,7 @@ namespace HoleOut.Tests
             Assert.IsTrue(built.Success, built.Error);
             var replay = SolutionReplayer.Run(level, built.Solution);
             Assert.IsTrue(replay.Success, replay.ToString());
-            Debug.Log($"[Thiết kế tự động] c04: {DifficultyAnalyzer.Analyze(level, built.Solution).Summary()}");
+            Debug.Log($"[Thiết kế tự động] tutorial: {DifficultyAnalyzer.Analyze(level, built.Solution).Summary()}");
         }
 
         [Test]

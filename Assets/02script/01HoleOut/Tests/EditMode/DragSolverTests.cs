@@ -7,6 +7,64 @@ namespace HoleOut.Tests
 {
     public class DragSolverTests
     {
+        [TestCase(5, 5)]
+        [TestCase(6, 6)]
+        [TestCase(8, 6)]
+        [TestCase(8, 8)]
+        public void SizedBoard_UsesItsOwnBoundsAndReplaysEveryExit(int width, int height)
+        {
+            foreach (GateSide side in System.Enum.GetValues(typeof(GateSide)))
+            {
+                var b = Block(1, side == GateSide.Right ? width - 1 : 0,
+                    side == GateSide.Bottom ? height - 1 : 0, "R", 1);
+                var level = Level(new[] { "R" }, 1, PictureDisplayMode.FullPicture, 3,
+                    new List<GateData> { Gate("R", side, 0) }, new List<BlockData> { b });
+                level.boardWidth = width;
+                level.boardHeight = height;
+                Assert.IsEmpty(LevelValidator.Validate(level));
+                Assert.IsFalse(DragSolver.Free(b, width, 0, level.waves[0].blocks, width, height));
+                Assert.IsFalse(DragSolver.Free(b, 0, height, level.waves[0].blocks, width, height));
+                var solution = SolutionBuilder.Build(level, new[] { b.id });
+                Assert.IsTrue(solution.Success, solution.Error);
+                var replay = SolutionReplayer.Run(level, solution.Solution);
+                Assert.IsTrue(replay.Success, $"{width}x{height} {side}: {replay.Message}");
+            }
+        }
+
+        [TestCase(5, 5)]
+        [TestCase(8, 8)]
+        public void SizedBoard_UnlockSearchUsesAllRowsAndColumns(int width, int height)
+        {
+            var target = Block(1, width - 2, height - 1, "R", 1);
+            var blocker = Block(2, width - 1, height - 1, "B", 1);
+            var blocks = new List<BlockData> { target, blocker };
+            var gates = new List<GateData> { Gate("R", GateSide.Right, height - 1) };
+            Assert.IsFalse(BoardReach.CanExit(target, blocks, gates, width, height));
+            var moves = BoardReach.Unlock(target, blocks, gates, 1000, width: width, height: height);
+            Assert.IsNotNull(moves);
+            Assert.AreEqual(1, moves.Count);
+            Assert.AreEqual(blocker.id, moves[0].Block);
+            Assert.IsTrue(BoardReach.CanExit(target, blocks, gates, width, height));
+        }
+
+        [Test]
+        public void SizedBoards_CanRunTogetherWithoutChangingEachOthersBounds()
+        {
+            var b = Block(1, 4, 4, "R", 1);
+            var smallLevel = Level(new[] { "R" }, 1, PictureDisplayMode.FullPicture, 3,
+                new List<GateData>(), new List<BlockData> { b });
+            smallLevel.boardWidth = smallLevel.boardHeight = 5;
+            var small = new GameSimulation(smallLevel);
+            var largeLevel = Level(new[] { "R" }, 1, PictureDisplayMode.FullPicture, 3,
+                new List<GateData>(), new List<BlockData> { b });
+            var large = new GameSimulation(largeLevel);
+            Assert.IsTrue(small.BeginDrag(1));
+            Assert.IsTrue(large.BeginDrag(1));
+            Assert.AreEqual(4, small.DragTo(7, 5).X, 0.0001);
+            Assert.AreEqual(7, large.DragTo(7, 5).X, 0.0001);
+            Assert.AreEqual(4, small.DragTo(7, 5).Y, 0.0001);
+        }
+
         [Test]
         public void BoardReach_UnlocksBottomRowWithBlocksInBothKeyParts()
         {
@@ -372,6 +430,68 @@ namespace HoleOut.Tests
             var b = sim.Board.Find(1);
             Assert.AreEqual(2, b.gx);
             Assert.AreEqual(2, b.gy);
+        }
+
+        [Test]
+        public void ShapedBoard_BlockedCellsActAsWallsForValidatorDragAndSolver()
+        {
+            var block = Block(1, 2, 4, "R", 1);
+            var level = Level(new[] { "R" }, 1, PictureDisplayMode.FullPicture, 3,
+                new List<GateData> { Gate("R", GateSide.Top, 2) }, new List<BlockData> { block });
+            level.boardWidth = 5;
+            level.boardHeight = 5;
+            level.blockedCells = new List<GridPoint>
+            {
+                new GridPoint(0, 0), new GridPoint(4, 0),
+                new GridPoint(2, 2),
+            };
+
+            Assert.IsEmpty(LevelValidator.Validate(level));
+            Assert.IsFalse(DragSolver.Free(block, 2, 2, level.waves[0].blocks, 5, 5, level.blockedCells));
+
+            var sim = new GameSimulation(level);
+            Assert.IsTrue(sim.BeginDrag(1));
+            var blockedDrag = sim.DragTo(2, 1);
+            Assert.AreEqual(3, blockedDrag.SnapY, "Tường tại (2,2) phải chặn kéo thẳng từ (2,4) lên (2,1)");
+            sim.CancelDrag();
+
+            var built = SolutionBuilder.Build(level, new[] { 1 });
+            Assert.IsTrue(built.Success, built.Error);
+            Assert.Greater(built.Solution.steps[0].path.Count, 4, "Đường ra phải vòng qua ô tường (2,2)");
+            var replay = SolutionReplayer.Run(level, built.Solution);
+            Assert.IsTrue(replay.Success, replay.ToString());
+
+            // Cổng đặt ngay sát ô tường bị validator từ chối.
+            level.gates.Add(Gate("R", GateSide.Top, 0));
+            Assert.IsNotEmpty(LevelValidator.Validate(level));
+        }
+
+        [Test]
+        public void RotatedBlocks_MatchExpectedCellsAndReplayCleanly()
+        {
+            // Chữ L xoay 4 góc: ô khuyết lần lượt là (1,0), (1,1), (0,1), (0,0).
+            var missing = new[] { (1, 0), (1, 1), (0, 1), (0, 0) };
+            for (int rot = 0; rot < 4; rot++)
+            {
+                var l = new BlockData { id = 1, gx = 1, gy = 1, w = 2, h = 2, shape = BlockShape.L, rotation = rot, color = "R", capacity = 1 };
+                for (int y = 0; y < 2; y++)
+                    for (int x = 0; x < 2; x++)
+                        Assert.AreEqual((x, y) != missing[rot], l.ContainsCell(x + 0.5, y + 0.5), $"L rot={rot} at ({x},{y})");
+            }
+
+            // Chữ T xoay 90° (khung 2×3): cột trái 3 ô (0,0),(0,1),(0,2) + mũi phải (1,1).
+            var t90 = new BlockData { id = 2, gx = 2, gy = 1, w = 2, h = 3, shape = BlockShape.T, rotation = 1, color = "R", capacity = 1 };
+            Assert.IsTrue(t90.ContainsCell(0.5, 0.5) && t90.ContainsCell(0.5, 1.5) && t90.ContainsCell(0.5, 2.5) && t90.ContainsCell(1.5, 1.5));
+            Assert.IsFalse(t90.ContainsCell(1.5, 0.5) || t90.ContainsCell(1.5, 2.5));
+
+            var level = Level(new[] { "R" }, 1, PictureDisplayMode.FullPicture, 3,
+                new List<GateData> { Gate("R", GateSide.Top, 2, 2) }, new List<BlockData> { t90 });
+            level.boardWidth = 6;
+            level.boardHeight = 5;
+            Assert.IsEmpty(LevelValidator.Validate(level));
+            var built = SolutionBuilder.Build(level, new[] { 2 });
+            Assert.IsTrue(built.Success, built.Error);
+            Assert.IsTrue(SolutionReplayer.Run(level, built.Solution).Success);
         }
     }
 }

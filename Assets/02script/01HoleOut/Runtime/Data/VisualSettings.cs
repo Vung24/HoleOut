@@ -1,4 +1,4 @@
-﻿using HoleOut.Core;
+using HoleOut.Core;
 using UnityEngine;
 
 namespace HoleOut.Runtime
@@ -43,14 +43,22 @@ namespace HoleOut.Runtime
         public float BlockTiltMax => _source.blockTiltMax;
         public float BlockTiltStiffness => _source.blockTiltStiffness;
         public float BlockTiltDamping => _source.blockTiltDamping;
+        public ParticleSystem BlockMoveDustPrefab => _source.blockMoveDustPrefab;
+        public float BlockMoveDustScale => _source.blockMoveDustScale;
+        public float BlockMoveDustDensity => _source.blockMoveDustDensity;
+        public float BlockMoveDustMinSpeed => _source.blockMoveDustMinSpeed;
         public float DockFullAlertDuration => _source.dockFullAlertDuration;
         public float DockFullShake => _source.dockFullShake;
         public IceSettings Ice => _source.ice;
         public AxisMarkSettings AxisMark => _source.axisMark;
+        public SelectionHighlightSettings SelectionHighlight => _source.selectionHighlight;
+        public LayerSettings Layer => _source.layer;
         public GameObject MysteryRevealEffect => _source.mysteryRevealEffect;
         public float MysteryEffectScale => _source.mysteryEffectScale;
 
         public BoardBlockRig BoardBlock(int w, int h, BlockShape shape) => _source.GetBoardBlock(w, h, shape);
+        public BoardBlockRig BoardBlock(int w, int h, BlockShape shape, out int prefabQuarterTurns) =>
+            _source.GetBoardBlock(w, h, shape, out prefabQuarterTurns);
     }
 
     /// <summary>Khay tranh, ô ngồi, nhân vật và cảnh chạy vào.</summary>
@@ -66,6 +74,7 @@ namespace HoleOut.Runtime
 
         public ColorPalette Palette { get; }
         public AgentRig AgentPrefab => _source.agentPrefab;
+        public int AgentPrewarm => _source.agentPrewarm;
         public TrayRig TrayPrefab => _source.pictureTrayPrefab;
         public bool ShowTrayFill => _source.showPictureTrayFill;
         public float CellFill => _source.pictureCellFill;
@@ -94,7 +103,10 @@ namespace HoleOut.Runtime
         public HoleRig HolePrefab => _source.holePrefab;
         public GameObject HoleCompleteEffect => _source.holeCompleteEffect;
         public float HoleFill => _source.dockHoleFill;
+        public float HoleSize => _source.dockHoleSize;
         public float SocketFill => _source.dockSocketFill;
+        public float TrayDepth => _source.dockTrayDepth;
+        public float TrayEdgePad => _source.dockTrayEdgePad;
         public float FlightHeight => _source.dockFlightHeight;
         public Color WarnColor => _source.dockWarnColor;
         public float WarnStrength => _source.dockWarnStrength;
@@ -103,10 +115,10 @@ namespace HoleOut.Runtime
         public int CatchSparks => _source.holeCatchSparks;
         public float CatchSparkSpeed => _source.holeCatchSparkSpeed;
         public float CatchSparkSize => _source.holeCatchSparkSize;
-        public Material CatchSparkMaterial => _source.holeCatchSparkMaterial;
+        public ParticleSystem CatchSparksPrefab => _source.holeCatchSparksPrefab;
         public int ExitChips => _source.exitChips;
         public float ExitChipSpeed => _source.exitChipSpeed;
         public float ExitChipSize => _source.exitChipSize;
-        public Material ExitChipMaterial => _source.exitChipMaterial;
+        public ParticleSystem ExitChipsPrefab => _source.exitChipsPrefab;
     }
 }

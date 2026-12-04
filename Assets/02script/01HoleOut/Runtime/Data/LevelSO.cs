@@ -21,6 +21,9 @@ namespace HoleOut.Runtime
         [Tooltip("Tỉ lệ nhân vật; 0 = mặc định theo số cột.")]
         public float charScale;
 
+        [Tooltip("Giới hạn thời gian của màn (giây); 0 = dùng mặc định trên controller.")]
+        [Min(0)] public float timeLimit;
+
         [Header("Hướng dẫn")]
         public bool tutorialFirstDrag;
 

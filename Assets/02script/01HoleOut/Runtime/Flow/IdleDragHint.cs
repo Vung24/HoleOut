@@ -56,7 +56,7 @@ namespace HoleOut.Runtime
 
             // Tính lại mỗi frame: bàn có thể đổi khi đợt mới rơi xuống.
             if (!Pick(out var block, out var path, out var door)) { Hide(); return; }
-            DragGuide.ScreenPath(_camera, block, path, door, _sim.Board.Gates, _screen);
+            DragGuide.ScreenPath(_camera, block, path, door, _sim.Board.Gates, _screen, width: _sim.Board.Width, height: _sim.Board.Height);
             _hud.ShowTutorial(null, null, _screen);
             _shown = true;
         }
@@ -91,7 +91,7 @@ namespace HoleOut.Runtime
         {
             path = null; door = default;
             if (b.mystery || b.Frozen) return false;
-            var exit = BoardReach.ExitPath(b, _sim.Board.Blocks, _sim.Board.Gates);
+            var exit = BoardReach.ExitPath(b, _sim.Board.Blocks, _sim.Board.Gates, width: _sim.Board.Width, height: _sim.Board.Height);
             if (!exit.HasValue) return false;
             path = exit.Value.path;
             door = exit.Value.door;

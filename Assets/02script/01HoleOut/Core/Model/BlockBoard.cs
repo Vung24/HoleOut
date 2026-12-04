@@ -1,22 +1,38 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 
 namespace HoleOut.Core
 {
-    /// <summary>Bàn khối 8×6 với các đợt khối và cổng màu.</summary>
+    /// <summary>Bàn khối theo kích thước màn với các đợt khối và cổng màu.</summary>
     public sealed class BlockBoard
     {
         public const int MysteryRevealBlockCount = 7;
 
         public readonly List<BlockData> Blocks = new List<BlockData>();
         public readonly List<GateData> Gates = new List<GateData>();
+        public readonly List<GridPoint> BlockedCells = new List<GridPoint>();
         readonly Queue<List<BlockData>> _pendingWaves = new Queue<List<BlockData>>();
 
+        public int Width { get; }
+        public int Height { get; }
         public int WaveTotal { get; }
         public int WaveNumber { get; private set; }
         public int PendingWaves => _pendingWaves.Count;
 
+        /// <summary>Khối của các đợt chưa ra bàn (chỉ đọc), để view dựng sẵn lúc nạp màn.</summary>
+        public IEnumerable<BlockData> PendingBlocks
+        {
+            get
+            {
+                foreach (var wave in _pendingWaves)
+                foreach (var b in wave) yield return b;
+            }
+        }
+
         public BlockBoard(LevelData level)
         {
+            Width = level.boardWidth;
+            Height = level.boardHeight;
+            if (level.blockedCells != null) BlockedCells.AddRange(level.blockedCells);
             foreach (var g in level.gates) Gates.Add(g);
             for (int i = 0; i < level.waves.Count; i++)
             {
@@ -37,10 +53,10 @@ namespace HoleOut.Core
 
         public GateData FindExitGate(BlockData b, GateSide? preferred)
         {
-            if (preferred.HasValue) return DragSolver.FindGate(b, b.gx, b.gy, Gates, preferred.Value, Blocks);
+            if (preferred.HasValue) return DragSolver.FindGate(b, b.gx, b.gy, Gates, preferred.Value, Blocks, width: Width, height: Height, blocked: BlockedCells);
             for (int s = 0; s < 4; s++)
             {
-                var g = DragSolver.FindGate(b, b.gx, b.gy, Gates, (GateSide)s, Blocks);
+                var g = DragSolver.FindGate(b, b.gx, b.gy, Gates, (GateSide)s, Blocks, width: Width, height: Height, blocked: BlockedCells);
                 if (g != null) return g;
             }
             return null;
@@ -83,8 +99,8 @@ namespace HoleOut.Core
                 var b = Blocks[i];
                 if (!b.mystery) continue;
                 bool canMove =
-                    (b.MovesAlong(1, 0) && (DragSolver.Free(b, b.gx - 1, b.gy, Blocks) || DragSolver.Free(b, b.gx + 1, b.gy, Blocks))) ||
-                    (b.MovesAlong(0, 1) && (DragSolver.Free(b, b.gx, b.gy - 1, Blocks) || DragSolver.Free(b, b.gx, b.gy + 1, Blocks)));
+                    (b.MovesAlong(1, 0) && (DragSolver.Free(b, b.gx - 1, b.gy, Blocks, width: Width, height: Height, blocked: BlockedCells) || DragSolver.Free(b, b.gx + 1, b.gy, Blocks, width: Width, height: Height, blocked: BlockedCells))) ||
+                    (b.MovesAlong(0, 1) && (DragSolver.Free(b, b.gx, b.gy - 1, Blocks, width: Width, height: Height, blocked: BlockedCells) || DragSolver.Free(b, b.gx, b.gy + 1, Blocks, width: Width, height: Height, blocked: BlockedCells)));
                 if (canMove || Blocks.Count <= MysteryRevealBlockCount)
                 {
                     b.mystery = false;

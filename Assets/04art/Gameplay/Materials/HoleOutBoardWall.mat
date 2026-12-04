@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: HoleOutBoardWall
-  m_Shader: {fileID: 4800000, guid: a44fbd5a9f788ca46a02648511f680b3, type: 3}
+  m_Shader: {fileID: 4800000, guid: f8c48bbf300ee41478773382eb924da4, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -97,6 +97,7 @@ Material:
     - _DstBlend: 0
     - _DstBlendAlpha: 0
     - _EnvironmentReflections: 0
+    - _GlintStrength: 0.38
     - _GlossMapScale: 0
     - _Glossiness: 0
     - _GlossyReflections: 0
@@ -105,12 +106,17 @@ Material:
     - _Parallax: 0.005
     - _QueueOffset: 0
     - _ReceiveShadows: 1
+    - _RimStrength: 0.68
+    - _ShadeStrength: 0.28
+    - _SideDepthPower: 1.15
     - _Smoothness: 0.3
     - _SmoothnessTextureChannel: 0
     - _SpecularHighlights: 1
     - _SrcBlend: 1
     - _SrcBlendAlpha: 1
     - _Surface: 0
+    - _WallBottom: -0.025
+    - _WallTop: 0.3
     - _WorkflowMode: 1
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1
@@ -119,7 +125,14 @@ Material:
     - _BaseColor: {r: 0.24, g: 0.24, b: 0.45, a: 1}
     - _Color: {r: 0.24, g: 0.24, b: 0.45, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
+    - _GlintColor: {r: 0.92, g: 0.92, b: 1, a: 1}
+    - _LightDir: {r: -0.3, g: 0.95, b: 0, a: 0}
+    - _RimColor: {r: 0.75, g: 0.75, b: 1, a: 1}
+    - _SideBottomColor: {r: 0.11, g: 0.1, b: 0.34, a: 1}
+    - _SideTopColor: {r: 0.28, g: 0.27, b: 0.64, a: 1}
     - _SpecColor: {r: 0.2, g: 0.2, b: 0.2, a: 1}
+    - _TopColor: {r: 0.45, g: 0.44, b: 0.88, a: 1}
+    - _TopShadeColor: {r: 0.39, g: 0.38, b: 0.8, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
 --- !u!114 &8500154150727935028

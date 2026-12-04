@@ -22,6 +22,54 @@ namespace HoleOut.EditorTools
             Debug.Log("[HoleOut] Đã xóa tiến độ giới thiệu và số lượt booster. Nạp lại màn để dùng thử.");
         }
 
+        [MenuItem("Tools/HoleOut/Reset Mechanic Intro")]
+        public static void ResetMechanicIntro()
+        {
+            MechanicIntro.ResetAll();
+            Debug.Log("[HoleOut] Đã xóa tiến độ giới thiệu cơ chế khối (Băng, Khóa trục, Bí ẩn). Nạp lại màn để xem lại.");
+        }
+
+        [MenuItem("Tools/HoleOut/Setup Mechanic Showcase Art")]
+        public static void SetupMechanicShowcaseArt()
+        {
+            const string axisPath = "Assets/04art/UI/Gameplay/Mechanics/IconMechanicAxis.png";
+            const string icePath = "Assets/04art/Shared/Sprites/frozen block_new feature.asset";
+            const string mysteryPath = "Assets/04art/Shared/Sprites/hidden_new feature.asset";
+            const string popupPath = "Assets/03prefab/UI/Popups/ShowcasePopup.prefab";
+
+            if (AssetImporter.GetAtPath(axisPath) is TextureImporter importer &&
+                (importer.textureType != TextureImporterType.Sprite || importer.spriteImportMode != SpriteImportMode.Single))
+            {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.alphaIsTransparency = true;
+                importer.mipmapEnabled = false;
+                importer.SaveAndReimport();
+            }
+
+            var sprites = new[]
+            {
+                AssetDatabase.LoadAssetAtPath<Sprite>(icePath),
+                AssetDatabase.LoadAssetAtPath<Sprite>(axisPath),
+                AssetDatabase.LoadAssetAtPath<Sprite>(mysteryPath),
+            };
+            var root = PrefabUtility.LoadPrefabContents(popupPath);
+            if (!root) { Debug.LogError($"[HoleOut] Không tìm thấy {popupPath}."); return; }
+            try
+            {
+                var popup = root.GetComponent<ShowcasePopup>();
+                if (!popup) { Debug.LogError($"[HoleOut] Thiếu ShowcasePopup trên {popupPath}."); return; }
+                var so = new SerializedObject(popup);
+                var prop = so.FindProperty("_mechanicArt");
+                prop.arraySize = sprites.Length;
+                for (int i = 0; i < sprites.Length; i++) prop.GetArrayElementAtIndex(i).objectReferenceValue = sprites[i];
+                so.ApplyModifiedPropertiesWithoutUndo();
+                PrefabUtility.SaveAsPrefabAsset(root, popupPath);
+                Debug.Log($"[HoleOut] Đã gắn icon cơ chế vào ShowcasePopup: Ice={sprites[0] != null}, Axis={sprites[1] != null}, Mystery={sprites[2] != null}.");
+            }
+            finally { PrefabUtility.UnloadPrefabContents(root); }
+        }
+
         [MenuItem("Tools/HoleOut/Create HoleOut Scene")]
         public static void CreateScene()
         {

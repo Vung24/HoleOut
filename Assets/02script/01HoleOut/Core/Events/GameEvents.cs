@@ -27,6 +27,12 @@ namespace HoleOut.Core
         BlockThawed,
         /// <summary>Bàn vừa sạch, đợt kế tiếp sắp xuất hiện sau <see cref="GameSimulation.WaveDelay"/> (Value = số đợt sắp tới).</summary>
         WaveIncoming,
+        /// <summary>Người chơi chạm chọn một khối kéo được (Id = khối).</summary>
+        BlockSelected,
+        /// <summary>Thả khối và khối khớp vào ô mới (Id = khối).</summary>
+        BlockDropped,
+        /// <summary>Khối 2 lớp qua cổng màu vành: vành vỡ, hố vành lên khay, khối ở lại với màu/số thân (Id = khối, Value = cạnh cổng).</summary>
+        BlockPeeled,
     }
 
     /// <summary>Sự kiện mô phỏng. Id/Value tùy loại: id khối/hố/nhân vật, số đợt, hàng cuộn...</summary>

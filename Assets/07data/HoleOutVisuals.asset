@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: HoleOutVisuals
   m_EditorClassIdentifier: HoleOut.Runtime::HoleOut.Runtime.HoleOutVisualsSO
   agentPrefab: {fileID: 6717283315118137911, guid: fe7f851daa7628d45a64202285b5cf71, type: 3}
+  agentPrewarm: 48
   holePrefab: {fileID: 1893836145920697725, guid: 0fdfb4d7570f76844bbd377b090e96dd, type: 3}
   dockSlotPrefab: {fileID: 2288715779534925432, guid: 34d25d9fd37953e428fc863648754a0c, type: 3}
   holeCompleteEffect: {fileID: 6502610416432887424, guid: 7a4b40e1ffd934b4f810d6b0ce52e08e, type: 3}
@@ -51,6 +52,7 @@ MonoBehaviour:
   stand:
     waitingHeight: 0.6
     waitingLean: 10
+    dragHopeHeight: 1
     springStiffness: 170
     springDamping: 13
     springStretch: 0.04
@@ -62,6 +64,7 @@ MonoBehaviour:
     eagerSpeed: 9
     lookAngle: 35
     lookSharpness: 6
+    glanceInterval: 1.6
     hopInterval: {x: 8, y: 15}
     hopDuration: 0.45
     hopHeight: 0.16
@@ -78,6 +81,11 @@ MonoBehaviour:
     glanceAngle: 115
     brakeTilt: 24
     cadence: {x: 0.85, y: 1.35}
+    magnetHeight: 1.3
+    magnetSpread: 0.22
+  dockTrayDepth: 2.35
+  dockTrayEdgePad: 0.5
+  dockHoleSize: 1.26
   dockHoleFill: 0.68
   dockSocketFill: 0.57
   dockFlightHeight: 0.9
@@ -89,16 +97,16 @@ MonoBehaviour:
   holeCatchSparks: 5
   holeCatchSparkSpeed: 2.2
   holeCatchSparkSize: 0.14
-  holeCatchSparkMaterial: {fileID: 2100000, guid: ce59de1fff5adce4792b06c817954275, type: 2}
+  holeCatchSparksPrefab: {fileID: 4904577246840421944, guid: e0c105e44137dfc42890a9b1afb363e8, type: 3}
   exitChips: 28
   exitChipSpeed: 2.6
   exitChipSize: 0.22
-  exitChipMaterial: {fileID: 2100000, guid: fbf7174752c413a48a647c0a25438bc9, type: 2}
+  exitChipsPrefab: {fileID: 1796773228307753937, guid: a68a7a9c9cb301d4691489526f5789d6, type: 3}
   font: {fileID: 11400000, guid: 34d9942093d53ad44964362e1269469e, type: 2}
   boardMaterial: {fileID: 2100000, guid: 0623f8f4c3dee814093b5e0ee5bc8d68, type: 2}
   pictureMaterial: {fileID: 2100000, guid: d7563697fd5efa04bab5cfcca2aa4f7c, type: 2}
   showPictureTrayFill: 1
-  groundMaterial: {fileID: 0}
+  groundPrefab: {fileID: 0}
   groundTint: {r: 0.28, g: 0.28, b: 0.34, a: 1}
   trayMaterial: {fileID: 2100000, guid: 6839c5922db36664dae9966c528d4353, type: 2}
   rimMaterial: {fileID: 2100000, guid: 8541c9c66e48e864892de853ca0276db, type: 2}
@@ -114,6 +122,10 @@ MonoBehaviour:
   blockTiltMax: 10
   blockTiltStiffness: 260
   blockTiltDamping: 11
+  blockMoveDustPrefab: {fileID: 3858173734640060139, guid: fe7f851daa7628d45a64202285b5cf71, type: 3}
+  blockMoveDustScale: 0.65
+  blockMoveDustDensity: 5
+  blockMoveDustMinSpeed: 0.08
   boardCellSprite: {fileID: 21300000, guid: 5068c2368c33b4b7f7cf3a8002d309b3, type: 3}
   ice:
     shellPrefab: {fileID: 6365602538216282335, guid: 612200bde94349d48b479e2277add0d3, type: 3}
@@ -133,6 +145,23 @@ MonoBehaviour:
     shardSpeed: 2.4
     shardSize: 0.16
     shardGravity: 9
+  layer:
+    shellPrefab: {fileID: 6619405445128382848, guid: be9d74a89b933f94e833c0d3bae71462, type: 3}
+    peelPrefab: {fileID: 2327495221933590047, guid: 90379990c2a440b48bcc1c00ba23e1ff, type: 3}
+    peelEffect: {fileID: 0}
+    effectScale: 0.85
+    coreScale: 0.8
+    ringHeight: 0.62
+    outerMargin: 0.018
+    coreGap: 0.008
+    cornerRadius: 0.19
+    shoulderWidth: 0.06
+    shoulderHeight: 0.1
+    peelDuration: 0.48
+    shardSpeed: 2.6
+    shardSize: 0.16
+    shardGravity: 9.5
+    corePopPunch: 1.12
   mysteryRevealEffect: {fileID: 1595168692313578, guid: fdcc1f7a4b5ffa943af9935cbcabbb30, type: 3}
   mysteryEffectScale: 0.8
   axisMark:
@@ -143,6 +172,18 @@ MonoBehaviour:
     edgeInset: 0.05
     rimGap: 0.03
     minLengthRatio: 1.3
+  selectionHighlight:
+    prefab: {fileID: 3674534192991033258, guid: 882650a7f156a5f48ac6d54000c09e26, type: 3}
+    bodyGlow: 0.55
+    coreWhiteMix: 0.78
+    haloWhiteMix: 0.38
+    outlineWidth: 0.034
+    haloScale: 2
+    outlineAlpha: 0.95
+    haloAlpha: 0.42
+    pulseSpeed: 5.5
+    pulseAmount: 0.14
+    hullMargin: 0.006
   roundedSprite: {fileID: 21300000, guid: 9052aab1ed9d6894dbc47e42cb037e31, type: 2}
   backgroundColor: {r: 0.12549, g: 0.090196, b: 0.407843, a: 1}
   backgroundCenterColor: {r: 0.047059, g: 0.035294, b: 0.235294, a: 1}

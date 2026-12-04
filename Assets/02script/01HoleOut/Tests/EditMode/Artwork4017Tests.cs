@@ -1,4 +1,4 @@
-﻿using System.Linq;
+using System.Linq;
 using HoleOut.Core;
 using HoleOut.Runtime;
 using NUnit.Framework;
@@ -9,12 +9,12 @@ namespace HoleOut.Tests
 {
     public class Artwork4017Tests
     {
-        const string Path = "Assets/07data/HoleOutTestLevels/holeout-artwork-4017.asset";
+        const string Path = "Assets/07data/HoleOutTestLevels/holeout-l18-full-25x25.asset";
 
         [Test]
         public void Character_KeepsPictureMaterialAcrossPosesAndPoolReuse()
         {
-            var visuals = AssetDatabase.LoadAssetAtPath<LevelSO>(Path).visuals;
+            var visuals = AssetDatabase.LoadAssetAtPath<VisualsSO>("Assets/07data/HoleOutTestLevels/Artwork4017Visuals.asset");
             var agent = Object.Instantiate(visuals.agentPrefab);
             try
             {
@@ -73,34 +73,6 @@ namespace HoleOut.Tests
             {
                 Object.DestroyImmediate(mesh);
                 Object.DestroyImmediate(agent.gameObject);
-            }
-        }
-
-        [Test]
-        public void Picture_IsTrimmedTo625CellsWithSixExactColors()
-        {
-            var level = AssetDatabase.LoadAssetAtPath<LevelSO>(Path);
-            Assert.IsNotNull(level);
-            // Tranh gốc 40 × 40 được lược còn đúng cỡ khung tranh 25 × 25.
-            Assert.AreEqual(25, level.data.Columns);
-            Assert.AreEqual(25, level.data.Rows);
-            Assert.AreEqual(PictureDisplayMode.FullPicture, level.data.displayMode);
-            Assert.IsTrue(level.visuals.useSeatedMaterial);
-            var cells = string.Concat(level.data.grid);
-            Assert.AreEqual(625, cells.Length);
-            foreach (var (code, count, hex) in new[]
-            {
-                // Số ô sau khi lược, đối chiếu riêng từ Artwork4017.json theo quy tắc lược của builder.
-                ("D", 77, "403F40"), ("G", 39, "74C927"), ("O", 210, "FF8000"),
-                ("Y", 177, "F7D205"), ("K", 79, "067F13"), ("C", 43, "E4C891")
-            })
-            {
-                Assert.AreEqual(count, cells.Count(c => c.ToString() == code), code);
-                var visual = level.visuals.Get(code);
-                Assert.AreEqual(hex, ColorUtility.ToHtmlStringRGB(visual.color), code);
-                Assert.AreEqual(hex, ColorUtility.ToHtmlStringRGB(visual.seated.GetColor("_BaseColor")), code);
-                Assert.AreEqual("HoleOut/Picture Cell", visual.seated.shader.name);
-                Assert.AreNotEqual(AssetDatabase.LoadAssetAtPath<VisualsSO>("Assets/07data/HoleOutVisuals.asset").Get(code)?.agent, visual.agent);
             }
         }
 

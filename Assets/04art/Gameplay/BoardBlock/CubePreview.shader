@@ -20,6 +20,9 @@ Shader "HoleOut/Cube Preview"
         _FaceLift ("Face Lift (sang mat khoi)", Range(0, 0.5)) = 0.24
         _Saturation ("Saturation Boost", Range(0, 0.5)) = 0.18
         _RecessLift ("Badge Floor Lift (nen o so cung tong)", Range(0, 1)) = 0.45
+        [Header(Selection Highlight)]
+        _SelectGlow ("Selection Glow", Range(0, 1)) = 0
+        _SelectTint ("Selection Tint", Color) = (1, 1, 1, 1)
         [HideInInspector] _FaceFrame ("Face Frame", Vector) = (0, 1, 2, 2)
         [HideInInspector] _BaseVertexGreen ("Base Vertex Green", Float) = 0
         [HideInInspector] _GradientHeight ("Gradient Height", Float) = 0.42
@@ -45,6 +48,8 @@ Shader "HoleOut/Cube Preview"
                 half _SoftGloss, _LowerLight, _GlossWhite, _CornerGlow;
                 half _LowerCornerGlow, _HighlightTightness, _FaceReflection;
                 half _FaceLift, _Saturation, _RecessLift;
+                half _SelectGlow;
+                half4 _SelectTint;
                 float _GradientHeight;
                 float4 _FaceFrame;
                 float4 _ClipPlane;
@@ -135,6 +140,13 @@ Shader "HoleOut/Cube Preview"
                 recess = lerp(recess, reflection, reflectionAmount * (1 - floor) * 0.7);
                 recess = lerp(recess, face, rim * lerp(0.65, 1, smoothstep(0.4, 0.95, n.y)));
                 half3 color = lerp(painted, recess, hole);
+                if (_SelectGlow > 0.001)
+                {
+                    // Làm mặt khối tươi sáng hơn và bật ánh viền dịu quanh vai cong khi đang kéo/chọn khối.
+                    half shoulderRim = smoothstep(0.08, 0.85, 1.0 - saturate(n.y)) * smoothstep(0.02, 0.55, saturate(n.y));
+                    half liftAmount = saturate(_SelectGlow * (0.14 + shoulderRim * 0.42) * (1.0 - hole * 0.55));
+                    color = lerp(color, max(color, _SelectTint.rgb), liftAmount);
+                }
                 return half4(saturate(color), 1);
             }
             ENDHLSL

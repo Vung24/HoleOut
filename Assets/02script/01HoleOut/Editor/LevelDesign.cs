@@ -19,7 +19,7 @@ namespace HoleOut.EditorTools
         /// <summary>Mảnh nhỏ nhất khi chia một màu và độ lệch cho phép quanh trung bình mỗi mảnh.
         /// Màn dễ chia đều; màn khó cho lệch mạnh để có mảnh mồi cùng màu khác số.</summary>
         public int MinSplitPiece = 8;
-        public double MinPieceRatio = 0.5, MaxPieceRatio = 1.6;
+        public double MinPieceRatio = 0.85, MaxPieceRatio = 1.15;
         /// <summary>Hình khối mỗi đợt, gán cho các khối số lớn nhất (hình to cho số to).</summary>
         public BoardPiece[] Shapes = { BoardPiece.Square, BoardPiece.Tall };
         /// <summary>Số lần dựng thử (mỗi lần một seed); giữ bản khó nhất, dừng sớm khi đạt cấp.</summary>
@@ -29,7 +29,7 @@ namespace HoleOut.EditorTools
         /// <summary>Số khối mồi tối thiểu trên bàn: cùng màu khác số, lấy nhầm là kẹt khay.</summary>
         public int MinWrongCapacityBait;
         /// <summary>Độ lệch số tối thiểu giữa hai khối cùng màu cùng đợt.</summary>
-        public int MinGap = 3;
+        public int MinGap = 0;
         /// <summary>Trọng số chôn khối cần lấy sớm (xem BoardDesignOptions.BuryWeight).</summary>
         public int BuryWeight;
         /// <summary>Trọng số thêm khi chia số khối (xem CapsDesignOptions.GreedyLossWeight / TrapWeight).</summary>
@@ -48,6 +48,17 @@ namespace HoleOut.EditorTools
         /// <summary>Số seed thử thêm khi một lần dựng không ra lời giải.</summary>
         public const int SeedAttempts = 3;
 
+        public static BoardPiece[] BasicShapesFor(int campaignIndex)
+        {
+            switch (campaignIndex)
+            {
+                case 0: return new[] { BoardPiece.Long, BoardPiece.Tall, BoardPiece.Wide, BoardPiece.Tall };
+                case 1: return new[] { BoardPiece.Long, BoardPiece.Long, BoardPiece.Tall, BoardPiece.Wide, BoardPiece.Tall };
+                case 2: return new[] { BoardPiece.Line4, BoardPiece.Long, BoardPiece.Long, BoardPiece.Tall, BoardPiece.Wide };
+                default: return new[] { BoardPiece.Line4, BoardPiece.Long, BoardPiece.Long, BoardPiece.Tall, BoardPiece.Wide, BoardPiece.Tall };
+            }
+        }
+
         public static readonly LevelDesignPreset[] Presets =
         {
             new LevelDesignPreset { Tier = "Dễ", Dock = 5, Waves = 1, Seconds = 40, MinPerWave = 9, MaxPerWave = 12, Attempts = 1,
@@ -58,16 +69,16 @@ namespace HoleOut.EditorTools
                 Shapes = new[] { BoardPiece.T, BoardPiece.Square, BoardPiece.L, BoardPiece.L, BoardPiece.Long, BoardPiece.Wide, BoardPiece.Tall },
                 Hint = "Khay 4 chỗ, một đợt dày vừa trên bàn 8×6, nhiều khối T/L/2×2. Cần để ý thứ tự và mở lối." },
             new LevelDesignPreset { Tier = "Khó", Dock = 4, Waves = 1, Seconds = 120, MinPerWave = 15, MaxPerWave = 18, Attempts = 3,
-                MaxPiecesPerColor = 7, MinSplitPiece = 4, MinPieceRatio = 0.2, MaxPieceRatio = 2.5, BuryWeight = 2,
+                MaxPiecesPerColor = 7, MinSplitPiece = 6, MinPieceRatio = 0.85, MaxPieceRatio = 1.15, MinGap = 0, BuryWeight = 2,
                 Shapes = new[] { BoardPiece.Plus, BoardPiece.T, BoardPiece.Square, BoardPiece.L, BoardPiece.L, BoardPiece.Long, BoardPiece.Wide, BoardPiece.Tall },
                 Hint = "Khay 4 chỗ, một đợt dày trên bàn 8×6, nhiều mảnh cùng màu khác số và khối dấu +/T: chọn sai số là kẹt, chơi tham luôn thua." },
             new LevelDesignPreset { Tier = "Rất khó", Dock = 4, Waves = 1, Seconds = 150, MinPerWave = 16, MaxPerWave = 19, Attempts = 3,
-                MaxPiecesPerColor = 8, MinSplitPiece = 4, MinPieceRatio = 0.2, MaxPieceRatio = 2.5, BuryWeight = 4,
+                MaxPiecesPerColor = 8, MinSplitPiece = 6, MinPieceRatio = 0.85, MaxPieceRatio = 1.15, MinGap = 0, BuryWeight = 4,
                 Shapes = new[] { BoardPiece.Plus, BoardPiece.T, BoardPiece.T, BoardPiece.Square, BoardPiece.L, BoardPiece.L, BoardPiece.Long, BoardPiece.Wide, BoardPiece.Tall },
                 Hint = "Như Khó nhưng kín bàn và nhiều bẫy hơn, hầu như mọi bước đều có khối mồi. Dùng cho màn chốt mỗi 10 màn." },
             new LevelDesignPreset { Tier = "Cực khó", Dock = 3, Waves = 1, Seconds = 90, MinPerWave = 20, MaxPerWave = 23, Attempts = 2,
-                MaxPiecesPerColor = 6, MinSplitPiece = 3, MinPieceRatio = 0.12, MaxPieceRatio = 3, MinGap = 2,
-                BuryWeight = 6, GreedyLossWeight = 8, TrapWeight = 2.5,
+                MaxPiecesPerColor = 6, MinSplitPiece = 5, MinPieceRatio = 0.85, MaxPieceRatio = 1.15, MinGap = 0,
+                BuryWeight = 6, GreedyLossWeight = 8, TrapWeight = 0,
                 Shapes = new[] { BoardPiece.Plus, BoardPiece.T, BoardPiece.T, BoardPiece.L, BoardPiece.L, BoardPiece.Square, BoardPiece.Long, BoardPiece.Long, BoardPiece.Wide, BoardPiece.Tall },
                 Hint = "Khay 3 chỗ, một đợt kín bàn 8×6: mỗi màu nhiều mảnh lệch số làm mồi, bàn khóa chéo phải dọn đường trước. Màn thử thách." },
         };

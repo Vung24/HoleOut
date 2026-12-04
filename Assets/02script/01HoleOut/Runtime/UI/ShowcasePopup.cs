@@ -21,7 +21,9 @@ namespace HoleOut.Runtime
         [SerializeField] RectTransform _rewardCoins;
         [Tooltip("Icon booster (không nền) theo thứ tự BoosterType: Lift, ExtraSlot, Magnet.")]
         [SerializeField] Sprite[] _boosterArt = Array.Empty<Sprite>();
-        [Tooltip("Hiệu ứng sáng phía sau icon, chỉ bật ở bảng mở khóa booster.")]
+        [Tooltip("Icon cơ chế khối theo thứ tự BlockMechanic: Ice, Axis, Mystery.")]
+        [SerializeField] Sprite[] _mechanicArt = Array.Empty<Sprite>();
+        [Tooltip("Hiệu ứng sáng phía sau icon, chỉ bật ở bảng mở khóa booster hoặc cơ chế mới.")]
         [SerializeField] GameObject _boosterGlow;
         [SerializeField] Button _primary, _secondary;
         [SerializeField] TMP_Text _primaryText, _secondaryText;
@@ -81,6 +83,19 @@ namespace HoleOut.Runtime
             if (_boosterGlow) _boosterGlow.SetActive(art);
         }
 
+        /// <summary>Bảng giới thiệu cơ chế khối mới; bấm Tiếp tục thì đóng bảng và gọi <paramref name="onContinue"/>.</summary>
+        public void ShowMechanicUnlocked(BlockMechanic mechanic, Action onContinue)
+        {
+            int i = (int)mechanic;
+            var art = i >= 0 && i < _mechanicArt.Length ? _mechanicArt[i] : null;
+            Show("New Feature", art, MechanicName(mechanic), "unlocked!", MechanicUse(mechanic), "Continue", () =>
+            {
+                Hide();
+                onContinue?.Invoke();
+            }, null, null);
+            if (_boosterGlow) _boosterGlow.SetActive(art);
+        }
+
         public void Hide()
         {
             if (Visible) _root.SetActive(false);
@@ -120,7 +135,7 @@ namespace HoleOut.Runtime
 
         static string BoosterName(BoosterType type) => type switch
         {
-            BoosterType.Lift => "Lift",
+            BoosterType.Lift => "Gate Pass",
             BoosterType.ExtraSlot => "Extra Slot",
             _ => "Magnet"
         };
@@ -130,6 +145,20 @@ namespace HoleOut.Runtime
             BoosterType.Lift => "Tap a block to send it straight to the gate",
             BoosterType.ExtraSlot => "Open one more tray slot",
             _ => "Tap a hole to pull matching characters"
+        };
+
+        static string MechanicName(BlockMechanic mechanic) => mechanic switch
+        {
+            BlockMechanic.Ice => "Frozen Block",
+            BlockMechanic.Axis => "Arrow Block",
+            _ => "Mystery Block"
+        };
+
+        static string MechanicUse(BlockMechanic mechanic) => mechanic switch
+        {
+            BlockMechanic.Ice => "Exit other blocks to crack and melt the ice",
+            BlockMechanic.Axis => "Slides only along the direction of its arrows",
+            _ => "Clear space around it to reveal its color"
         };
     }
 }

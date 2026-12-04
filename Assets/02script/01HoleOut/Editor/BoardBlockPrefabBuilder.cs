@@ -45,7 +45,8 @@ namespace HoleOut.EditorTools
             }
 
             var rectangles = new List<BoardBlockRig>();
-            foreach (var shape in new[] { "1x1", "1x2", "2x1", "2x2", "1x3" })
+            EnsureLine4();
+            foreach (var shape in new[] { "1x1", "1x2", "2x1", "2x2", "1x3", "1x4" })
             {
                 rectangles.Add(LoadShape(shape));
             }
@@ -63,6 +64,13 @@ namespace HoleOut.EditorTools
             var prefab = AssetDatabase.LoadAssetAtPath<BoardBlockRig>(path);
             if (!prefab) throw new InvalidOperationException($"Thiếu prefab khối tại {path}.");
             return prefab;
+        }
+
+        /// <summary>Tạo prefab thanh 1×4 nếu chưa có (thanh 4×1 dùng cùng prefab, xoay khi hiển thị).</summary>
+        static void EnsureLine4()
+        {
+            if (AssetDatabase.LoadMainAssetAtPath(ShapePath("1x4"))) return;
+            BuildShape("1x4", new[] { new Vector2Int(0, 0), new Vector2Int(0, 1), new Vector2Int(0, 2), new Vector2Int(0, 3) });
         }
 
         static string ShapePath(string shapeName) => "Assets/03prefab/Gameplay/BoardBlock_" + shapeName + ".prefab";

@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace HoleOut.Runtime
 {
@@ -11,10 +11,9 @@ namespace HoleOut.Runtime
     public class CoinFly : MonoBehaviour
     {
         [SerializeField] RectTransform layer;
-        [SerializeField] Sprite coinSprite;
-        [SerializeField] Color coinColor = new Color32(255, 194, 61, 255);
+        [Tooltip("Đồng coin bay (Assets/03prefab/UI/HUD/FlyCoin): sprite, màu và kích thước lấy từ prefab.")]
+        [SerializeField] RectTransform coinPrefab;
         [Min(1)] [SerializeField] int count = 6;
-        [Min(1)] [SerializeField] float size = 64f;
         [Min(0)] [SerializeField] float spread = 70f;
         [Min(0)] [SerializeField] float stagger = 0.05f;
         [Min(0.05f)] [SerializeField] float popTime = 0.26f;
@@ -22,13 +21,16 @@ namespace HoleOut.Runtime
         [Tooltip("Hiệu ứng tia sáng (UIParticle) đặt tại icon đích, phát khi đồng coin đầu tiên chạm tới (tùy chọn).")]
         [SerializeField] GameObject arrivalEffect;
 
+        // Coin đã bay xong được giữ lại dưới layer để lần sau dùng tiếp.
+        readonly Stack<RectTransform> _idle = new Stack<RectTransform>();
+
         void Awake() => ParticleBurst.Clear(arrivalEffect);
 
         /// <param name="onDone">Gọi khi đồng coin cuối đã tới đích (gọi ngay nếu không bay được).</param>
         /// <param name="onArrive">Gọi mỗi khi một đồng coin chạm đích.</param>
         public void Play(RectTransform from, RectTransform to, Action onDone = null, Action onArrive = null)
         {
-            if (!layer || !from || !to) { onArrive?.Invoke(); onDone?.Invoke(); return; }
+            if (!layer || !coinPrefab || !from || !to) { onArrive?.Invoke(); onDone?.Invoke(); return; }
             Vector2 start = layer.InverseTransformPoint(from.TransformPoint(from.rect.center));
             Vector2 end = layer.InverseTransformPoint(to.TransformPoint(to.rect.center));
             StartCoroutine(Run(start, end, onDone, onArrive));
@@ -40,18 +42,16 @@ namespace HoleOut.Runtime
             var offsets = new Vector2[count];
             for (int i = 0; i < count; i++)
             {
-                var go = new GameObject("Coin", typeof(RectTransform), typeof(Image));
-                var rt = (RectTransform)go.transform;
-                rt.SetParent(layer, false);
+                var rt = _idle.Count > 0 ? _idle.Pop() : Instantiate(coinPrefab, layer, false);
                 rt.anchorMin = rt.anchorMax = layer.pivot;
-                rt.sizeDelta = Vector2.one * size;
-                var img = go.GetComponent<Image>();
-                img.sprite = coinSprite;
-                img.color = coinColor;
-                img.raycastTarget = false;
+                rt.anchoredPosition = start;
+                rt.localScale = Vector3.zero;
+                rt.SetAsLastSibling();
+                rt.gameObject.SetActive(true);
                 coins[i] = rt;
                 offsets[i] = UnityEngine.Random.insideUnitCircle * spread;
             }
+            // Chạy được cả khi popup tạm dừng gameplay; mỗi coin báo chạm đích một lần, coin đầu bật tia sáng.
             float total = popTime + flightTime + stagger * (count - 1), t0 = Time.unscaledTime;
             bool arrived = false;
             while (true)
@@ -84,7 +84,12 @@ namespace HoleOut.Runtime
                 if (t >= total) break;
                 yield return null;
             }
-            foreach (var c in coins) if (c) Destroy(c.gameObject);
+            foreach (var c in coins)
+            {
+                if (!c) continue;
+                c.gameObject.SetActive(false);
+                _idle.Push(c);
+            }
             onDone?.Invoke();
         }
     }

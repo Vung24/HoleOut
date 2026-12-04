@@ -675,6 +675,10 @@ MonoBehaviour:
   - {fileID: 21300000, guid: b9a6c9b21a7c7db44ae6e2b94215aaa6, type: 3}
   - {fileID: 21300000, guid: c0c14978c1d08ab4d8bd3154d002062b, type: 3}
   - {fileID: 21300000, guid: 841c0f9a9524fc24ab9529ee485c9f8e, type: 3}
+  _mechanicArt:
+  - {fileID: 21300000, guid: f7e69c8b4b920404b9463ff53ca7532f, type: 2}
+  - {fileID: 21300000, guid: 56fd9bf54275dd14ab9aabe11f3bba5b, type: 3}
+  - {fileID: 21300000, guid: d2fbc5ca0134402419dd29d5a55340cf, type: 2}
   _boosterGlow: {fileID: 4347868940422627008}
   _primary: {fileID: 1120164631558378910}
   _secondary: {fileID: 4974367470677664733}

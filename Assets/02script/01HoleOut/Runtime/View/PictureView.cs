@@ -164,9 +164,11 @@ namespace HoleOut.Runtime
             _seated.Clear();
         }
 
-        public void Render(float time)
+        /// <param name="draggedColor">Màu khối người chơi đang kéo (null nếu không có): con cùng màu đang ngóng bật dậy chờ.</param>
+        public void Render(float time, string draggedColor)
         {
             var p = _sim.Picture;
+            bool hopeOn = _visuals.Stand.dragHopeHeight > 0;
             int vis = p.VisibleRows;
             var faceCamera = BoardSpace.FaceCamera;
             float dt = _lastTime < 0 ? 0 : Mathf.Min(0.05f, time - _lastTime);
@@ -248,7 +250,10 @@ namespace HoleOut.Runtime
                         continue;
                     }
                     if (!rig.gameObject.activeSelf) rig.gameObject.SetActive(true);
-                    PoseStanding(idx, rig, pos + Vector3.up * (ReactionLift(c, w, p.ColorAt(c, w), time) * _cell), stand, p.ReadyHole(c, w), time, dt);
+                    string color = p.ColorAt(c, w);
+                    int readyHole = p.ReadyHole(c, w);
+                    bool hoping = hopeOn && readyHole < 0 && Hoping(color, draggedColor);
+                    PoseStanding(idx, rig, pos + Vector3.up * (ReactionLift(c, w, color, time) * _cell), stand, readyHole, hoping, time, dt);
                 }
             }
 
@@ -265,10 +270,24 @@ namespace HoleOut.Runtime
         }
 
         /// <summary>
-        /// Diễn nhân vật đã có đường ra hố: nhổm khi chưa có hố cùng màu, đứng hẳn và nhún khi có;
+        /// Con chưa có hố vẫn có hy vọng khi người chơi đang kéo khối cùng màu, hoặc hố cùng màu đang bay về khay
+        /// (giữ dáng chờ liền mạch từ lúc khối ra cổng tới lúc hố đáp).
+        /// </summary>
+        bool Hoping(string color, string draggedColor)
+        {
+            if (color == null) return false;
+            if (color == draggedColor) return true;
+            var flying = _sim.Dock.Flying;
+            for (int i = 0; i < flying.Count; i++) if (flying[i].Color == color) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// Diễn nhân vật đã có đường ra hố: nhổm khi chưa có hố cùng màu, đứng hẳn và nhún khi có
+        /// (hoặc khi đang có hy vọng, xem <see cref="Hoping"/>);
         /// bật dậy bằng lò xo, thở và đung đưa lệch nhịp, ngó nghiêng xung quanh, thỉnh thoảng nhảy tưng.
         /// </summary>
-        void PoseStanding(int idx, AgentRig rig, Vector3 pos, float stand, int readyHole, float time, float dt)
+        void PoseStanding(int idx, AgentRig rig, Vector3 pos, float stand, int readyHole, bool hoping, float time, float dt)
         {
             var cfg = _visuals.Stand;
             if (!_standStates.TryGetValue(idx, out var st))
@@ -278,7 +297,10 @@ namespace HoleOut.Runtime
                 st = new StandState { Seed = seed, HopTimer = NextHop(cfg, seed) };
             }
             bool ready = readyHole >= 0;
-            float target = (ready ? 1f : cfg.waitingHeight) * stand;
+            // Đang hy vọng: đứng như đã có hố (thẳng người, nhún), nhìn thẳng về khay thay vì ngó quanh.
+            bool eagerPose = ready || hoping;
+            float height = ready ? 1f : hoping ? Mathf.Max(cfg.waitingHeight, cfg.dragHopeHeight) : cfg.waitingHeight;
+            float target = height * stand;
             st.Velocity += ((target - st.Height) * cfg.springStiffness - st.Velocity * cfg.springDamping) * dt;
             st.Height += st.Velocity * dt;
 
@@ -287,7 +309,7 @@ namespace HoleOut.Runtime
             float glance = Mathf.Floor(glanceTime);
             float pick = Mathf.Repeat(Mathf.Sin((glance + st.Seed * 7.13f) * 12.9898f) * 43758.5453f, 1f);
             // Khoảng một phần ba số lần quay lại nhìn thẳng để không ngó liên tục.
-            float yawGoal = pick < 0.33f ? 0 : Mathf.Lerp(-cfg.lookAngle, cfg.lookAngle, (pick - 0.33f) / 0.67f);
+            float yawGoal = hoping || pick < 0.33f ? 0 : Mathf.Lerp(-cfg.lookAngle, cfg.lookAngle, (pick - 0.33f) / 0.67f);
             st.Yaw = Mathf.LerpAngle(st.Yaw, yawGoal, 1 - Mathf.Exp(-cfg.lookSharpness * dt));
 
             // Nhảy tưng hiếm theo hẹn giờ ngẫu nhiên của từng con.
@@ -308,14 +330,14 @@ namespace HoleOut.Runtime
             _standStates[idx] = st;
 
             float h = Mathf.Max(0.05f, st.Height);
-            float eager = ready ? Mathf.Abs(Mathf.Sin(time * cfg.eagerSpeed + st.Seed)) * cfg.eagerHop * _cell * Mathf.Clamp01(h) : 0;
+            float eager = eagerPose ? Mathf.Abs(Mathf.Sin(time * cfg.eagerSpeed + st.Seed)) * cfg.eagerHop * _cell * Mathf.Clamp01(h) : 0;
             float breath = 1 + cfg.breathAmount * Mathf.Sin(time * cfg.breathSpeed + st.Seed);
             float stretch = 1 + Mathf.Clamp(st.Velocity * cfg.springStretch, -0.25f, 0.25f);
             float crouch = Mathf.LerpUnclamped(0.45f, 1f, h);
             float sy = crouch * breath * stretch;
             float sx = 1 / Mathf.Sqrt(Mathf.Max(0.3f, breath * stretch));
             float sway = Mathf.Sin(time * cfg.swaySpeed + st.Seed * 1.7f) * cfg.swayAngle;
-            float lean = ready ? 0 : cfg.waitingLean * Mathf.Clamp01(h / Mathf.Max(0.01f, cfg.waitingHeight));
+            float lean = eagerPose ? 0 : cfg.waitingLean * Mathf.Clamp01(h / Mathf.Max(0.01f, cfg.waitingHeight));
 
             rig.transform.localPosition = pos + Vector3.up * (eager + hop);
             rig.AnchorShadow(_content.TransformPoint(pos));

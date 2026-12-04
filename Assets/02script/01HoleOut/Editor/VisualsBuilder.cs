@@ -53,7 +53,6 @@ namespace HoleOut.EditorTools
             visuals.holeCompleteEffect = BuildClean("Assets/03prefab/Gameplay/Source/HoleComplete.prefab", "HoleOutHoleComplete", new string[0], null);
             visuals.boardMaterial = LitMaterial("HoleOutBoard", new Color(0.42f, 0.5f, 0.62f));
             visuals.pictureMaterial = LitMaterial("HoleOutPicture", new Color(0.96f, 0.93f, 0.86f));
-            visuals.groundMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/04art/Shared/Materials/Ground.mat");
             visuals.trayMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/04art/Shared/Materials/GridFill.mat");
             visuals.rimMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/04art/Shared/Materials/GridBorder.mat");
             visuals.roundedSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/04art/Shared/Sprites/NVRoundedCorners.asset");

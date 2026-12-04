@@ -25,6 +25,17 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
+    - _SoftGloss: 1.15
+    - _RecessLift: 0.45
+    - _LowerLight: 0.7
+    - _LowerCornerGlow: 0.8
+    - _KeyLight: 0.95
+    - _HighlightTightness: 6
+    - _GradientStrength: 1
+    - _GlossWhite: 0.12
+    - _FaceShade: 0.6
+    - _FaceReflection: 0.55
+    - _CornerGlow: 0.7
     - _BackRim: 0.45
     - _GlintStrength: 0.85
     - _GlintWidth: 0.68

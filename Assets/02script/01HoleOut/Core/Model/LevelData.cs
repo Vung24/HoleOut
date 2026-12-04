@@ -11,7 +11,7 @@ namespace HoleOut.Core
     /// <summary>Hướng khối được phép trượt. Horizontal: chỉ trái/phải; Vertical: chỉ lên/xuống.</summary>
     public enum BlockAxis { Free, Horizontal, Vertical }
 
-    /// <summary>Một khối trên bàn 8×6. Màu là mã một ký tự trong tranh.</summary>
+    /// <summary>Một khối trên bàn. Màu là mã một ký tự trong tranh.</summary>
     [Serializable]
     public class BlockData
     {
@@ -21,6 +21,8 @@ namespace HoleOut.Core
         public int w = 1;
         public int h = 1;
         public BlockShape shape;
+        /// <summary>Số góc vuông xoay theo chiều kim đồng hồ (0..3).</summary>
+        public int rotation;
         public string color;
         public int capacity;
         public bool mystery;
@@ -29,11 +31,34 @@ namespace HoleOut.Core
 
         public bool Frozen => ice > 0;
 
+        /// <summary>
+        /// Khối 2 lớp: màu và sức chứa của thân bên trong. Vành ngoài dùng <see cref="color"/>/<see cref="capacity"/>;
+        /// khi khối qua cổng cùng màu vành, hố của vành lên khay, khối ở lại bàn với màu/sức chứa này. Trống = khối 1 lớp.
+        /// </summary>
+        public string innerColor;
+        public int innerCapacity;
+
+        public bool Layered => !string.IsNullOrEmpty(innerColor) && innerCapacity > 0;
+
+        /// <summary>Cộng thêm vào id khối để ra id hố của vành, tránh trùng id hố của thân khối.</summary>
+        public const int LayerHoleIdOffset = 100000;
+        public int LayerHoleId => id + LayerHoleIdOffset;
+
+        /// <summary>Phá vành: thân bên trong thành lớp đang dùng. Đây là nơi duy nhất đổi màu/sức chứa khối 2 lớp.</summary>
+        public void PeelLayer()
+        {
+            if (!Layered) return;
+            color = innerColor;
+            capacity = innerCapacity;
+            innerColor = null;
+            innerCapacity = 0;
+        }
+
         /// <summary>Khối chỉ trượt theo một trục; cổng ở hai cạnh còn lại không nhận khối. Trục cho phép theo hình: xem <see cref="AllowsAxis"/>.</summary>
         public BlockAxis axis;
 
         /// <summary>
-        /// Trục hình này được khóa: 1×1 và chữ L không khóa trục; chữ T chỉ khóa ngang (dọc theo hàng dưới đủ ba ô);
+        /// Trục hình này được khóa: 1×1 và chữ L không khóa trục; chữ T khóa dọc theo thanh đủ ba ô (ngang ở góc 0/2, dọc ở góc 1/3);
         /// dấu + và khối chữ nhật khóa được cả hai trục.
         /// </summary>
         public bool AllowsAxis(BlockAxis a)
@@ -43,7 +68,7 @@ namespace HoleOut.Core
             switch (shape)
             {
                 case BlockShape.L: return false;
-                case BlockShape.T: return a == BlockAxis.Horizontal;
+                case BlockShape.T: return (rotation & 1) == 1 ? a == BlockAxis.Vertical : a == BlockAxis.Horizontal;
                 default: return true;
             }
         }
@@ -63,20 +88,27 @@ namespace HoleOut.Core
 
         bool ShapeContains(int x, int y)
         {
+            int bx = x, by = y;
+            switch (rotation & 3)
+            {
+                case 1: bx = y; by = w - 1 - x; break;
+                case 2: bx = w - 1 - x; by = h - 1 - y; break;
+                case 3: bx = h - 1 - y; by = x; break;
+            }
             switch (shape)
             {
-                case BlockShape.L: return x < 1 || y >= 1;
-                case BlockShape.T: return y == 1 || x == 1;
-                case BlockShape.Plus: return x == 1 || y == 1;
+                case BlockShape.L: return bx < 1 || by >= 1;
+                case BlockShape.T: return by == 1 || bx == 1;
+                case BlockShape.Plus: return bx == 1 || by == 1;
                 default: return true;
             }
         }
 
-        /// <summary>Khung w×h bắt buộc của hình đặc biệt; Rectangle trả về null.</summary>
-        public static (int w, int h)? FrameOf(BlockShape shape) => shape switch
+        /// <summary>Khung w×h bắt buộc của hình đặc biệt theo góc xoay; Rectangle trả về null.</summary>
+        public static (int w, int h)? FrameOf(BlockShape shape, int rotation = 0) => shape switch
         {
             BlockShape.L => (2, 2),
-            BlockShape.T => (3, 2),
+            BlockShape.T => (rotation & 1) == 1 ? (2, 3) : (3, 2),
             BlockShape.Plus => (3, 3),
             _ => ((int, int)?)null,
         };
@@ -109,9 +141,22 @@ namespace HoleOut.Core
         public PictureDisplayMode displayMode = PictureDisplayMode.WindowedScroll;
         public int visibleRows = 10;
         public float pictureScale = 1f;
-        public int dockSlots = 5;
+        public int dockSlots = Dock.MaxSlotsLimit;
+        public const int MaxBoardSide = 8;
+        public int boardWidth = DragSolver.BoardWidth;
+        public int boardHeight = DragSolver.BoardHeight;
+        /// <summary>Các ô đóng vai trò tường/khuyết bên trong khung bàn; khối không đi vào và cổng không mở qua các ô này.</summary>
+        public List<GridPoint> blockedCells = new List<GridPoint>();
         public List<WaveData> waves = new List<WaveData>();
         public List<GateData> gates = new List<GateData>();
+
+        public bool IsBlockedCell(int x, int y)
+        {
+            if (blockedCells == null) return false;
+            for (int i = 0; i < blockedCells.Count; i++)
+                if (blockedCells[i].x == x && blockedCells[i].y == y) return true;
+            return false;
+        }
 
         public int Rows => grid?.Length ?? 0;
         public int Columns => Rows > 0 ? grid[0].Length : 0;

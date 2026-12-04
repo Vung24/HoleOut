@@ -154,7 +154,9 @@ namespace HoleOut.EditorTools
             {
                 grid = o["grid"].Select(t => (string)t).ToArray(),
                 visibleRows = (int?)o["visibleRows"] ?? 10,
-                dockSlots = (int?)o["dockSlots"] ?? 5,
+                dockSlots = Dock.ClampSlotCount((int?)o["dockSlots"] ?? Dock.MaxSlotsLimit),
+                boardWidth = (int?)board["width"] ?? DragSolver.BoardWidth,
+                boardHeight = (int?)board["height"] ?? DragSolver.BoardHeight,
                 gates = ReadGates((JArray)board["doors"]),
             };
             // Campaign: board.blocks là đợt đầu, board.waves là các đợt sau.
@@ -180,7 +182,9 @@ namespace HoleOut.EditorTools
             {
                 grid = o["front"].Select(t => (string)t).Reverse().ToArray(),
                 visibleRows = (int?)o["vis"] ?? 10,
-                dockSlots = (int?)o["slots"] ?? 5,
+                dockSlots = Dock.ClampSlotCount((int?)o["slots"] ?? Dock.MaxSlotsLimit),
+                boardWidth = (int?)o["boardWidth"] ?? DragSolver.BoardWidth,
+                boardHeight = (int?)o["boardHeight"] ?? DragSolver.BoardHeight,
                 gates = ReadGates((JArray)o["doors"]),
             };
             foreach (JArray w in (JArray)o["waves"]) level.waves.Add(ReadWave(w));
@@ -287,6 +291,13 @@ namespace HoleOut.EditorTools
         {
             var sb = new StringBuilder();
             sb.Append(string.Join("/", l.grid)).Append('|').Append(l.displayMode).Append('|').Append(l.EffectiveVisibleRows).Append('|').Append(l.dockSlots);
+            if (l.boardWidth != DragSolver.BoardWidth || l.boardHeight != DragSolver.BoardHeight)
+                sb.Append("|board:").Append(l.boardWidth).Append('x').Append(l.boardHeight);
+            if (l.blockedCells != null && l.blockedCells.Count > 0)
+            {
+                sb.Append("|walls:");
+                foreach (var p in l.blockedCells) sb.Append(p.x).Append(',').Append(p.y).Append(';');
+            }
             foreach (var w in l.waves)
             {
                 sb.Append('#');
@@ -294,6 +305,7 @@ namespace HoleOut.EditorTools
                 {
                     sb.Append($"{b.id},{b.gx},{b.gy},{b.w},{b.h},{b.color},{b.capacity},{b.mystery}");
                     if (b.shape != BlockShape.Rectangle) sb.Append(',').Append(b.shape);
+                    if (b.rotation != 0) sb.Append(",rot").Append(b.rotation);
                     // Chỉ thêm khi có băng để dấu vân của màn cũ giữ nguyên.
                     if (b.ice > 0) sb.Append(",ice").Append(b.ice);
                     if (b.axis != BlockAxis.Free) sb.Append(',').Append(b.axis);

@@ -46,6 +46,26 @@ namespace HoleOut.Runtime
             SeatedHeight = mesh.bounds.size.z * src.transform.localScale.z;
         }
 
+        /// <summary>
+        /// Tạo sẵn nhân vật và ô ngồi lúc nạp màn để lúc chơi chỉ lấy từ pool,
+        /// tránh Instantiate nhân vật có xương giữa trận gây khựng khung hình.
+        /// </summary>
+        public void Prewarm(int agents, int seated)
+        {
+            for (int i = _agents.Count; i < agents; i++)
+            {
+                var rig = Object.Instantiate(_visuals.AgentPrefab, _poolRoot);
+                rig.Despawn();
+                _agents.Push(rig);
+            }
+            for (int i = _seated.Count; i < seated; i++)
+            {
+                var cell = Object.Instantiate(_seatedTemplate, _poolRoot);
+                cell.gameObject.SetActive(false);
+                _seated.Push(cell.body);
+            }
+        }
+
         public AgentRig AcquireAgent(string color, Transform parent, float scale)
         {
             var rig = _agents.Count > 0 ? _agents.Pop() : Object.Instantiate(_visuals.AgentPrefab, _poolRoot);

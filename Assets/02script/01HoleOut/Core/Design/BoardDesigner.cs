@@ -35,6 +35,8 @@ namespace HoleOut.Core
         public int UnlockStateLimit = 15000;
         /// <summary>Hình khối mỗi đợt, gán lần lượt cho các khối số lớn nhất của đợt; còn lại là 1×1.</summary>
         public BoardPiece[] Shapes = { BoardPiece.Square, BoardPiece.Tall };
+        /// <summary>Cho phép xoay ngẫu nhiên các hình bất đối xứng (L, T, thanh dài) khi tự xếp bàn.</summary>
+        public bool RandomizeRotations;
         public CancellationToken Cancel;
     }
 
@@ -43,14 +45,26 @@ namespace HoleOut.Core
     {
         public readonly int W, H;
         public readonly BlockShape Shape;
-        public BoardPiece(int w, int h, BlockShape shape = BlockShape.Rectangle) { W = w; H = h; Shape = shape; }
+        public readonly int Rotation;
+        public BoardPiece(int w, int h, BlockShape shape = BlockShape.Rectangle, int rotation = 0)
+        {
+            W = w; H = h; Shape = shape; Rotation = rotation & 3;
+        }
 
         public static readonly BoardPiece Tall = new BoardPiece(1, 2);
         public static readonly BoardPiece Wide = new BoardPiece(2, 1);
         public static readonly BoardPiece Long = new BoardPiece(1, 3);
+        public static readonly BoardPiece WideLong = new BoardPiece(3, 1);
+        public static readonly BoardPiece Line4 = new BoardPiece(1, 4);
         public static readonly BoardPiece Square = new BoardPiece(2, 2);
-        public static readonly BoardPiece L = new BoardPiece(2, 2, BlockShape.L);
-        public static readonly BoardPiece T = new BoardPiece(3, 2, BlockShape.T);
+        public static readonly BoardPiece L = new BoardPiece(2, 2, BlockShape.L, 0);
+        public static readonly BoardPiece L90 = new BoardPiece(2, 2, BlockShape.L, 1);
+        public static readonly BoardPiece L180 = new BoardPiece(2, 2, BlockShape.L, 2);
+        public static readonly BoardPiece L270 = new BoardPiece(2, 2, BlockShape.L, 3);
+        public static readonly BoardPiece T = new BoardPiece(3, 2, BlockShape.T, 0);
+        public static readonly BoardPiece T90 = new BoardPiece(2, 3, BlockShape.T, 1);
+        public static readonly BoardPiece T180 = new BoardPiece(3, 2, BlockShape.T, 2);
+        public static readonly BoardPiece T270 = new BoardPiece(2, 3, BlockShape.T, 3);
         public static readonly BoardPiece Plus = new BoardPiece(3, 3, BlockShape.Plus);
     }
 
@@ -123,7 +137,8 @@ namespace HoleOut.Core
 
             var shapes = new Dictionary<int, BoardPiece>();
             var fallbackShapes = new Dictionary<int, BoardPiece>();
-            int maxFallbackCells = DragSolver.BoardWidth * DragSolver.BoardHeight - 7;
+            int blockedCount = level.blockedCells?.Count ?? 0;
+            int maxFallbackCells = level.boardWidth * level.boardHeight - blockedCount - 7;
             foreach (var w in level.waves)
             {
                 var sorted = new List<BlockData>(w.blocks);
@@ -157,7 +172,7 @@ namespace HoleOut.Core
                 bool relaxedTry = emergencyFallback || (pastStrictWindow && (tries & 1) == 1);
                 bool lockOpening = !relaxedTry && o.MinInitialUnlockMoves > 0;
                 var activeShapes = emergencyFallback && !o.KeepBlockShapes ? fallbackShapes : shapes;
-                var layout = RandomLayout(level, activeShapes, rng, o.KeepBlockShapes, lockOpening, emergencyFallback,
+                var layout = RandomLayout(level, activeShapes, rng, o.KeepBlockShapes, o.RandomizeRotations, lockOpening, emergencyFallback,
                     order[0], o.MinInitialUnlockMoves, o.MinFirstUnlockMoves, o.MinFirstUnlockBlockers,
                     earlyTargets, earlyBaits, earlyWrongCapBaits, allWrongCapBaits, o.BuryWeight > 0 && !emergencyFallback);
                 if (layout == null) continue;
@@ -183,7 +198,7 @@ namespace HoleOut.Core
         }
 
         static (List<WaveData> waves, List<GateData> gates)? RandomLayout(LevelData level, Dictionary<int, BoardPiece> shapes, Random rng,
-            bool keepBlockShapes, bool lockOpening, bool easyExitFallback, int firstBlockId, int minInitialMoves, int minFirstMoves, int minFirstBlockers,
+            bool keepBlockShapes, bool randomizeRotations, bool lockOpening, bool easyExitFallback, int firstBlockId, int minInitialMoves, int minFirstMoves, int minFirstBlockers,
             HashSet<int> earlyTargets, HashSet<int> earlyBaits, HashSet<int> earlyWrongCapBaits, HashSet<int> allWrongCapBaits, bool biasPlacement)
         {
             bool useBias = biasPlacement && rng.NextDouble() < 0.65;
@@ -199,18 +214,37 @@ namespace HoleOut.Core
                 var placed = new WaveData();
                 foreach (var src in ids)
                 {
-                    var b = keepBlockShapes ? src.Copy() : new BlockData { id = src.id, color = src.color, capacity = src.capacity, w = 1, h = 1 };
-                    if (!keepBlockShapes && shapes.TryGetValue(b.id, out var sh)) { b.w = sh.W; b.h = sh.H; b.shape = sh.Shape; }
+                    var b = keepBlockShapes ? src.Copy() : new BlockData { id = src.id, color = src.color, capacity = src.capacity, ice = src.ice, w = 1, h = 1 };
+                    if (!keepBlockShapes && shapes.TryGetValue(b.id, out var sh))
+                    {
+                        b.shape = sh.Shape;
+                        b.rotation = sh.Rotation;
+                        b.w = sh.W;
+                        b.h = sh.H;
+                        if (randomizeRotations)
+                        {
+                            int rot = rng.Next(4);
+                            if (sh.Shape == BlockShape.L || sh.Shape == BlockShape.T)
+                            {
+                                var f = BlockData.FrameOf(sh.Shape, rot).Value;
+                                b.rotation = rot; b.w = f.w; b.h = f.h;
+                            }
+                            else if (sh.Shape == BlockShape.Rectangle && sh.W != sh.H && (rot & 1) == 1)
+                            {
+                                b.w = sh.H; b.h = sh.W;
+                            }
+                        }
+                    }
                     var spots = new List<(int x, int y)>();
-                    for (int y = 0; y + b.h <= DragSolver.BoardHeight; y++)
-                        for (int x = 0; x + b.w <= DragSolver.BoardWidth; x++)
-                            if (DragSolver.Free(b, x, y, placed.blocks)) spots.Add((x, y));
+                    for (int y = 0; y + b.h <= level.boardHeight; y++)
+                        for (int x = 0; x + b.w <= level.boardWidth; x++)
+                            if (DragSolver.Free(b, x, y, placed.blocks, width: level.boardWidth, height: level.boardHeight, blocked: level.blockedCells)) spots.Add((x, y));
                     if (spots.Count == 0) return null;
 
                     var pick = PickSpot(spots, b, useBias || easyExitFallback,
                         useBias && earlyTargets.Contains(b.id),
                         (useBias && (earlyWrongCapBaits.Contains(b.id) || earlyBaits.Contains(b.id)))
-                            || (easyExitFallback && (earlyTargets.Contains(b.id) || b.w * b.h >= 4)), rng);
+                            || (easyExitFallback && (earlyTargets.Contains(b.id) || b.w * b.h >= 4)), rng, level);
                     b.gx = pick.x; b.gy = pick.y;
                     placed.blocks.Add(b);
                     colorsLen[b.color] = Math.Max(colorsLen.TryGetValue(b.color, out var l) ? l : 1, Math.Max(b.w, b.h));
@@ -243,11 +277,20 @@ namespace HoleOut.Core
                         foreach (var blk in wv.blocks)
                             if (blk.color == c && !blk.CanExitThrough(side)) axisCompatible = false;
                     if (!axisCompatible) continue;
-                    int limit = side == GateSide.Top || side == GateSide.Bottom ? DragSolver.BoardWidth : DragSolver.BoardHeight;
+                    int limit = side == GateSide.Top || side == GateSide.Bottom ? level.boardWidth : level.boardHeight;
                     for (int st = 0; st + len <= limit; st++)
                     {
                         bool overlap = false;
                         foreach (var g in gates) overlap |= g.side == side && st < g.start + g.len && st + len > g.start;
+                        if (!overlap && level.blockedCells != null && level.blockedCells.Count > 0)
+                        {
+                            for (int k = st; k < st + len; k++)
+                            {
+                                int ex = side == GateSide.Top || side == GateSide.Bottom ? k : (side == GateSide.Left ? 0 : level.boardWidth - 1);
+                                int ey = side == GateSide.Left || side == GateSide.Right ? k : (side == GateSide.Top ? 0 : level.boardHeight - 1);
+                                if (level.IsBlockedCell(ex, ey)) { overlap = true; break; }
+                            }
+                        }
                         if (!overlap) cand.Add(new GateData { color = c, side = side, start = st, len = len });
                     }
                 }
@@ -257,29 +300,29 @@ namespace HoleOut.Core
                     var possible = new List<GateData>();
                     foreach (var gate in cand)
                     {
-                        if (minFirstMoves >= 1 && BoardReach.CanExit(firstBlock, waves[0].blocks, new[] { gate })) continue;
+                        if (minFirstMoves >= 1 && BoardReach.CanExit(firstBlock, waves[0].blocks, new[] { gate }, width: level.boardWidth, height: level.boardHeight, blocked: level.blockedCells)) continue;
                         var copy = CopyBlocks(waves[0].blocks, firstBlockId, out var target);
-                        if (minFirstMoves >= 2 && BoardReach.Unlock(target, copy, new[] { gate }, 1500, 1) != null) continue;
+                        if (minFirstMoves >= 2 && BoardReach.Unlock(target, copy, new[] { gate }, 1500, 1, width: level.boardWidth, height: level.boardHeight, blocked: level.blockedCells) != null) continue;
                         if (minFirstMoves >= 3)
                         {
                             copy = CopyBlocks(waves[0].blocks, firstBlockId, out target);
-                            if (BoardReach.Unlock(target, copy, new[] { gate }, 2000, Math.Min(2, minFirstMoves - 1)) != null) continue;
+                            if (BoardReach.Unlock(target, copy, new[] { gate }, 2000, Math.Min(2, minFirstMoves - 1), width: level.boardWidth, height: level.boardHeight, blocked: level.blockedCells) != null) continue;
                         }
                         possible.Add(gate);
                     }
                     if (possible.Count == 0) return null;
                     var opening = CopyBlocks(waves[0].blocks, firstBlockId, out var firstTarget);
-                    var moves = BoardReach.Unlock(firstTarget, opening, possible, 15000);
+                    var moves = BoardReach.Unlock(firstTarget, opening, possible, 15000, width: level.boardWidth, height: level.boardHeight, blocked: level.blockedCells);
                     if (moves == null) return null;
                     var blockers = new HashSet<int>();
                     foreach (var move in moves) blockers.Add(move.Block);
                     if (moves.Count < minFirstMoves || blockers.Count < minFirstBlockers) return null;
-                    var exit = BoardReach.ExitPath(firstTarget, opening, possible);
+                    var exit = BoardReach.ExitPath(firstTarget, opening, possible, width: level.boardWidth, height: level.boardHeight, blocked: level.blockedCells);
                     if (!exit.HasValue) return null;
                     var path = exit.Value.path;
                     int x = path.Count > 0 ? path[path.Count - 1].x : firstTarget.gx;
                     int y = path.Count > 0 ? path[path.Count - 1].y : firstTarget.gy;
-                    var selected = DragSolver.FindGate(firstTarget, x, y, possible, exit.Value.door, opening);
+                    var selected = DragSolver.FindGate(firstTarget, x, y, possible, exit.Value.door, opening, width: level.boardWidth, height: level.boardHeight, blocked: level.blockedCells);
                     if (selected == null) return null;
                     gates.Add(selected);
                     opening.Remove(firstTarget);
@@ -299,7 +342,7 @@ namespace HoleOut.Core
                         foreach (var b in waves[0].blocks)
                         {
                             if (b.color != c) continue;
-                            int g = GateDistance(b, gate);
+                            int g = GateDistance(b, gate, level);
                             if (earlyTargets.Contains(b.id)) score += 6 * g;
                             else if (earlyWrongCapBaits.Contains(b.id)) score += 4 * g;
                             else score += g;
@@ -324,23 +367,23 @@ namespace HoleOut.Core
                         if (b.color != c) continue;
                         if (lockOpening)
                         {
-                            if (BoardReach.CanExit(b, waves[0].blocks, gateArr)) score += 10000;
+                            if (BoardReach.CanExit(b, waves[0].blocks, gateArr, width: level.boardWidth, height: level.boardHeight, blocked: level.blockedCells)) score += 10000;
                             else if (minInitialMoves >= 2)
                             {
                                 var copy = CopyBlocks(waves[0].blocks, b.id, out var checkedBlock);
-                                if (BoardReach.Unlock(checkedBlock, copy, gateArr, 3000, 1) != null) score += 2000;
+                                if (BoardReach.Unlock(checkedBlock, copy, gateArr, 3000, 1, width: level.boardWidth, height: level.boardHeight, blocked: level.blockedCells) != null) score += 2000;
                             }
                         }
                         else if (minInitialMoves > 0 && !earlyWrongCapBaits.Contains(b.id) && !earlyBaits.Contains(b.id))
                         {
                             // Ngay cả ở lượt nới lỏng, vẫn tránh để khối không phải mồi ra thẳng cổng ngay từ nước đầu.
-                            if (BoardReach.CanExit(b, waves[0].blocks, gateArr)) score += 1200;
+                            if (BoardReach.CanExit(b, waves[0].blocks, gateArr, width: level.boardWidth, height: level.boardHeight, blocked: level.blockedCells)) score += 1200;
                         }
 
                         var bb = afterFirst != null ? afterFirst.Find(item => item.id == b.id) : b;
                         if (bb == null) continue;
-                        int gap = GateDistance(bb, gate);
-                        bool canExitEarly = BoardReach.CanExit(bb, baitBoard, gateArr);
+                        int gap = GateDistance(bb, gate, level);
+                        bool canExitEarly = BoardReach.CanExit(bb, baitBoard, gateArr, width: level.boardWidth, height: level.boardHeight, blocked: level.blockedCells);
 
                         if (earlyWrongCapBaits.Contains(bb.id))
                         {
@@ -396,23 +439,23 @@ namespace HoleOut.Core
             return copy;
         }
 
-        static int GateDistance(BlockData b, GateData gate)
+        static int GateDistance(BlockData b, GateData gate, LevelData level)
         {
             int across = gate.side == GateSide.Top || gate.side == GateSide.Bottom ? b.gx : b.gy;
-            int towards = gate.side == GateSide.Top ? b.gy : gate.side == GateSide.Bottom ? DragSolver.BoardHeight - b.gy - b.h :
-                gate.side == GateSide.Left ? b.gx : DragSolver.BoardWidth - b.gx - b.w;
+            int towards = gate.side == GateSide.Top ? b.gy : gate.side == GateSide.Bottom ? level.boardHeight - b.gy - b.h :
+                gate.side == GateSide.Left ? b.gx : level.boardWidth - b.gx - b.w;
             return towards + Math.Abs(across - gate.start);
         }
 
-        static (int x, int y) PickSpot(List<(int x, int y)> spots, BlockData b, bool useBias, bool preferCenter, bool preferEdge, Random rng)
+        static (int x, int y) PickSpot(List<(int x, int y)> spots, BlockData b, bool useBias, bool preferCenter, bool preferEdge, Random rng, LevelData level)
         {
             if (!useBias || (!preferCenter && !preferEdge)) return spots[rng.Next(spots.Count)];
             int bestVal = preferCenter ? int.MinValue : int.MaxValue;
             var best = new List<(int x, int y)>();
             foreach (var s in spots)
             {
-                int edgeDist = Math.Min(Math.Min(s.x, DragSolver.BoardWidth - s.x - b.w),
-                    Math.Min(s.y, DragSolver.BoardHeight - s.y - b.h));
+                int edgeDist = Math.Min(Math.Min(s.x, level.boardWidth - s.x - b.w),
+                    Math.Min(s.y, level.boardHeight - s.y - b.h));
                 if (preferCenter)
                 {
                     if (edgeDist > bestVal) { bestVal = edgeDist; best.Clear(); }
@@ -448,7 +491,7 @@ namespace HoleOut.Core
                 if (k == 0 && o.MinInitialUnlockMoves > 0)
                 {
                     // Kiểm tra cả khối khác, tránh một lựa chọn dễ làm mở toàn bàn.
-                    int minInit = BoardReach.MinimumUnlockMoves(board, gates, o.MinInitialUnlockMoves, o.UnlockStateLimit);
+                    int minInit = BoardReach.MinimumUnlockMoves(board, gates, o.MinInitialUnlockMoves, o.UnlockStateLimit, width: level.boardWidth, height: level.boardHeight, blocked: level.blockedCells);
                     if (minInit < o.MinInitialUnlockMoves)
                     {
                         if (!o.AllowBestEffort) return (null, int.MaxValue);
@@ -459,7 +502,7 @@ namespace HoleOut.Core
                 int bait = 0, sib = 0, safe = 0;
                 foreach (var b in board)
                 {
-                    if (b == target || !BoardReach.CanExit(b, board, gates)) continue;
+                    if (b == target || !BoardReach.CanExit(b, board, gates, width: level.boardWidth, height: level.boardHeight, blocked: level.blockedCells)) continue;
                     if (lose[k].Contains(b.id))
                     {
                         bait++;
@@ -467,7 +510,7 @@ namespace HoleOut.Core
                     }
                     else safe++;
                 }
-                var moves = BoardReach.Unlock(target, board, gates, o.UnlockStateLimit);
+                var moves = BoardReach.Unlock(target, board, gates, o.UnlockStateLimit, width: level.boardWidth, height: level.boardHeight, blocked: level.blockedCells);
                 if (moves == null) return (null, int.MaxValue);
                 int need = moves.Count;
                 if (k == 0)

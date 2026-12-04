@@ -9,13 +9,21 @@ namespace HoleOut.Runtime
 {
     public class GameHud : MonoBehaviour
     {
-        public Action OnPrev, OnRetry, OnNext, OnContinue, OnHome;
+        public Action OnPrev, OnRetry, OnNext, OnContinue, OnHome, OnExtendTime;
         public Action<BoosterType> OnBooster;
         public Action OnBoosterCancel;
         public Action<bool> OnClaim;
         public Action OnButtonClick;
 
         [SerializeField] TMP_Text _level;
+        [Tooltip("Ô đếm giờ giữa thanh trên.")]
+        [SerializeField] TMP_Text _time;
+        [Tooltip("Màu chữ giờ khi sắp hết.")]
+        [SerializeField] Color _timeWarningColor = new Color32(255, 92, 92, 255);
+        [Tooltip("Số giây cuối đổi màu cảnh báo.")]
+        [SerializeField, Min(0)] float _timeWarningSeconds = 10f;
+        [Tooltip("Nút chơi lại màn ở góc trên.")]
+        [SerializeField] Button _retryButton;
         [SerializeField] RectTransform _topBarBottom, _bottomBar, _safe;
         [Tooltip("Nền thanh booster: kéo dài qua vùng an toàn phía dưới để phủ tới đáy màn hình.")]
         [SerializeField] RectTransform _boosterBackground;
@@ -37,23 +45,36 @@ namespace HoleOut.Runtime
         [SerializeField] AddressablePopup<ShowcasePopup> _showcase = new();
         [Tooltip("Icon booster bay từ nút tới điểm tác dụng khi dùng.")]
         [SerializeField] BoosterFly _boosterFly = new();
+        [Tooltip("Bộ đếm coin dùng chung (CoinHUD.prefab), cùng chỗ với Home. Trong màn chơi nó ẩn vì trùng góc nút chơi lại; chỉ hiện nổi trên lớp tối khi có bảng thắng.")]
         [SerializeField] CoinCounter _coinCounter;
         [Tooltip("Thông báo nổi giữa màn (đợt khối...).")]
         [SerializeField] FloatingNotice _notice = new();
         static readonly Vector3[] Corners = new Vector3[4];
+        int _shownSeconds = -1;
+        Color _timeColor;
+        bool _timeColorCached;
 
         public bool PanelVisible => IsVisible(_gameplayPopup.Instance) || IsVisible(_boosterPurchase.Instance) || IsVisible(_showcase.Instance);
         public bool BlocksBoardInput => PanelVisible || _settingsView.Visible;
-        public TMP_FontAsset LevelFont => _level.font;
 
         public void Init()
         {
             _settingsView.Bind(Bind, () => OnPrev?.Invoke(), () => OnNext?.Invoke(), Retry, () => OnHome?.Invoke());
+            Bind(_retryButton, Retry);
             _boosterBar.Bind(Bind, type => OnBooster?.Invoke(type), () => OnBoosterCancel?.Invoke());
             _gameplayPopup.Preload(_popupLayer, p => p.Bind(Bind));
             _boosterPurchase.Preload(_popupLayer, p => p.Bind(Bind));
             _showcase.Preload(_popupLayer, p => p.Bind(Bind));
+            ShowCoins(false);
             ApplySafeArea();
+        }
+
+        /// <summary>Hiện/ẩn bộ đếm coin; khi hiện thì nổi trên lớp tối của popup.</summary>
+        void ShowCoins(bool visible)
+        {
+            if (!_coinCounter) return;
+            if (_coinCounter.gameObject.activeSelf != visible) _coinCounter.gameObject.SetActive(visible);
+            if (visible) _coinCounter.SetRaised(true);
         }
 
         public void SetLevel(int levelNumber)
@@ -61,6 +82,21 @@ namespace HoleOut.Runtime
             string label = "Level " + levelNumber;
             if (_level.text != label) _level.text = label;
             _settingsView.SetLevel(label);
+        }
+
+        /// <summary>Hiện giờ còn lại dạng m:ss; <paramref name="visible"/> false thì ẩn ô giờ (màn không giới hạn).</summary>
+        public void SetTime(float remaining, bool visible)
+        {
+            if (!_time) return;
+            var pill = _time.transform.parent ? _time.transform.parent.gameObject : _time.gameObject;
+            if (pill.activeSelf != visible) pill.SetActive(visible);
+            if (!visible) return;
+            if (!_timeColorCached) { _timeColor = _time.color; _timeColorCached = true; }
+            int seconds = Mathf.CeilToInt(remaining);
+            if (seconds == _shownSeconds) return;
+            _shownSeconds = seconds;
+            _time.text = $"{seconds / 60}:{seconds % 60:00}";
+            _time.color = seconds <= _timeWarningSeconds ? _timeWarningColor : _timeColor;
         }
 
         public void SetBooster(BoosterType type, bool locked, int unlockLevel, int count, bool usable, bool selected, bool buyable = false)
@@ -71,10 +107,25 @@ namespace HoleOut.Runtime
         /// <summary>Icon booster bay từ nút tới mục tiêu và diễn tác dụng; xem <see cref="BoosterFly"/>.</summary>
         public void PlayBoosterFly(BoosterType type, BoosterAct act, Func<Vector2?> target, Func<bool> apply, Func<bool> busy)
         {
-            StartCoroutine(_boosterFly.Run(_boosterBar.Face(type), _safe ? _safe : transform as RectTransform, act, target, apply, busy));
+            // Chỉ icon bay đi, không kèm khung nút.
+            var source = _boosterBar.Icon(type);
+            var layer = _safe ? _safe : transform as RectTransform;
+            bool Apply()
+            {
+                bool applied = apply();
+                if (applied && type == BoosterType.ExtraSlot)
+                {
+                    var point = target();
+                    if (point.HasValue) StartCoroutine(_boosterFly.PlayImpact(layer, point.Value));
+                }
+                return applied;
+            }
+            StartCoroutine(_boosterFly.Run(source, layer, act, target, Apply, busy));
         }
 
         public void SetBoosterHint(string text) => _boosterBar.SetHint(text);
+
+        public bool NoticeVisible => _notice.Visible;
 
         /// <summary>Thông báo nổi giữa màn rồi trôi lên, mờ dần (cùng kiểu bong bóng gợi ý booster).</summary>
         public void ShowNotice(string message) =>
@@ -97,6 +148,7 @@ namespace HoleOut.Runtime
         public void ShowWon(int coins = 0, int doubledCoins = 0)
         {
             _settingsView.Hide();
+            ShowCoins(true);
             _showcase.Use(p => p.ShowWon(coins, doubledCoins,
                 doubled => OnClaim?.Invoke(doubled), () => OnNext?.Invoke(), () => OnRetry?.Invoke()));
             if (_winCelebration) _winCelebration.Play();
@@ -106,13 +158,11 @@ namespace HoleOut.Runtime
         public void PlayCoinGain(bool doubled, Action onDone = null)
         {
             var showcase = _showcase.Instance;
-            if (!_coinFly || !_coinCounter || !showcase) { onDone?.Invoke(); return; }
+            if (!_coinFly || !_coinCounter || !_coinCounter.isActiveAndEnabled || !showcase) { onDone?.Invoke(); return; }
             showcase.SetButtonsInteractable(false);
-            // Bộ đếm giữ số cũ và nổi trên lớp tối tới khi coin bay về.
+            // Bộ đếm (đã nổi trên lớp tối từ lúc hiện bảng thắng) giữ số cũ tới khi coin bay về.
             _coinCounter.Hold();
-            _coinCounter.SetRaised(true);
-            _coinFly.Play(showcase.CoinSource(!doubled), _coinCounter.Icon,
-                () => { _coinCounter.SetRaised(false); onDone?.Invoke(); }, _coinCounter.Arrive);
+            _coinFly.Play(showcase.CoinSource(!doubled), _coinCounter.Icon, onDone, _coinCounter.Arrive);
         }
 
         /// <summary>
@@ -130,6 +180,13 @@ namespace HoleOut.Runtime
                     landed?.Invoke();
                 }));
             }));
+        }
+
+        /// <summary>Bảng giới thiệu cơ chế khối mới; bấm Tiếp tục thì gọi <paramref name="onContinue"/>.</summary>
+        public void ShowMechanicUnlocked(BlockMechanic mechanic, Action onContinue)
+        {
+            _settingsView.Hide();
+            _showcase.Use(p => p.ShowMechanicUnlocked(mechanic, onContinue));
         }
 
         /// <summary>Vẽ nút booster nổi trên lớp tối của hướng dẫn.</summary>
@@ -155,12 +212,19 @@ namespace HoleOut.Runtime
             _gameplayPopup.Use(p => p.ShowJammed(canContinue, () => OnContinue?.Invoke(), () => OnRetry?.Invoke()));
         }
 
+        public void ShowTimeUp(int extraSeconds, bool canExtend)
+        {
+            _settingsView.Hide();
+            _gameplayPopup.Use(p => p.ShowTimeUp(extraSeconds, canExtend, () => OnExtendTime?.Invoke(), () => OnRetry?.Invoke()));
+        }
+
         public void HidePanel()
         {
             if (_gameplayPopup.Instance) _gameplayPopup.Instance.Hide();
             if (_boosterPurchase.Instance) _boosterPurchase.Instance.Hide();
             if (_showcase.Instance) _showcase.Instance.Hide();
             if (_winCelebration) _winCelebration.Stop();
+            ShowCoins(false);
         }
 
         void OnDestroy()

@@ -18,6 +18,7 @@ namespace HoleOut.Runtime
         List<LevelSO> levels = new List<LevelSO>();
         [Tooltip("Tên scene Home để quay về từ Cài đặt.")]
         [SerializeField] string homeScene = "Home";
+        [SerializeField] SceneFade sceneFade;
         [SerializeField] VisualsSO visuals;
         [SerializeField] Camera viewCamera;
         [SerializeField] GameplayBackdrop backdrop;
@@ -29,7 +30,9 @@ namespace HoleOut.Runtime
         [SerializeField, Range(0, 1), Tooltip("Mức dựng bàn khối về phía camera: 0 nằm phẳng như tranh, 1 thẳng mặt camera.")]
         float boardUpright = 1f;
         [Tooltip("Phóng to/thu nhỏ bàn khối so với tranh (quanh mép trên của bàn). 1 = kích thước dựng sẵn.")]
-        [SerializeField, Range(0.6f, 1.6f)] float boardScale = 0.9f;
+        [SerializeField, Range(0.6f, 1.6f)] float boardScale = 1.1f;
+        [Tooltip("Cỡ bàn nhỏ nhất khi màn dài tự thu bàn để tranh to ra, lấp phần trống trên/dưới.")]
+        [SerializeField, Range(0.6f, 1.6f)] float minBoardScale = 0.85f;
         [Tooltip("Tỉ lệ bề ngang bàn, khay chờ và khe hở giữa các phần trên màn hình.")]
         [SerializeField] ScreenLayoutSettings screenLayout = ScreenLayoutSettings.Default;
         [SerializeField, Range(0, 1), Tooltip("Mức giãn hàng tranh bù góc nhìn chéo: 0 giữ nguyên, 1 để ô tranh hiện vuông trên màn hình.")]
@@ -59,6 +62,10 @@ namespace HoleOut.Runtime
         [SerializeField, Min(0)] int idleHintLevels = 3;
         [Tooltip("Số giây không chạm bàn trước khi hiện gợi ý tay kéo.")]
         [SerializeField, Min(0.5f)] float idleHintDelay = 5f;
+        [Tooltip("Giới hạn thời gian mặc định của màn (giây) khi màn không đặt riêng; 0 = không giới hạn.")]
+        [SerializeField, Min(0)] float defaultTimeLimit = 180f;
+        [Tooltip("Số giây cộng thêm khi hết giờ và chọn chơi tiếp (một lần mỗi màn, qua quảng cáo thưởng).")]
+        [SerializeField, Min(1)] float extraTimeSeconds = 30f;
 
         /// <summary>Khóa SessionState: GUID màn Level Editor yêu cầu chơi thử ở lần Play kế tiếp.</summary>
         public const string EditorTestLevelKey = "HoleOut.EditorTestLevel";
@@ -69,6 +76,7 @@ namespace HoleOut.Runtime
         BoardInput _input;
         BoosterController _boosters;
         BoosterIntro _boosterIntro;
+        MechanicIntro _mechanicIntro;
         DragTutorial _tutorial;
         IdleDragHint _idleHint;
         CameraFitter _cameraFitter;
@@ -76,12 +84,12 @@ namespace HoleOut.Runtime
         int _runId;
         // Đợt chờ báo khi khối đã rơi xong lên bàn; 0 = không có.
         int _waveToAnnounce;
-        // Câu giới thiệu cơ chế khối mới của màn, báo sau khi khối rơi xong; null = không có.
-        string _mechanicIntro;
         LevelOutcome _outcome;
+        readonly LevelTimer _timer = new LevelTimer();
         float _wonAt = -1;
         // Bảng thắng nạp bất đồng bộ: chỉ gọi hiện một lần, tránh phát lại pháo giấy mỗi frame khi popup chưa nạp xong.
         bool _wonShown;
+        bool _skipWinDelay;
         bool _claiming;
         WinReward Reward => _outcome.Reward;
 
@@ -102,6 +110,7 @@ namespace HoleOut.Runtime
             int focusLayer = LayerMask.NameToLayer(tutorialFocusLayer);
             _boosters = new BoosterController(boosters, _hud, _input, viewCamera, focusLayer);
             _boosterIntro = new BoosterIntro(_hud, _boosters);
+            _mechanicIntro = new MechanicIntro(_hud, viewCamera, focusLayer);
             _tutorial = new DragTutorial(_hud, viewCamera, focusLayer);
             _idleHint = new IdleDragHint(_hud, viewCamera);
             _cameraFitter = new CameraFitter(viewCamera, _hud);
@@ -113,13 +122,14 @@ namespace HoleOut.Runtime
             _hud.OnClaim = Claim;
             _boosters.Price = t => economy ? economy.Price(t) : 0;
             _hud.OnRetry = () => LoadLevel(_levelIndex);
-            _hud.OnHome = () => SceneLoader.Load(homeScene, visuals ? visuals.backgroundColor : Color.black, _hud.LevelFont);
+            _hud.OnHome = () => SceneLoader.Load(homeScene, sceneFade, visuals ? visuals.backgroundColor : Color.black);
             _hud.OnContinue = () =>
             {
                 if (!_sim.TryContinueWithExtraSlot()) return;
                 _outcome.ClearJam();
                 _hud.HidePanel();
             };
+            _hud.OnExtendTime = ExtendTime;
             _hud.OnBooster = _boosters.Press;
             _hud.OnBoosterCancel = _boosters.CancelPending;
             if (_feedback) _hud.OnButtonClick = _feedback.PlayButtonClick;
@@ -128,6 +138,20 @@ namespace HoleOut.Runtime
         }
 
         public CampaignSO Campaign => campaign;
+
+        /// <summary>Hết giờ: xem quảng cáo thưởng để cộng giờ và chơi tiếp.</summary>
+        void ExtendTime()
+        {
+            if (!_timer.CanExtend) return;
+            // Callback quảng cáo chỉ được gia hạn đúng lượt chơi đã yêu cầu, kể cả khi người chơi đã nạp lại màn.
+            int runId = _runId;
+            RewardedAds.ShowRewarded("extra_time", watched =>
+            {
+                if (!watched || runId != _runId || !_timer.TryExtend(extraTimeSeconds)) return;
+                _outcome.ClearJam();
+                _hud.HidePanel();
+            });
+        }
 
         /// <summary>Nhận thưởng thắng (x2 qua quảng cáo thưởng) rồi sang màn tiếp.</summary>
         void Claim(bool doubled)
@@ -177,6 +201,7 @@ namespace HoleOut.Runtime
         void OnDestroy()
         {
             _tutorial?.End();
+            _mechanicIntro?.End();
             _idleHint?.End();
             _view?.Dispose();
         }
@@ -203,9 +228,18 @@ namespace HoleOut.Runtime
             _claiming = false;
             _wonAt = -1;
             _wonShown = false;
+            _skipWinDelay = false;
+            _timer.Begin(level.timeLimit > 0 ? level.timeLimit : defaultTimeLimit);
             BoardSpace.SetLean(boardUpright * (90 - cameraPitch), cameraPitch, boardScale);
             _view.SetDockWidthFraction(screenLayout.dockWidthFraction, screenLayout.boardWidthFraction);
             _view.Bind(_sim);
+            // Màn dài dư chiều cao khi bàn đã chạm lề vuốt: thu bàn lại để tranh to ra, không để trống trên/dưới.
+            float fitted = Mathf.Clamp(boardScale * _cameraFitter.FillHeightBoardFactor(_view, cameraPitch, screenLayout), minBoardScale, boardScale);
+            if (Mathf.Abs(fitted - BoardSpace.Scale) > 0.01f)
+            {
+                BoardSpace.SetLean(boardUpright * (90 - cameraPitch), cameraPitch, fitted);
+                _view.Bind(_sim);
+            }
             _boosters.Bind(_sim, _view, _levelIndex + 1);
             // Hướng dẫn màn đầu: tay chỉ và làm nổi khối/cổng tới khi khối đầu tiên ra cổng.
             _tutorial.Begin(level, _sim, _view);
@@ -214,11 +248,12 @@ namespace HoleOut.Runtime
             _hud.SetLevel(_levelIndex + 1);
             // Màn mở khóa booster: bảng giới thiệu, icon bay về thanh, rồi chỉ người chơi bấm dùng thử.
             _boosterIntro.End();
+            _mechanicIntro.End();
             var unlocked = _boosters.TakeUnlock();
             if (unlocked.HasValue) _boosterIntro.Begin(unlocked.Value, _sim);
+            else if (!_tutorial.Active) _mechanicIntro.Begin(_sim, _view, level.solution);
             _sim.WaveDelay = waveDelay;
             _waveToAnnounce = 1;
-            _mechanicIntro = MechanicIntro.For(levels, _levelIndex);
             UpdateHud();
             _cameraFitter.Fit(_view, cameraPitch, screenLayout);
         }
@@ -234,6 +269,9 @@ namespace HoleOut.Runtime
         {
             if (_sim == null) return;
             HandleInput();
+            if (_sim.DraggingBlockId >= 0) _timer.Start();
+            // Giờ bắt đầu từ lần kéo khối đầu tiên và chỉ chạy khi người chơi thao tác được: không tính lúc nhân vật vào tranh, có bảng che hay đang hướng dẫn.
+            _timer.Tick(Time.deltaTime, _boosters.BoardInputOpen && !_tutorial.Active && !_mechanicIntro.Active);
             _sim.Step(Mathf.Min(Time.deltaTime, maxStep));
             _view.ProcessEvents(_sim.Events);
             foreach (var e in _sim.Events)
@@ -243,15 +281,15 @@ namespace HoleOut.Runtime
             }
             // Booster chờ chạm mục tiêu sẽ đè lớp tối của hướng dẫn trong Refresh, nên hướng dẫn không cần tự ẩn.
             _tutorial.Tick(_sim.Events, _boosters.BoardInputOpen);
-            _idleHint.Tick(_input.IsPressing || _sim.DraggingBlockId >= 0, _boosters.BoardInputOpen, _tutorial.Active);
-            if (_feedback) _feedback.Process(_sim.Events);
+            _mechanicIntro.Tick(_sim.Events, _boosters.BoardInputOpen, _view.BlocksDropping);
+            _idleHint.Tick(_input.IsPressing || _sim.DraggingBlockId >= 0, _boosters.BoardInputOpen, _tutorial.Active || _mechanicIntro.Active);
+            if (_feedback) _feedback.Process(_sim.Events, _sim.Dock);
             _sim.ClearEvents();
             _view.Render(Time.time);
             if (_waveToAnnounce > 0 && !_view.BlocksDropping)
             {
                 AnnounceWave(_waveToAnnounce);
                 _waveToAnnounce = 0;
-                if (_mechanicIntro != null) { _hud.ShowNotice(_mechanicIntro); _mechanicIntro = null; }
             }
             UpdateHud();
             // Sau UpdateHud: lớp tối chỉ nút booster không bị lớp tối chờ mục tiêu của booster đè mất.
@@ -266,6 +304,7 @@ namespace HoleOut.Runtime
         void UpdateHud()
         {
             _boosters.Refresh();
+            _hud.SetTime(_timer.Remaining, _timer.Enabled);
             if (_sim.Status == GameStatus.Won && !_hud.PanelVisible)
             {
                 if (_wonAt < 0)
@@ -274,7 +313,7 @@ namespace HoleOut.Runtime
                     int next = (_levelIndex + 1) % levels.Count;
                     _outcome.TryRecordWin(_levelIndex + 1, next, levels[next] ? levels[next].name : null, CurrentLevel.targetTier);
                 }
-                if (!_wonShown && Time.time - _wonAt >= winPanelDelay)
+                if (!_wonShown && (_skipWinDelay || Time.time - _wonAt >= winPanelDelay))
                 {
                     _wonShown = true;
                     _hud.ShowWon(Reward.Coins, Reward.DoubledCoins);
@@ -282,6 +321,48 @@ namespace HoleOut.Runtime
             }
             else if (_sim.Status == GameStatus.Jammed && !_hud.PanelVisible && _outcome.TryRecordJam())
                 _hud.ShowJammed(_sim.Dock.CanAddSlot);
+            else if (_timer.Expired && _sim.Status == GameStatus.Playing && !_hud.PanelVisible && _outcome.TryRecordJam())
+                _hud.ShowTimeUp(Mathf.RoundToInt(extraTimeSeconds), _timer.CanExtend);
+        }
+
+        /// <summary>Kết thúc màn theo hướng thắng ngay (dùng cho bảng công cụ kiểm thử).</summary>
+        public bool ForceWin()
+        {
+            if (_sim == null || _sim.Status != GameStatus.Playing || _timer.Expired) return false;
+            if (!_sim.ForceWin()) return false;
+            _skipWinDelay = true;
+            CancelOverlays();
+            return true;
+        }
+
+        /// <summary>Kết thúc màn theo hướng hết chỗ trên khay ngay (dùng cho bảng công cụ kiểm thử).</summary>
+        public bool ForceLose()
+        {
+            if (_sim == null || _sim.Status != GameStatus.Playing || _timer.Expired) return false;
+            if (!_sim.ForceJam()) return false;
+            CancelOverlays();
+            return true;
+        }
+
+        /// <summary>Đưa đồng hồ màn chơi về hết giờ ngay (dùng cho bảng công cụ kiểm thử).</summary>
+        public bool ForceTimeUp()
+        {
+            if (_sim == null || _sim.Status != GameStatus.Playing || _timer.Expired) return false;
+            if (!_timer.Expire()) return false;
+            CancelOverlays();
+            return true;
+        }
+
+        /// <summary>Thu hồi thao tác và hướng dẫn trước khi công cụ kiểm thử chuyển màn sang kết quả.</summary>
+        void CancelOverlays()
+        {
+            _input.Cancel(_sim);
+            _boosters.CancelPending();
+            _tutorial.End();
+            _mechanicIntro.End();
+            _boosterIntro.End();
+            _idleHint.End();
+            _hud.HidePanel();
         }
 
         void HandleInput()

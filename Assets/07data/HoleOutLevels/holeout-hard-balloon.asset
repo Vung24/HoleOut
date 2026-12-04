@@ -52,6 +52,9 @@ MonoBehaviour:
     visibleRows: 30
     pictureScale: 1
     dockSlots: 3
+    boardWidth: 8
+    boardHeight: 6
+    blockedCells: []
     waves:
     - blocks:
       - id: 0
@@ -60,8 +63,9 @@ MonoBehaviour:
         w: 1
         h: 1
         shape: 0
+        rotation: 0
         color: T
-        capacity: 5
+        capacity: 39
         mystery: 0
         ice: 0
         axis: 0
@@ -71,8 +75,9 @@ MonoBehaviour:
         w: 2
         h: 2
         shape: 1
+        rotation: 0
         color: T
-        capacity: 73
+        capacity: 39
         mystery: 0
         ice: 0
         axis: 0
@@ -82,8 +87,9 @@ MonoBehaviour:
         w: 1
         h: 1
         shape: 0
+        rotation: 0
         color: G
-        capacity: 6
+        capacity: 45
         mystery: 0
         ice: 0
         axis: 0
@@ -93,8 +99,9 @@ MonoBehaviour:
         w: 2
         h: 2
         shape: 1
+        rotation: 0
         color: G
-        capacity: 84
+        capacity: 45
         mystery: 0
         ice: 0
         axis: 0
@@ -104,8 +111,9 @@ MonoBehaviour:
         w: 1
         h: 1
         shape: 0
+        rotation: 0
         color: P
-        capacity: 4
+        capacity: 30
         mystery: 0
         ice: 0
         axis: 0
@@ -115,6 +123,7 @@ MonoBehaviour:
         w: 1
         h: 1
         shape: 0
+        rotation: 0
         color: P
         capacity: 31
         mystery: 0
@@ -126,8 +135,9 @@ MonoBehaviour:
         w: 1
         h: 3
         shape: 0
+        rotation: 0
         color: P
-        capacity: 57
+        capacity: 31
         mystery: 0
         ice: 0
         axis: 0
@@ -137,6 +147,7 @@ MonoBehaviour:
         w: 2
         h: 1
         shape: 0
+        rotation: 0
         color: W
         capacity: 54
         mystery: 0
@@ -148,8 +159,9 @@ MonoBehaviour:
         w: 1
         h: 1
         shape: 0
+        rotation: 0
         color: L
-        capacity: 38
+        capacity: 94
         mystery: 0
         ice: 0
         axis: 0
@@ -159,8 +171,9 @@ MonoBehaviour:
         w: 2
         h: 2
         shape: 0
+        rotation: 0
         color: L
-        capacity: 65
+        capacity: 94
         mystery: 0
         ice: 0
         axis: 0
@@ -170,8 +183,9 @@ MonoBehaviour:
         w: 3
         h: 2
         shape: 2
+        rotation: 0
         color: L
-        capacity: 92
+        capacity: 94
         mystery: 0
         ice: 0
         axis: 0
@@ -181,8 +195,9 @@ MonoBehaviour:
         w: 3
         h: 2
         shape: 2
+        rotation: 0
         color: L
-        capacity: 119
+        capacity: 95
         mystery: 0
         ice: 0
         axis: 0
@@ -192,8 +207,9 @@ MonoBehaviour:
         w: 3
         h: 3
         shape: 3
+        rotation: 0
         color: L
-        capacity: 158
+        capacity: 95
         mystery: 0
         ice: 0
         axis: 0
@@ -203,6 +219,7 @@ MonoBehaviour:
         w: 1
         h: 3
         shape: 0
+        rotation: 0
         color: Y
         capacity: 60
         mystery: 0
@@ -214,6 +231,7 @@ MonoBehaviour:
         w: 1
         h: 2
         shape: 0
+        rotation: 0
         color: R
         capacity: 54
         mystery: 0
@@ -249,10 +267,11 @@ MonoBehaviour:
       start: 1
       len: 3
   charScale: 0
+  timeLimit: 170
   tutorialFirstDrag: 0
   solution:
     levelId: holeout-hard-balloon
-    dataVersion: 435728982
+    dataVersion: 1297984817
     verifiedMode: 1
     seed: 1
     steps:
@@ -864,35 +883,38 @@ MonoBehaviour:
       block: 14
       path: []
       door: 0
-  lastReplay: "Ch\u01B0a \u0111\u1EA1t c\u1EA5p C\u1EF1c kh\xF3 sau 1 l\u1EA7n th\u1EED;
-    gi\u1EEF b\u1EA3n kh\xF3 nh\u1EA5t (\u0111o \u0111\u01B0\u1EE3c: D\u1EC5). B\u1EA5m
-    \"Th\u1EED c\xE1ch kh\xE1c\" ho\u1EB7c d\xF9ng tranh nhi\u1EC1u m\xE0u h\u01A1n.
-    15 kh\u1ED1i, 83 b\u01B0\u1EDBc, ch\u01A1i l\u1EA1i 3 l\u1EA7n \u0111\u1EC1u
-    th\u1EAFng. Ch\u1ECDn b\u1EEBa th\u1EAFng 0% \xB7 b\u1EABy sai s\u1ED1 0 \xB7
-    ch\u01A1i tham thua 0/4."
+  lastReplay: "4/4 replay checks passed (equalized (same board & order))"
   targetTier: "R\u1EA5t kh\xF3"
   lastReport:
-    analysisVersion: 0
+    analysisVersion: 2
     solvable: 1
     robust: 1
     searchExhausted: 0
     referenceSource: solution
     referenceOrder: 000000000100000002000000030000000400000005000000060000000700000008000000090000000a0000000b0000000c0000000d0000000e000000
     randomSamples: 300
-    randomWins: 0
+    randomWins: 12
     greedy:
     - policy: 0
       won: 1
       launched: 15
+      peakDock: 2
+      tightDockSteps: 3
     - policy: 1
       won: 1
       launched: 15
+      peakDock: 1
+      tightDockSteps: 0
     - policy: 2
       won: 1
       launched: 15
+      peakDock: 1
+      tightDockSteps: 0
     - policy: 3
       won: 1
       launched: 15
+      peakDock: 2
+      tightDockSteps: 3
     greedyLosses: 0
     wrongCapacityTraps: 0
     wrongCapacityTrapsWave1: 0
@@ -900,19 +922,22 @@ MonoBehaviour:
     boardError: 
     baitSteps: 2
     totalUnlockMoves: 68
-    unlockSteps: 0
-    multiMoveUnlockSteps: 0
-    tightDockSteps: 0
+    unlockSteps: 13
+    multiMoveUnlockSteps: 11
+    tightDockSteps: 2
     delayedTrapSteps: 0
-    pictureColors: 0
+    pictureColors: 7
     colorOrderSteps: 0
-    colorUnlockSteps: 0
+    colorUnlockSteps: 4
     longestBreather: 8
+    openingUnlockMoves: 34
+    openingBaitSteps: 0
+    initialUnlockMoves: 0
     steps:
     - blockId: 0
       wave: 0
       color: T
-      capacity: 5
+      capacity: 39
       wrongCapacityTraps: 0
       losingChoices: 0
       delayedTraps: 0
@@ -923,12 +948,13 @@ MonoBehaviour:
       baitBlocks: 0
       wrongCapacityBait: 0
       unlockMoves: 20
+      unlockBlockers: 8
       freeSlotsAfter: 3
       tightDockDecision: 0
     - blockId: 1
       wave: 0
       color: T
-      capacity: 73
+      capacity: 39
       wrongCapacityTraps: 0
       losingChoices: 0
       delayedTraps: 0
@@ -939,44 +965,47 @@ MonoBehaviour:
       baitBlocks: 0
       wrongCapacityBait: 0
       unlockMoves: 8
+      unlockBlockers: 3
       freeSlotsAfter: 2
       tightDockDecision: 0
     - blockId: 2
       wave: 0
       color: G
-      capacity: 6
+      capacity: 45
       wrongCapacityTraps: 0
       losingChoices: 0
       delayedTraps: 0
       wrongColorChoices: 0
-      newExposedColors: 0
+      newExposedColors: 1
       choices: 13
       directBlocks: 1
       baitBlocks: 0
       wrongCapacityBait: 0
       unlockMoves: 6
+      unlockBlockers: 5
       freeSlotsAfter: 2
       tightDockDecision: 0
     - blockId: 3
       wave: 0
       color: G
-      capacity: 84
+      capacity: 45
       wrongCapacityTraps: 0
       losingChoices: 0
       delayedTraps: 0
       wrongColorChoices: 0
-      newExposedColors: 0
+      newExposedColors: 1
       choices: 12
       directBlocks: 1
       baitBlocks: 0
       wrongCapacityBait: 0
       unlockMoves: 6
+      unlockBlockers: 3
       freeSlotsAfter: 2
       tightDockDecision: 0
     - blockId: 4
       wave: 0
       color: P
-      capacity: 4
+      capacity: 30
       wrongCapacityTraps: 0
       losingChoices: 0
       delayedTraps: 0
@@ -987,6 +1016,7 @@ MonoBehaviour:
       baitBlocks: 0
       wrongCapacityBait: 0
       unlockMoves: 6
+      unlockBlockers: 3
       freeSlotsAfter: 2
       tightDockDecision: 0
     - blockId: 5
@@ -997,18 +1027,19 @@ MonoBehaviour:
       losingChoices: 0
       delayedTraps: 0
       wrongColorChoices: 0
-      newExposedColors: 0
+      newExposedColors: 1
       choices: 10
       directBlocks: 1
       baitBlocks: 0
       wrongCapacityBait: 0
       unlockMoves: 1
+      unlockBlockers: 1
       freeSlotsAfter: 2
       tightDockDecision: 0
     - blockId: 6
       wave: 0
       color: P
-      capacity: 57
+      capacity: 31
       wrongCapacityTraps: 0
       losingChoices: 0
       delayedTraps: 0
@@ -1019,6 +1050,7 @@ MonoBehaviour:
       baitBlocks: 0
       wrongCapacityBait: 0
       unlockMoves: 2
+      unlockBlockers: 2
       freeSlotsAfter: 2
       tightDockDecision: 0
     - blockId: 7
@@ -1035,12 +1067,13 @@ MonoBehaviour:
       baitBlocks: 0
       wrongCapacityBait: 0
       unlockMoves: 8
+      unlockBlockers: 6
       freeSlotsAfter: 1
       tightDockDecision: 0
     - blockId: 8
       wave: 0
       color: L
-      capacity: 38
+      capacity: 94
       wrongCapacityTraps: 0
       losingChoices: 2
       delayedTraps: 0
@@ -1051,28 +1084,30 @@ MonoBehaviour:
       baitBlocks: 1
       wrongCapacityBait: 0
       unlockMoves: 3
+      unlockBlockers: 2
       freeSlotsAfter: 1
-      tightDockDecision: 0
+      tightDockDecision: 1
     - blockId: 9
       wave: 0
       color: L
-      capacity: 65
+      capacity: 94
       wrongCapacityTraps: 0
       losingChoices: 2
       delayedTraps: 0
       wrongColorChoices: 0
-      newExposedColors: 0
+      newExposedColors: 2
       choices: 6
       directBlocks: 2
       baitBlocks: 2
       wrongCapacityBait: 0
       unlockMoves: 3
+      unlockBlockers: 2
       freeSlotsAfter: 2
-      tightDockDecision: 0
+      tightDockDecision: 1
     - blockId: 10
       wave: 0
       color: L
-      capacity: 92
+      capacity: 94
       wrongCapacityTraps: 0
       losingChoices: 0
       delayedTraps: 0
@@ -1083,12 +1118,13 @@ MonoBehaviour:
       baitBlocks: 0
       wrongCapacityBait: 0
       unlockMoves: 2
+      unlockBlockers: 2
       freeSlotsAfter: 2
       tightDockDecision: 0
     - blockId: 11
       wave: 0
       color: L
-      capacity: 119
+      capacity: 95
       wrongCapacityTraps: 0
       losingChoices: 0
       delayedTraps: 0
@@ -1099,12 +1135,13 @@ MonoBehaviour:
       baitBlocks: 0
       wrongCapacityBait: 0
       unlockMoves: 2
-      freeSlotsAfter: 2
+      unlockBlockers: 1
+      freeSlotsAfter: 3
       tightDockDecision: 0
     - blockId: 12
       wave: 0
       color: L
-      capacity: 158
+      capacity: 95
       wrongCapacityTraps: 0
       losingChoices: 0
       delayedTraps: 0
@@ -1115,6 +1152,7 @@ MonoBehaviour:
       baitBlocks: 0
       wrongCapacityBait: 0
       unlockMoves: 1
+      unlockBlockers: 1
       freeSlotsAfter: 3
       tightDockDecision: 0
     - blockId: 13
@@ -1131,6 +1169,7 @@ MonoBehaviour:
       baitBlocks: 0
       wrongCapacityBait: 0
       unlockMoves: 0
+      unlockBlockers: 0
       freeSlotsAfter: 3
       tightDockDecision: 0
     - blockId: 14
@@ -1147,7 +1186,8 @@ MonoBehaviour:
       baitBlocks: 0
       wrongCapacityBait: 0
       unlockMoves: 0
+      unlockBlockers: 0
       freeSlotsAfter: 3
       tightDockDecision: 0
     notes: []
-  lastReportVersion: 435728982
+  lastReportVersion: 1297984817

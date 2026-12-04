@@ -31,6 +31,20 @@ namespace HoleOut.Runtime
             for (int i = 0; i < _fxPool.Count; i++) { if (_fxPool[i]) _fxPool[i].SetActive(false); _fxUntil[i] = 0; }
         }
 
+        /// <summary>Tạo sẵn hệ hạt và hiệu ứng hố đầy lúc nạp màn, tránh khựng ở lần phát đầu.</summary>
+        public void Prewarm(int completeEffects)
+        {
+            if (_visuals.CatchSparks > 0) CatchSparks();
+            if (!_visuals.HoleCompleteEffect) return;
+            for (int i = _fxPool.Count; i < completeEffects; i++)
+            {
+                var fx = Object.Instantiate(_visuals.HoleCompleteEffect, _poolRoot);
+                fx.SetActive(false);
+                _fxPool.Add(fx);
+                _fxUntil.Add(0);
+            }
+        }
+
         /// <summary>Nhân vật lọt hố: tung vài chấm tròn màu hố từ miệng hố. Cú nảy của hố do rig hố lo.</summary>
         public void PlayCatch(HoleRig rig, string color, float holeScale)
         {
@@ -104,46 +118,15 @@ namespace HoleOut.Runtime
                 if (look != null) cached.GetComponent<ParticleSystemRenderer>().SetPropertyBlock(look);
                 return cached;
             }
-            if (!_visuals.ExitChipMaterial)
+            if (!_visuals.ExitChipsPrefab)
             {
-                Debug.LogWarning("HoleOut: chưa gán material mảnh vụn khi khối thoát cổng (HoleOutVisuals).");
+                Debug.LogWarning("HoleOut: chưa gán prefab mảnh vụn khi khối thoát cổng (HoleOutVisuals).");
                 return null;
             }
-            var go = new GameObject("ExitChips_" + colorKey);
-            go.transform.SetParent(_poolRoot, false);
-            var ps = go.AddComponent<ParticleSystem>();
-            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            var main = ps.main;
-            main.playOnAwake = false;
-            main.loop = true;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            // Trọng lực vuông góc mặt bàn (bàn nghiêng): mảnh rơi xuống ngay ngoài cổng thay vì rơi ngược đè lên gate.
-            main.gravityModifier = 0;
-            var force = ps.forceOverLifetime;
-            force.enabled = true;
-            force.space = ParticleSystemSimulationSpace.World;
-            main.maxParticles = 256;
-            main.startRotation3D = true;
-            main.startSize3D = true;
-            var emission = ps.emission;
-            emission.enabled = false;
-            var shape = ps.shape;
-            shape.enabled = false;
-            var drag = ps.limitVelocityOverLifetime;
-            drag.enabled = true;
-            drag.limit = 100f;
-            drag.drag = 3f;
-            var sizeOverLife = ps.sizeOverLifetime;
-            sizeOverLife.enabled = true;
-            sizeOverLife.size = new ParticleSystem.MinMaxCurve(1, new AnimationCurve(
-                new Keyframe(0, 1), new Keyframe(0.7f, 1), new Keyframe(1, 0)));
-            var renderer = go.GetComponent<ParticleSystemRenderer>();
-            renderer.renderMode = ParticleSystemRenderMode.Mesh;
-            renderer.mesh = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
-            renderer.alignment = ParticleSystemRenderSpace.World;
-            renderer.sharedMaterial = _visuals.ExitChipMaterial;
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            if (look != null) renderer.SetPropertyBlock(look);
+            // Prefab đặt trọng lực của hệ hạt bằng 0; EmitChips đặt lực vuông góc mặt bàn nghiêng mỗi lần phát.
+            var ps = Object.Instantiate(_visuals.ExitChipsPrefab, _poolRoot);
+            ps.name = "ExitChips_" + colorKey;
+            if (look != null) ps.GetComponent<ParticleSystemRenderer>().SetPropertyBlock(look);
             ps.Play();
             _exitChips[colorKey] = ps;
             return ps;
@@ -178,36 +161,16 @@ namespace HoleOut.Runtime
         ParticleSystem CatchSparks()
         {
             if (_catchSparks) return _catchSparks;
-            if (!_visuals.CatchSparkMaterial)
+            if (!_visuals.CatchSparksPrefab)
             {
-                Debug.LogWarning("HoleOut: chưa gán material hạt cho hiệu ứng nhân vật lọt hố (HoleOutVisuals).");
+                Debug.LogWarning("HoleOut: chưa gán prefab hạt cho hiệu ứng nhân vật lọt hố (HoleOutVisuals).");
                 return null;
             }
-            var go = new GameObject("HoleCatchSparks");
-            go.transform.SetParent(_poolRoot, false);
-            var ps = go.AddComponent<ParticleSystem>();
-            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            var main = ps.main;
-            main.playOnAwake = false;
-            // Chạy liên tục (không tự phát) để hạt Emit lúc nào cũng được mô phỏng.
-            main.loop = true;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.gravityModifier = 0.9f;
-            main.maxParticles = 256;
-            var emission = ps.emission;
-            emission.enabled = false;
-            var shape = ps.shape;
-            shape.enabled = false;
-            var sizeOverLife = ps.sizeOverLifetime;
-            sizeOverLife.enabled = true;
-            sizeOverLife.size = new ParticleSystem.MinMaxCurve(1, new AnimationCurve(
-                new Keyframe(0, 0.6f), new Keyframe(0.2f, 1), new Keyframe(1, 0)));
-            var renderer = go.GetComponent<ParticleSystemRenderer>();
-            renderer.renderMode = ParticleSystemRenderMode.Billboard;
-            renderer.sharedMaterial = _visuals.CatchSparkMaterial;
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            ps.Play();
-            return _catchSparks = ps;
+            // Prefab loop, không tự phát: chạy liên tục để hạt Emit lúc nào cũng được mô phỏng.
+            _catchSparks = Object.Instantiate(_visuals.CatchSparksPrefab, _poolRoot);
+            _catchSparks.name = "HoleCatchSparks";
+            _catchSparks.Play();
+            return _catchSparks;
         }
 
         /// <summary>Nhuộm hạt hiệu ứng theo màu hố, giữ độ trong suốt gốc của từng hệ hạt.</summary>

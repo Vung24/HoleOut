@@ -25,7 +25,7 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _BaseMap:
-        m_Texture: {fileID: 0}
+        m_Texture: {fileID: 2800000, guid: 934df7236e1ce9f459b183fe34e2d384, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _BumpMap:
@@ -57,7 +57,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MatCapTex:
-        m_Texture: {fileID: 0}
+        m_Texture: {fileID: 2800000, guid: d209985fcbb2bac4caab218b1aae1d07, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MetallicGlossMap:
@@ -108,6 +108,7 @@ Material:
     - _Blend: 0
     - _BlendModePreserveSpecular: 1
     - _BumpScale: 1
+    - _CellHalfSize: 0.62
     - _ClearCoatMask: 0
     - _ClearCoatSmoothness: 0
     - _Cull: 2
@@ -124,14 +125,17 @@ Material:
     - _GlossMapScale: 1
     - _Glossiness: 0.5
     - _GlossyReflections: 1
+    - _GradientStrength: 0.9
+    - _GrooveShade: 0.16
     - _HalfSize: 0.6135
     - _IndirectIntensity: 1
     - _IndirectIntensityOutline: 0
-    - _LineWidth: 0.02
+    - _LineWidth: 0.004
     - _MatCapMaskChannel: 0
+    - _MatCapStrength: 0.26
     - _MatCapType: 0
     - _Metallic: 0
-    - _MinPixels: 1
+    - _MinPixels: 0.4
     - _Mode: 0
     - _NormalsSource: 0
     - _NormalsUVType: 0
@@ -151,8 +155,8 @@ Material:
     - _RampBandsSmoothing: 0.1
     - _RampOffset: 0
     - _RampScale: 1
-    - _RampSmoothing: 1
-    - _RampThreshold: 0.01
+    - _RampSmoothing: 0.6
+    - _RampThreshold: 0.74
     - _RampType: 0
     - _ReceiveShadows: 1
     - _ReceiveShadowsOff: 1
@@ -162,9 +166,12 @@ Material:
     - _RimMax: 1
     - _RimMin: 0.5
     - _ShadowColorLightAtten: 1
+    - _ShadowFalloff: 1.35
     - _SingleIndirectColor: 0
     - _Smoothness: 0.12
     - _SmoothnessTextureChannel: 0
+    - _SpecRoughness: 0.62
+    - _SpecStrength: 0.12
     - _SpecularHighlights: 1
     - _SpecularMapType: 0
     - _SpecularRoughness: 0.5
@@ -193,19 +200,25 @@ Material:
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1
     m_Colors:
-    - _Ambient: {r: 0.62, g: 0.64, b: 0.68, a: 1}
-    - _BaseColor: {r: 0.09, g: 0.065, b: 0.21, a: 1}
+    - _Ambient: {r: 0.35, g: 0.35, b: 0.42, a: 1}
+    - _BaseColor: {r: 0.118, g: 0.112, b: 0.285, a: 1}
     - _Color: {r: 0.15, g: 0.16, b: 0.3, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 0}
     - _HColor: {r: 1, g: 1, b: 1, a: 1}
-    - _LineColor: {r: 0.045, g: 0.025, b: 0.11, a: 1}
-    - _MatCapColor: {r: 1, g: 1, b: 1, a: 1}
+    - _HighlightColor: {r: 1, g: 1, b: 1, a: 1}
+    - _LightDir: {r: -0.14, g: 0.8, b: 0.58, a: 0}
+    - _LineColor: {r: 0.075, g: 0.053, b: 0.175, a: 1}
+    - _MatCapColor: {r: 0.24, g: 0.24, b: 0.48, a: 1}
     - _OutlineColor: {r: 0, g: 0, b: 0, a: 1}
     - _ReflectionColor: {r: 1, g: 1, b: 1, a: 1}
     - _RimColor: {r: 0.8, g: 0.8, b: 0.8, a: 0.5}
     - _SColor: {r: 0.15131578, g: 0.15789473, b: 0.25, a: 1}
-    - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
+    - _ShadowColor: {r: 0.26, g: 0.3, b: 0.6, a: 1}
+    - _ShadowReach: {r: 0.56, g: 0.36, b: 0.24, a: 0.14}
+    - _SpecColor: {r: 0.52, g: 0.5, b: 0.85, a: 1}
     - _SpecularColor: {r: 0.12507918, g: 0.1231007, b: 0.30524787, a: 1}
+    - _WallShadow: {r: 0, g: 0, b: 0, a: 0}
+    - _WallShadowColor: {r: 0.045, g: 0.042, b: 0.13, a: 0.74}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
 --- !u!114 &4110568370630994986

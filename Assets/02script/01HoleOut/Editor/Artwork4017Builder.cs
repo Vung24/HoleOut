@@ -80,7 +80,7 @@ namespace HoleOut.EditorTools
             level.data = new LevelData
             {
                 levelId = "artwork-4017", grid = grid,
-                displayMode = PictureDisplayMode.FullPicture, visibleRows = grid.Length, dockSlots = 6
+                displayMode = PictureDisplayMode.FullPicture, visibleRows = grid.Length, dockSlots = Dock.MaxSlotsLimit
             };
             level.solution = new LevelSolution
             {

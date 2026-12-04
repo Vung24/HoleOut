@@ -68,7 +68,7 @@ namespace HoleOut.Runtime
 
         static string Title(BoosterType type) => type switch
         {
-            BoosterType.Lift => "Lift",
+            BoosterType.Lift => "Gate Pass",
             BoosterType.ExtraSlot => "Extra Slot",
             _ => "Magnet"
         };

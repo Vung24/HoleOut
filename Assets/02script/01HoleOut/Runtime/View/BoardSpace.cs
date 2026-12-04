@@ -1,4 +1,4 @@
-﻿using HoleOut.Core;
+using HoleOut.Core;
 using UnityEngine;
 
 namespace HoleOut.Runtime
@@ -11,8 +11,10 @@ namespace HoleOut.Runtime
     {
         public const float BoardCell = 1.24f;
         public const float BoardStartZ = 1.77f;
-        public const float BoardCenterZ = BoardStartZ + DragSolver.BoardHeight * BoardCell / 2;
-        public const float BoardStartX = -DragSolver.BoardWidth * BoardCell / 2;
+        public static int Width { get; private set; } = DragSolver.BoardWidth;
+        public static int Height { get; private set; } = DragSolver.BoardHeight;
+        public static float BoardCenterZ => BoardStartZ + Height * BoardCell / 2;
+        public static float BoardStartX => -Width * BoardCell / 2;
         /// <summary>Hướng nhân vật/ô tranh nhìn về camera.</summary>
         public static readonly Quaternion FaceCamera = Quaternion.Euler(0, 180, 0);
 
@@ -42,6 +44,13 @@ namespace HoleOut.Runtime
             RebuildMatrix();
         }
 
+        public static void SetSize(int width, int height)
+        {
+            Width = width;
+            Height = height;
+            RebuildMatrix();
+        }
+
         public static void SetZOffset(float zOffset)
         {
             ZOffset = zOffset;
@@ -51,7 +60,7 @@ namespace HoleOut.Runtime
         static void RebuildMatrix()
         {
             var pivot = new Vector3(0, 0, -BoardStartZ);
-            float depth = (DragSolver.BoardHeight + 1) * BoardCell * Scale;
+            float depth = (Height + 1) * BoardCell * Scale;
             var back = Quaternion.Euler(_cameraPitch, 0, 0) * Vector3.back;
             var shift = back.y > 0.01f ? back * (depth * Mathf.Sin(_leanAngle * Mathf.Deg2Rad) / back.y) : Vector3.zero;
             shift.z += ZOffset;

@@ -594,7 +594,8 @@ namespace HoleOut.Core
             var level = new LevelData
             {
                 levelId = picture.levelId, grid = picture.grid, displayMode = picture.displayMode,
-                visibleRows = picture.visibleRows, pictureScale = picture.pictureScale, dockSlots = picture.dockSlots
+                visibleRows = picture.visibleRows, pictureScale = picture.pictureScale, dockSlots = picture.dockSlots,
+                boardWidth = picture.boardWidth, boardHeight = picture.boardHeight
             };
             for (int w = 0; w < waves; w++) level.waves.Add(new WaveData());
             for (int i = 0; i < bs.Count; i++)
@@ -711,7 +712,7 @@ namespace HoleOut.Core
             double avg = total / (double)pieces;
             int minCap = Math.Max(o.MinSplitPiece, (int)Math.Ceiling(avg * o.MinPieceRatio));
             int maxCap = (int)Math.Floor(avg * o.MaxPieceRatio);
-            int gap = o.Waves == 1 ? o.MinGap : Math.Max(1, o.MinGap / o.Waves);
+            int gap = o.MinGap <= 0 ? 0 : (o.Waves == 1 ? o.MinGap : Math.Max(1, o.MinGap / o.Waves));
             if (minCap + (pieces - 1) * gap > maxCap) return false;
             int minSum = pieces * minCap + gap * pieces * (pieces - 1) / 2;
             int maxSum = pieces * maxCap - gap * pieces * (pieces - 1) / 2;
@@ -726,7 +727,7 @@ namespace HoleOut.Core
             double avg = total / (double)pieces;
             int minCap = Math.Max(o.MinSplitPiece, (int)Math.Ceiling(avg * o.MinPieceRatio));
             int maxCap = (int)Math.Floor(avg * o.MaxPieceRatio);
-            int gap = o.Waves == 1 ? o.MinGap : 1;
+            int gap = o.MinGap <= 0 ? 0 : (o.Waves == 1 ? o.MinGap : 1);
 
             if (pieces == 2)
             {

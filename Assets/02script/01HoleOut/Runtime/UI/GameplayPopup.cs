@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using HoleOut.Core;
 using TMPro;
 using UnityEngine;
@@ -20,6 +20,10 @@ namespace HoleOut.Runtime
 
         [Tooltip("Thẻ popup; khi chỉ có một nút, thẻ thu ngắn bằng khoảng cách giữa hai nút xếp dọc.")]
         [SerializeField] RectTransform _card;
+        [Tooltip("Icon đồng hồ trên nút chính, chỉ hiện ở popup hết giờ.")]
+        [SerializeField] GameObject _primaryIcon;
+        [Tooltip("Lề trái chữ nút chính khi có icon, để icon và chữ cân giữa nút.")]
+        [SerializeField] float _primaryIconTextOffset = 64f;
 
         Action _onPrimary, _onSecondary;
         RectTransform _primaryRect, _secondaryRect;
@@ -48,16 +52,28 @@ namespace HoleOut.Runtime
                 canContinue ? "Extra Slot" : "Maxed Out", canContinue, onContinue, "Retry", onRetry);
         }
 
+        /// <summary>Hiện lựa chọn gia hạn theo quyền do controller cung cấp; popup chỉ phát callback khi bấm.</summary>
+        public void ShowTimeUp(int extraSeconds, bool canExtend, Action onExtend, Action onRetry)
+        {
+            Show("Time's Up!", canExtend ? $"You ran out of time!\nAdd {extraSeconds} seconds to keep playing?" : "You ran out of time!",
+                canExtend ? $"+{extraSeconds}s" : "No More Time", canExtend, onExtend, "Retry", onRetry, canExtend);
+        }
+
         public void Hide()
         {
             if (Visible) _panel.SetActive(false);
         }
 
-        void Show(string title, string body, string primary, bool primaryEnabled, Action onPrimary, string secondary, Action onSecondary)
+        void Show(string title, string body, string primary, bool primaryEnabled, Action onPrimary, string secondary, Action onSecondary, bool primaryIcon = false)
         {
             _panelTitle.text = title;
             _panelBody.text = body;
             _primaryText.text = primary;
+            bool icon = primaryIcon && _primaryIcon;
+            if (_primaryIcon) _primaryIcon.SetActive(icon);
+            var margin = _primaryText.margin;
+            margin.x = icon ? _primaryIconTextOffset : 0f;
+            _primaryText.margin = margin;
             _primaryImage.color = primaryEnabled ? _primaryColor : _disabledPrimaryColor;
             _primary.interactable = primaryEnabled;
 

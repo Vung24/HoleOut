@@ -10,6 +10,7 @@ namespace HoleOut.Runtime
         [SerializeField] string gameplayScene;
         [Tooltip("Màu màn mờ khi chuyển sang màn chơi (nên trùng màu nền màn chơi).")]
         [SerializeField] Color fadeColor = new Color(0.133f, 0.173f, 0.416f, 1f);
+        [SerializeField] SceneFade sceneFade;
         [SerializeField] Button playButton;
         [Tooltip("Chữ trên nút Chơi; hiện số màn sẽ vào.")]
         [SerializeField] TMP_Text playLabel;
@@ -161,7 +162,7 @@ namespace HoleOut.Runtime
                 return;
 
             playButton.interactable = false;
-            if (SceneLoader.Load(gameplayScene, fadeColor, playLabel ? playLabel.font : null))
+            if (SceneLoader.Load(gameplayScene, sceneFade, fadeColor))
             {
                 if (showcase) showcase.StopForSceneChange();
             }

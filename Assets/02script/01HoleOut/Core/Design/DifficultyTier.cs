@@ -102,18 +102,18 @@ namespace HoleOut.Core
 
         public static List<DifficultyTier> Defaults() => new List<DifficultyTier>
         {
-            new DifficultyTier { name = "Dễ", suggestedDockSlots = 5, suggestedWaves = 1 },
+            new DifficultyTier { name = "Dễ", suggestedDockSlots = Dock.MaxSlotsLimit, suggestedWaves = 1 },
             new DifficultyTier
             {
                 name = "Thường", suggestedDockSlots = 4, suggestedWaves = 1, maxRandomWinRate = 0.2f,
-                minGreedyLosses = 1, minWrongCapacityTraps = 1, minBaitStepRatio = 0.3f, maxBreather = 6,
+                minGreedyLosses = 1, minWrongCapacityTraps = 0, minBaitStepRatio = 0.3f, maxBreather = 6,
                 minTotalUnlockMoves = 2, minUnlockStepRatio = 0.05f,
                 minPictureColors = 4, minColorOrderSteps = 1, minColorUnlockSteps = 1
             },
             new DifficultyTier
             {
                 name = "Khó", suggestedDockSlots = 4, suggestedWaves = 1, maxRandomWinRate = 0.01f,
-                minGreedyLosses = 4, minWrongCapacityTraps = 4, minWave1Traps = 2, minBaitStepRatio = 0.7f, maxBreather = 2,
+                minGreedyLosses = 4, minWrongCapacityTraps = 0, minWave1Traps = 0, minBaitStepRatio = 0.7f, maxBreather = 2,
                 minTotalUnlockMoves = 6, minUnlockStepRatio = 0.15f, minMultiMoveUnlockSteps = 2,
                 minTightDockSteps = 2, minDelayedTrapSteps = 2,
                 minPictureColors = 6, minColorOrderSteps = 3, minColorUnlockSteps = 2,
@@ -122,7 +122,7 @@ namespace HoleOut.Core
             new DifficultyTier
             {
                 name = "Rất khó", suggestedDockSlots = 4, suggestedWaves = 1, maxRandomWinRate = 0.003f,
-                minGreedyLosses = 4, minWrongCapacityTraps = 6, minWave1Traps = 3, minBaitStepRatio = 0.85f, maxBreather = 2,
+                minGreedyLosses = 4, minWrongCapacityTraps = 0, minWave1Traps = 0, minBaitStepRatio = 0.85f, maxBreather = 2,
                 minTotalUnlockMoves = 10, minUnlockStepRatio = 0.2f, minMultiMoveUnlockSteps = 3,
                 minTightDockSteps = 3, minDelayedTrapSteps = 3,
                 minPictureColors = 7, minColorOrderSteps = 4, minColorUnlockSteps = 3,
@@ -131,7 +131,7 @@ namespace HoleOut.Core
             new DifficultyTier
             {
                 name = "Cực khó", suggestedDockSlots = 3, suggestedWaves = 1, maxRandomWinRate = 0.003f,
-                minGreedyLosses = 4, minWrongCapacityTraps = 8, minWave1Traps = 4, minBaitStepRatio = 0.85f, maxBreather = 2,
+                minGreedyLosses = 4, minWrongCapacityTraps = 0, minWave1Traps = 0, minBaitStepRatio = 0.85f, maxBreather = 2,
                 minTotalUnlockMoves = 14, minUnlockStepRatio = 0.3f, minMultiMoveUnlockSteps = 4,
                 minTightDockSteps = 4, minDelayedTrapSteps = 4,
                 minPictureColors = 8, minColorOrderSteps = 5, minColorUnlockSteps = 3,

@@ -75,16 +75,19 @@ namespace HoleOut.EditorTools
 
         static List<(FeedbackCue, string)> DefaultCues() => new List<(FeedbackCue, string)>
         {
-            (new FeedbackCue(GameEventType.BlockMoved, 0f, 0f, 0f, HapticType.Light, 0.06f), null),
-            // Chạm tường: chỉ rung nhẹ, không tiếng để khỏi ồn khi kéo dọc tường.
-            (new FeedbackCue(GameEventType.BlockBlocked, 0f, 0f, 0f, HapticType.Light, 0.25f), null),
+            // Chọn khối: một cú click giòn; kéo qua từng ô: gõ nhẹ như bánh cóc; thả vào ô mới: click chốt.
+            (new FeedbackCue(GameEventType.BlockSelected, 0f, 0f, 0f, HapticType.Light, 0f), null),
+            (new FeedbackCue(GameEventType.BlockMoved, 0f, 0f, 0f, HapticType.Tick, 0.05f), null),
+            (new FeedbackCue(GameEventType.BlockDropped, 0f, 0f, 0f, HapticType.Light, 0f), null),
+            // Khay đầy khi đẩy vào cổng: rung rõ để báo, không tiếng để khỏi ồn.
+            (new FeedbackCue(GameEventType.BlockBlocked, 0f, 0f, 0f, HapticType.Medium, 0.3f), null),
             (new FeedbackCue(GameEventType.BlockExited, 0.9f, 0.05f, 0f, HapticType.Medium, 0f), "Hole Tap"),
             (new FeedbackCue(GameEventType.BlockRevealed, 0.8f, 0.05f, 0.08f, HapticType.Light, 0.1f), "Hiden tile"),
             // Băng nứt nhẹ khi mất một lớp, vỡ to khi tan hẳn.
             (new FeedbackCue(GameEventType.BlockIceCracked, 0.45f, 0.08f, 0.05f, HapticType.Light, 0.1f), "Ice brake"),
             (new FeedbackCue(GameEventType.BlockThawed, 1f, 0.05f, 0.05f, HapticType.Medium, 0f), "ice_crack"),
             (new FeedbackCue(GameEventType.HoleDocked, 0f, 0f, 0f, HapticType.Light, 0.1f), null),
-            (new FeedbackCue(GameEventType.RunnerLanded, 0.45f, 0.04f, 0.05f, HapticType.Light, 0.12f) { chainPitchStep = 0.015f, chainPitchMax = 0.2f }, "Hole jump"),
+            (new FeedbackCue(GameEventType.RunnerLanded, 0.45f, 0.04f, 0.05f, HapticType.Tick, 0.08f) { chainPitchStep = 0.015f, chainPitchMax = 0.2f }, "Hole jump"),
             (new FeedbackCue(GameEventType.HoleClosing, 0.9f, 0f, 0f, HapticType.Medium, 0f), "Hole complete"),
             (new FeedbackCue(GameEventType.MagnetPulled, 0.9f, 0f, 0f, HapticType.Medium, 0f), "Magnet"),
             (new FeedbackCue(GameEventType.BlockLifted, 0.8f, 0.05f, 0f, HapticType.Medium, 0f), "Hole Tap"),

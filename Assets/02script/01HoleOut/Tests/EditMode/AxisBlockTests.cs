@@ -93,7 +93,10 @@ namespace HoleOut.Tests
             Assert.IsFalse(l.AllowsAxis(BlockAxis.Horizontal) || l.AllowsAxis(BlockAxis.Vertical), "chữ L không khóa trục");
             var t = Shape(BlockShape.T, 3, 2);
             Assert.IsTrue(t.AllowsAxis(BlockAxis.Horizontal));
-            Assert.IsFalse(t.AllowsAxis(BlockAxis.Vertical), "chữ T chỉ khóa ngang");
+            Assert.IsFalse(t.AllowsAxis(BlockAxis.Vertical), "chữ T ngang chỉ khóa ngang");
+            var tVertical = new BlockData { w = 2, h = 3, shape = BlockShape.T, rotation = 1 };
+            Assert.IsTrue(tVertical.AllowsAxis(BlockAxis.Vertical));
+            Assert.IsFalse(tVertical.AllowsAxis(BlockAxis.Horizontal), "chữ T xoay đứng chỉ khóa dọc");
             var plus = Shape(BlockShape.Plus, 3, 3);
             Assert.IsTrue(plus.AllowsAxis(BlockAxis.Horizontal) && plus.AllowsAxis(BlockAxis.Vertical));
             var bar = Shape(BlockShape.Rectangle, 1, 2);

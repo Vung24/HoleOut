@@ -33,6 +33,9 @@ namespace HoleOut.Runtime
         static readonly int RunStartHash = Animator.StringToHash("Run Start");
         static readonly int JumpHash = Animator.StringToHash("Jump");
 
+        /// <summary>Clip nhảy rời đất ở giây này (sự kiện OnJumpStart); dùng để căn tốc độ clip với lịch bay.</summary>
+        public const float JumpTakeoffTime = 1f / 3f;
+
         public enum Pose { Standing, Running, Jumping }
         public Pose Current { get; private set; }
 

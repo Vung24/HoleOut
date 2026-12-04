@@ -13,7 +13,7 @@ namespace HoleOut.Tests
         static int Count(GameSimulation sim, GameEventType t) => sim.Events.Count(e => e.Type == t);
 
         /// <summary>Khối R bị bốn khối B vây kín giữa bàn; cổng R ở cạnh trên.</summary>
-        static GameSimulation BoxedIn(int dockSlots = 5, bool mystery = false)
+        static GameSimulation BoxedIn(int dockSlots = Dock.MaxSlotsLimit, bool mystery = false)
         {
             var level = Level(new[] { "RRBB" }, 1, PictureDisplayMode.FullPicture, dockSlots,
                 new List<GateData> { Gate("R", GateSide.Top, 4), Gate("B", GateSide.Bottom, 0) },
@@ -38,7 +38,7 @@ namespace HoleOut.Tests
             Assert.IsNull(sim.Board.Find(1));
             Assert.AreEqual(1, Count(sim, GameEventType.BlockLifted));
             var hole = sim.Dock.Flying.Single();
-            Assert.Less(hole.LaunchStart, Dock.FlightStart, "hố chờ khối bay qua bàn rồi mới cất cánh");
+            Assert.Less(hole.LaunchStart, hole.SlideStart,"hố chờ khối bay qua bàn rồi mới cất cánh");
 
             Assert.IsTrue(RunUntil(sim, () => sim.Cleared == 2), "hai nhân vật R vào hố");
             Assert.AreEqual(7, sim.Board.Blocks.Count, "các khối B giữ nguyên chỗ");
@@ -131,13 +131,13 @@ namespace HoleOut.Tests
         [Test]
         public void AddSlot_GrowsDockUpToLimit_AndNotWhileDragging()
         {
-            var sim = BoxedIn(dockSlots: 4);
+            var sim = BoxedIn(dockSlots: 2);
             Assert.IsTrue(sim.BeginDrag(2));
             Assert.IsFalse(sim.TryAddSlot(), "đang kéo khối");
             sim.CancelDrag();
 
             Assert.IsTrue(sim.TryAddSlot());
-            Assert.AreEqual(5, sim.Dock.SlotCount);
+            Assert.AreEqual(3, sim.Dock.SlotCount);
             Assert.AreEqual(1, Count(sim, GameEventType.SlotAdded));
             Assert.IsTrue(sim.TryAddSlot());
             Assert.AreEqual(Dock.MaxSlotsLimit, sim.Dock.SlotCount);
@@ -147,7 +147,7 @@ namespace HoleOut.Tests
         [Test]
         public void AddSlot_KeepsRunnersHeadingToTheirHole()
         {
-            var level = Level(new[] { "RRRR" }, 1, PictureDisplayMode.FullPicture, 4,
+            var level = Level(new[] { "RRRR" }, 1, PictureDisplayMode.FullPicture, 3,
                 new List<GateData> { Gate("R", GateSide.Top, 0) }, new List<BlockData> { Block(1, 0, 0, "R", 4) });
             var sim = new GameSimulation(level);
             Assert.IsTrue(ExitThrough(sim, 1, GateSide.Top));

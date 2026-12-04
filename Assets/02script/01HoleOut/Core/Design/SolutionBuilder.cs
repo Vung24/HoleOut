@@ -34,14 +34,22 @@ namespace HoleOut.Core
                 if (target == null) return Fail($"Bước {k + 1}: khối {order[k]} không có trên bàn đợt {wave + 1}.");
                 if (target.Frozen) return Fail($"Bước {k + 1}: khối {target.id} còn {target.ice} lớp băng.");
 
-                var moves = BoardReach.Unlock(target, board, level.gates, boardStateLimit);
+                var moves = BoardReach.Unlock(target, board, level.gates, boardStateLimit, width: level.boardWidth, height: level.boardHeight, blocked: level.blockedCells);
                 if (moves == null) return Fail($"Bước {k + 1}: khối {target.id} ({target.color}{target.capacity}) không ra được cổng.");
                 foreach (var m in moves)
                     steps.Add(new SolutionStep { kind = SolutionStepKind.Move, block = m.Block, path = { new GridPoint(m.X, m.Y) } });
 
-                var exit = BoardReach.ExitPath(target, board, level.gates);
+                var exit = BoardReach.ExitPath(target, board, level.gates, width: level.boardWidth, height: level.boardHeight, blocked: level.blockedCells);
                 if (!exit.HasValue) return Fail($"Bước {k + 1}: khối {target.id} không tìm được đường ra cổng.");
                 steps.Add(new SolutionStep { kind = SolutionStepKind.Exit, block = target.id, path = exit.Value.path, door = exit.Value.door });
+                if (target.Layered)
+                {
+                    // Khối 2 lớp: vành ra cổng, thân ở lại sát cổng và cần thêm một lượt trong thứ tự để ra.
+                    var path = exit.Value.path;
+                    if (path.Count > 0) { target.gx = path[path.Count - 1].x; target.gy = path[path.Count - 1].y; }
+                    target.PeelLayer();
+                    continue;
+                }
                 board.Remove(target);
                 BlockBoard.ThawAfterExit(board);
             }

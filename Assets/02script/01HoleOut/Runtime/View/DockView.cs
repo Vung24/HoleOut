@@ -6,7 +6,6 @@ namespace HoleOut.Runtime
     /// <summary>Khay chờ: khay bo góc từ prefab và một hốc (prefab ô chờ) cho mỗi vị trí đặt hố.</summary>
     public sealed class DockView
     {
-        const float Depth = 1.75f;
         // Hốc nhô thấp hơn mặt khay nên trên màn hình trông lệch xuống; dời khay theo để hốc nằm giữa viền.
         const float TrayOffsetZ = -0.08f;
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
@@ -30,17 +29,25 @@ namespace HoleOut.Runtime
 
         public TrayRig Tray => _tray;
 
-        public DockView(Transform parent, float width, DockVisuals visuals)
+        readonly float _trayZ;
+        readonly float _alignMinX, _alignMaxX;
+        float _trayWidth;
+
+        /// <param name="alignMinX">Mép trái khung tranh; khay chờ căn thẳng mép với khung tranh.</param>
+        /// <param name="alignMaxX">Mép phải khung tranh.</param>
+        public DockView(Transform parent, DockVisuals visuals, float alignMinX, float alignMaxX)
         {
             _socketFill = visuals.SocketFill;
             _visuals = visuals;
+            _alignMinX = alignMinX;
+            _alignMaxX = alignMaxX;
             _root = new GameObject("WaitingDock").transform;
             _root.SetParent(parent, false);
             float z = -(float)DefaultBoardLayout.DockZ;
 
             var tray = Object.Instantiate(visuals.TrayPrefab, _root);
             tray.name = "Tray";
-            tray.SetBounds(-width / 2, width / 2, z + TrayOffsetZ - Depth / 2, z + TrayOffsetZ + Depth / 2);
+            _trayZ = z + TrayOffsetZ;
             _tray = tray;
             _rim = tray.rimLayer ? tray.rimLayer.GetComponent<MeshRenderer>() : null;
             var rimMaterial = _rim ? _rim.sharedMaterial : null;
@@ -124,6 +131,10 @@ namespace HoleOut.Runtime
                 bool animate = _shownCount > 0 && count > _shownCount;
                 float spacing = count > 1 ? (float)Vec2.Distance(sim.Layout.DockSlot(0, count), sim.Layout.DockSlot(1, count)) : 1.2f;
                 _slotScale = spacing * _socketFill / _slotUnit;
+                // Khay bằng bề ngang khung tranh; chỉ nới ra khi tranh quá hẹp so với số hốc
+                // (giữ tối thiểu một khoảng tỉ lệ theo khoảng cách hốc từ tâm hốc ngoài cùng tới mép khay).
+                float outer = Mathf.Abs(BoardSpace.ToWorld(sim.Layout.DockSlot(0, count)).x);
+                SetTrayWidth(Mathf.Max(_alignMaxX - _alignMinX, 2 * (outer + spacing * _visuals.TrayEdgePad)));
                 for (int i = 0; i < _slots.Length; i++)
                 {
                     if (i >= count) { _slots[i].gameObject.SetActive(false); continue; }
@@ -149,6 +160,15 @@ namespace HoleOut.Runtime
         }
 
         bool _relayoutDone;
+
+        void SetTrayWidth(float width)
+        {
+            if (Mathf.Approximately(width, _trayWidth)) return;
+            _trayWidth = width;
+            float depth = _visuals.TrayDepth;
+            float centerX = (_alignMinX + _alignMaxX) / 2;
+            _tray.SetBounds(centerX - width / 2, centerX + width / 2, _trayZ - depth / 2, _trayZ + depth / 2);
+        }
 
         public void Clear()
         {

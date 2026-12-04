@@ -48,16 +48,14 @@ namespace HoleOut.EditorTools
         {
             var normalShapes = LevelDesign.Preset("Thường").Shapes;
             var hardShapes = LevelDesign.Preset("Khó").Shapes;
-            var easyShapes = LevelDesign.Preset("Dễ").Shapes;
             var medEasyShapes = new[] { BoardPiece.Square, BoardPiece.L, BoardPiece.L, BoardPiece.Long, BoardPiece.Wide, BoardPiece.Tall };
-            var lv3Shapes = new[] { BoardPiece.T, BoardPiece.Square, BoardPiece.L, BoardPiece.Long, BoardPiece.Wide, BoardPiece.Tall };
             var lv9Shapes = new[] { BoardPiece.T, BoardPiece.T, BoardPiece.Square, BoardPiece.L, BoardPiece.L, BoardPiece.Long, BoardPiece.Wide, BoardPiece.Tall };
 
             switch (campaignIndex)
             {
-                case 1: return new OpeningSpec { Dock = 5, Waves = 1, MinPerWave = 9, MaxPerWave = 10, MaxPieces = 4, MinSplit = 6, MinRatio = 0.45, MaxRatio = 1.8, MinMoves = 2, MaxMoves = 4, Shapes = easyShapes };
-                case 2: return new OpeningSpec { Dock = 5, Waves = 1, MinPerWave = 11, MaxPerWave = 12, MaxPieces = 4, MinSplit = 6, MinRatio = 0.40, MaxRatio = 1.9, MinMoves = 5, MaxMoves = 7, Shapes = lv3Shapes };
-                case 3: return new OpeningSpec { Dock = 5, Waves = 1, MinPerWave = 11, MaxPerWave = 13, MaxPieces = 4, MinSplit = 6, MinRatio = 0.40, MaxRatio = 1.9, MinMoves = 8, MaxMoves = 10, Shapes = medEasyShapes };
+                case 1: return new OpeningSpec { Dock = 5, Waves = 1, MinPerWave = 9, MaxPerWave = 10, MaxPieces = 4, MinSplit = 6, MinRatio = 0.45, MaxRatio = 1.8, MinMoves = 2, MaxMoves = 4, Shapes = LevelDesign.BasicShapesFor(1) };
+                case 2: return new OpeningSpec { Dock = 5, Waves = 1, MinPerWave = 11, MaxPerWave = 12, MaxPieces = 4, MinSplit = 6, MinRatio = 0.40, MaxRatio = 1.9, MinMoves = 5, MaxMoves = 7, Shapes = LevelDesign.BasicShapesFor(2) };
+                case 3: return new OpeningSpec { Dock = 5, Waves = 1, MinPerWave = 11, MaxPerWave = 13, MaxPieces = 4, MinSplit = 6, MinRatio = 0.40, MaxRatio = 1.9, MinMoves = 8, MaxMoves = 10, Shapes = LevelDesign.BasicShapesFor(3) };
                 case 4: return new OpeningSpec { Dock = 4, Waves = 1, MinPerWave = 13, MaxPerWave = 15, MaxPieces = 5, MinSplit = 6, MinRatio = 0.35, MaxRatio = 2.0, MinMoves = 11, MaxMoves = 14, Shapes = normalShapes };
                 case 5: return new OpeningSpec { Dock = 4, Waves = 1, MinPerWave = 14, MaxPerWave = 16, MaxPieces = 5, MinSplit = 6, MinRatio = 0.35, MaxRatio = 2.0, MinMoves = 15, MaxMoves = 18, Shapes = normalShapes };
                 case 6: return new OpeningSpec { Dock = 4, Waves = 1, MinPerWave = 15, MaxPerWave = 16, MaxPieces = 5, MinSplit = 6, MinRatio = 0.35, MaxRatio = 2.0, MinMoves = 19, MaxMoves = 23, Shapes = normalShapes };
@@ -268,14 +266,14 @@ namespace HoleOut.EditorTools
             var order = so.solution.steps.Where(s => s.kind == SolutionStepKind.Exit).Select(s => s.block).ToList();
             var level = JsonUtility.FromJson<LevelData>(JsonUtility.ToJson(so.data));
             bool isTutorial = campaignIndex == 0;
-            if (isTutorial) level.dockSlots = 5;
+            if (isTutorial) level.dockSlots = Dock.MaxSlotsLimit;
 
             var result = BoardDesigner.Run(level, order, new BoardDesignOptions
             {
                 Seed = seed,
                 Seconds = _attempt == 0 ? 4 : 25,
                 Shapes = isTutorial
-                    ? new[] { BoardPiece.Square, BoardPiece.L, BoardPiece.Tall, BoardPiece.Wide }
+                    ? LevelDesign.BasicShapesFor(0)
                     : LevelDesign.Preset(so.targetTier).Shapes,
                 KeepBlockShapes = !isTutorial,
                 UnlockStateLimit = 6000,

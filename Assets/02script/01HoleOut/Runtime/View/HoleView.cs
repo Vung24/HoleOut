@@ -19,6 +19,8 @@ namespace HoleOut.Runtime
         // Booster nhấc: độ cao vòng bay của khối qua bàn.
         const float LiftArcHeight = 1.4f;
         const float SlideRate = 14f;
+        // Vận tốc đầu khi thân bắt đầu qua cổng, theo tỉ lệ vận tốc trung bình (0 = đứng yên rồi mới tăng tốc).
+        const float ExitCarry = 0.45f;
 
         sealed class BlockExit
         {
@@ -101,9 +103,10 @@ namespace HoleOut.Runtime
 
         /// <summary>
         /// Khối rời bàn qua cổng <paramref name="side"/>: thân khối trượt ra ngoài mép cổng trong lúc thu vào quanh miệng hố.
-        /// <paramref name="extension"/> là phần thân đã vượt qua mép (đơn vị ô).
+        /// <paramref name="extension"/> là phần thân đã vượt qua mép (đơn vị ô). <paramref name="holeId"/> là id hố vừa bay lên;
+        /// không có rig (vành khối 2 lớp) thì chỉ hố trượt qua cổng, thân khối ở lại bàn.
         /// </summary>
-        public void AddExit(BlockData block, BoardBlockRig rig, GateSide side, Vector3 start, float extension, bool lifted)
+        public void AddExit(int holeId, BlockData block, BoardBlockRig rig, GateSide side, Vector3 start, float extension, bool lifted)
         {
             var direction = BoardSpace.LeanRotation * (side switch
             {
@@ -129,7 +132,7 @@ namespace HoleOut.Runtime
                 rig.transform.position = lifted ? from : start;
                 scale = rig.transform.localScale;
             }
-            _exits[block.id] = new BlockExit
+            _exits[holeId] = new BlockExit
             {
                 Rig = rig, Start = start, End = end, HoleOffset = offset, Scale = scale, Lifted = lifted, LiftFrom = from,
                 Block = block,
@@ -142,7 +145,7 @@ namespace HoleOut.Runtime
                 ColorKey = block.color,
                 Look = ChipLook(rig, block.color)
             };
-            if (rig) rig.SetClipPlane(_exits[block.id].Gate, direction);
+            if (rig) rig.SetClipPlane(_exits[holeId].Gate, direction);
         }
 
         /// <summary>Màu mặt của mảnh vụn: chép từ khối đang thoát; không có rig thì suy từ màu chuẩn như khối.</summary>
@@ -212,10 +215,10 @@ namespace HoleOut.Runtime
             Vector3 pos = slot;
             if (h.State == HoleState.Flying)
             {
-                if (exit != null && exit.Lifted && h.Timer < Dock.FlightStart)
+                if (exit != null && exit.Lifted && h.Timer < h.SlideStart)
                 {
                     // Nhấc: khối bay vòng qua bàn tới sát cổng, hố chưa hiện.
-                    float k = BoardSpace.Smooth(Mathf.InverseLerp((float)h.LaunchStart, (float)Dock.FlightStart, (float)h.Timer));
+                    float k = BoardSpace.Smooth(Mathf.InverseLerp((float)h.LaunchStart, (float)h.SlideStart, (float)h.Timer));
                     var body = Vector3.Lerp(exit.LiftFrom, exit.Start, k) + Vector3.up * (LiftArcHeight * 4 * k * (1 - k));
                     if (exit.Rig) exit.Rig.transform.position = body;
                     pos = body + exit.HoleOffset;
@@ -223,12 +226,12 @@ namespace HoleOut.Runtime
                 }
                 else if (h.Timer < 0)
                 {
-                    float slide = Mathf.InverseLerp((float)Dock.FlightStart, 0, (float)h.Timer);
+                    float slide = Mathf.InverseLerp((float)h.SlideStart, 0, (float)h.Timer);
                     float handoff = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(BlockHandoffStart, 1, slide));
                     if (exit != null)
                     {
-                        // Lao ra: nhích chậm rồi tăng tốc vọt qua cổng, thân giãn theo hướng thoát.
-                        float travel = slide * slide;
+                        // Lao ra: giữ đà từ cú kéo rồi tăng tốc bị hút qua cổng (không khựng lại lúc buông).
+                        float travel = slide * (ExitCarry + (1 - ExitCarry) * slide);
                         pos = Vector3.Lerp(exit.Start, exit.End, travel) + exit.HoleOffset;
                         if (exit.Rig)
                         {
@@ -352,9 +355,16 @@ namespace HoleOut.Runtime
         static void FinishExit(BlockExit exit)
         {
             if (exit == null || !exit.Rig) return;
+            // Chỉ ẩn: rig khối nằm dưới gốc màn và được hủy cùng màn, tránh Destroy giữa trận.
             exit.Rig.gameObject.SetActive(false);
-            Object.Destroy(exit.Rig.gameObject);
             exit.Rig = null;
+        }
+
+        /// <summary>Tạo sẵn hố lúc nạp màn để hố bay lên khay không phải Instantiate giữa trận.</summary>
+        public void Prewarm(int count)
+        {
+            for (int i = _pool.Count; i < count; i++)
+                ReleaseRig(Object.Instantiate(_visuals.HolePrefab, _poolRoot));
         }
 
         void ReleaseRig(HoleRig rig)

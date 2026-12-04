@@ -142,7 +142,7 @@ namespace HoleOut.Runtime
 
         List<Vector2> ScreenPath(BlockData b)
         {
-            DragGuide.ScreenPath(_camera, b, _path, _door, _sim.Board.Gates, _screen);
+            DragGuide.ScreenPath(_camera, b, _path, _door, _sim.Board.Gates, _screen, width: _sim.Board.Width, height: _sim.Board.Height);
             return _screen;
         }
     }

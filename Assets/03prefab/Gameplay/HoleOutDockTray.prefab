@@ -415,3 +415,4 @@ MonoBehaviour:
   frameArt: {fileID: 7708401654750173879}
   cornerRadius: 0.24
   borderWidth: 0.1
+  slabDepth: 0.16

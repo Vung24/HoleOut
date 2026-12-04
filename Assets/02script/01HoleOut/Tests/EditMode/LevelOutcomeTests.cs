@@ -102,4 +102,35 @@ namespace HoleOut.Tests
             Assert.IsTrue(outcome.TryRecordJam());
         }
     }
+
+    public class LevelTimerTests
+    {
+        [Test]
+        public void Expire_TriggersTimeUpAndAllowsExtend()
+        {
+            var timer = new LevelTimer();
+            timer.Begin(180f);
+
+            Assert.IsTrue(timer.Expire());
+            Assert.IsTrue(timer.Expired);
+            Assert.AreEqual(0f, timer.Remaining);
+            Assert.IsFalse(timer.Expire());
+
+            Assert.IsTrue(timer.TryExtend(30f));
+            Assert.IsFalse(timer.Expired);
+            Assert.AreEqual(30f, timer.Remaining);
+            Assert.IsFalse(timer.Tick(1f, true));
+            Assert.AreEqual(29f, timer.Remaining);
+        }
+
+        [Test]
+        public void Expire_ReturnsFalseWhenDisabled()
+        {
+            var timer = new LevelTimer();
+            timer.Begin(0f);
+
+            Assert.IsFalse(timer.Expire());
+            Assert.IsFalse(timer.Expired);
+        }
+    }
 }

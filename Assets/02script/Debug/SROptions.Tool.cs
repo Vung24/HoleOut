@@ -2,7 +2,7 @@ using System.ComponentModel;
 using HoleOut.Runtime;
 using UnityEngine;
 
-/// <summary>Mục "Tool" trong bảng Options của SRDebugger: chỉnh coin, booster, màn chơi khi test.</summary>
+/// <summary>Mục "Tool" trong bảng Options của SRDebugger: chỉnh coin, booster, màn chơi, thắng/thua khi test.</summary>
 public partial class SROptions
 {
     const string ToolCategory = "Tool";
@@ -53,6 +53,31 @@ public partial class SROptions
 
     [Category(ToolCategory), DisplayName("Restart Level"), Sort(14)]
     public void ToolRestartLevel() => Step(0);
+
+    [Category(ToolCategory), DisplayName("Win"), Sort(20)]
+    public void ToolWin()
+    {
+        if (Controller()?.ForceWin() == true) HideDebugPanel();
+    }
+
+    [Category(ToolCategory), DisplayName("Lose"), Sort(21)]
+    public void ToolLose()
+    {
+        if (Controller()?.ForceLose() == true) HideDebugPanel();
+    }
+
+    [Category(ToolCategory), DisplayName("Lose (Time Up)"), Sort(22)]
+    public void ToolLoseTimeUp()
+    {
+        if (Controller()?.ForceTimeUp() == true) HideDebugPanel();
+    }
+
+    static void HideDebugPanel()
+    {
+#if !DISABLE_SRDEBUGGER
+        SRDebug.Instance?.HideDebugPanel();
+#endif
+    }
 
     void Step(int delta)
     {

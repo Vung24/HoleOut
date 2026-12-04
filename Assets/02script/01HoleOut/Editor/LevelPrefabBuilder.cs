@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using HoleOut.Core;
 using HoleOut.Runtime;
@@ -17,7 +17,11 @@ namespace HoleOut.EditorTools
     {
         const string PrefabFolder = "Assets/03prefab/Gameplay";
         const string MaterialFolder = "Assets/04art/Gameplay/Materials";
+        const string TextureFolder = "Assets/04art/Gameplay/Textures";
         const string MeshFolder = "Assets/04art/Shared/Meshes/";
+        const float CellTopY = 0.058f;
+        // Nửa cạnh chân mép vát so với cellSize (hơi vượt 0.5 để hai mép vát kề nhau khít vào rãnh chữ V trên mặt Surface).
+        const float CellSkirtHalfExtentRatio = 0.506f;
 
         [MenuItem("Tools/HoleOut/Build Level Prefabs")]
         public static void Build()
@@ -41,6 +45,7 @@ namespace HoleOut.EditorTools
 
         static GameObject BuildBoard(VisualsSO visuals)
         {
+            BoardSpace.SetSize(DragSolver.BoardWidth, DragSolver.BoardHeight);
             BoardSpace.SetLean(0, 0, 1);
             var root = new GameObject("HoleOutBoard");
             var rig = root.AddComponent<BoardRig>();
@@ -51,26 +56,39 @@ namespace HoleOut.EditorTools
             float radius = BoardRig.CornerRadius;
 
             var tray = Group("Tray", root.transform);
+            rig.trayRoot = tray;
             tray.localPosition = center;
-            var wallMat = SurfaceMaterial("HoleOutBoardWall", new Color(0.24f, 0.24f, 0.45f), 0.30f);
+            if (visuals.boardPrefab && visuals.boardPrefab.frameArt)
+            {
+                rig.frameArt = UnityEngine.Object.Instantiate(visuals.boardPrefab.frameArt, tray);
+                rig.frameArt.name = "Frame Artwork";
+                rig.frameArt.size = new Vector2(frameW, frameD);
+            }
+            var wallMat = WallMaterial();
             var floorMat = SurfaceMaterial("HoleOutBoardCellAlt", new Color(0.11f, 0.13f, 0.26f));
             var baseMat = SurfaceMaterial("HoleOutBoardBase", new Color(0.12f, 0.13f, 0.29f), 0.23f);
             var baseMesh = SavedPanel("HoleOutBoardBase", frameW, frameD, radius, -0.118f, -0.001f, 0.035f);
-            MeshPart("Base", tray, baseMesh, baseMat);
+            rig.baseLayer = MeshPart("Base", tray, baseMesh, baseMat).GetComponent<MeshFilter>();
             var surface = SavedPanel("HoleOutBoardSurface", frameW - 0.08f, frameD - 0.08f, radius - 0.04f,
                 -0.008f, 0.001f, 0.004f);
-            MeshPart("Surface", tray, surface, floorMat);
+            rig.surfaceLayer = MeshPart("Surface", tray, surface, floorMat).GetComponent<MeshFilter>();
 
-            const float groove = 0.013f;
-            var cellMesh = SavedPanel("HoleOutBoardCell", bc - groove, bc - groove, 0.012f, -0.01f, 0.004f, 0.003f);
-            // Đường lưới do shader ô vẽ dọc mép (rộng tối thiểu theo pixel), không dựa vào khe hình học.
-            var cellMaterial = CellMaterial((bc - groove) * 0.5f);
+            var cellMesh = SavedBoardCellMesh(bc);
+            var cellMaterial = CellMaterial();
+            var alternateMaterial = CellMaterial(true);
+            rig.cellMaterial = cellMaterial;
+            rig.alternateCellMaterial = alternateMaterial;
             var cells = Group("Cells", root.transform);
+            var cellObjects = new List<Transform>();
+            var cellRenderers = new List<MeshRenderer>();
             for (int x = 0; x < width; x++)
                 for (int y = 0; y < height; y++)
                 {
-                    var cell = MeshPart($"Cell_{x}_{y}", cells, cellMesh, cellMaterial);
+                    var cell = MeshPart($"Cell_{x}_{y}", cells, cellMesh,
+                        ((x + y) & 1) == 0 ? cellMaterial : alternateMaterial);
                     cell.localPosition = BoardSpace.BoardToWorld(x, y, 1, 1);
+                    cellObjects.Add(cell);
+                    cellRenderers.Add(cell.GetComponent<MeshRenderer>());
                 }
 
             float off = BoardRig.RimOffset;
@@ -101,7 +119,7 @@ namespace HoleOut.EditorTools
                     var wall = Group($"Wall_{gs}_{i}", wallRoot);
                     wall.localPosition = pos;
                     wall.localRotation = rotation;
-                    MeshPart("Body", wall, wallMesh, wallMat);
+                    MeshPart("Body", wall, wallMesh, wallMat).GetComponent<MeshRenderer>().enabled = !rig.frameArt;
                     walls.Add(wall.gameObject);
 
                     var gate = MeshPart($"Gate_{gs}_{i}", gateRoot, gateMeshes[0], wallMat);
@@ -119,14 +137,18 @@ namespace HoleOut.EditorTools
             var postMesh = BoardRimMesh("HoleOutBoardPost", bc, RimShape.Corner);
             // Mesh trụ bo góc (+x,+z); xoay cho từng góc: trên-trái, trên-phải, dưới-trái, dưới-phải.
             float[] cornerYaw = { -90, 0, 180, 90 };
+            rig.corners = new Transform[4];
             for (int c = 0; c < 4; c++)
             {
                 var post = Group($"Corner_{c}", wallRoot);
+                rig.corners[c] = post;
                 post.localPosition = new Vector3(center.x + (c % 2 == 0 ? -cx : cx), 0, center.z + (c < 2 ? cz : -cz));
                 post.localRotation = Quaternion.Euler(0, cornerYaw[c], 0);
-                MeshPart("Body", post, postMesh, wallMat);
+                MeshPart("Body", post, postMesh, wallMat).GetComponent<MeshRenderer>().enabled = !rig.frameArt;
             }
 
+            rig.cells = cellObjects.ToArray();
+            rig.cellRenderers = cellRenderers.ToArray();
             rig.rim = rims.ToArray();
             rig.gateRenderers = gateRenderers.ToArray();
             rig.gateMeshes = gateMeshes;
@@ -365,20 +387,89 @@ namespace HoleOut.EditorTools
             return saved;
         }
 
-        /// <summary>Material ô bàn; giữ màu đã chỉnh trên Inspector, chỉ cập nhật nửa cạnh ô theo mesh.</summary>
-        static Material CellMaterial(float halfSize)
+        /// <summary>Dựng mesh ô bàn 3D bo góc theo kích thước ô từ nguồn <c>HoleOutBoardCellTile</c>, giữ nguyên GUID asset.</summary>
+        [MenuItem("Tools/HoleOut/Rebuild Board Cell Mesh")]
+        public static void RebuildBoardCellMeshMenu()
         {
-            string path = MaterialFolder + "/HoleOutBoardCell.mat";
+            SavedBoardCellMesh(BoardSpace.BoardCell);
+            CellMaterial(false);
+            CellMaterial(true);
+            AssetDatabase.SaveAssets();
+        }
+
+        static Mesh SavedBoardCellMesh(float cellSize)
+        {
+            var source = AssetDatabase.LoadAssetAtPath<Mesh>(MeshFolder + "HoleOutBoardCellTile.asset");
+            if (!source)
+            {
+                const float groove = 0.013f;
+                return SavedPanel("HoleOutBoardCell", cellSize - groove, cellSize - groove, 0.012f, -0.01f, 0.004f, 0.003f);
+            }
+
+            var mesh = UnityEngine.Object.Instantiate(source);
+            try
+            {
+                var vertices = mesh.vertices;
+                float maxXZ = 0f;
+                float maxY = float.NegativeInfinity;
+                for (int i = 0; i < vertices.Length; i++)
+                {
+                    maxXZ = Mathf.Max(maxXZ, Mathf.Max(Mathf.Abs(vertices[i].x), Mathf.Abs(vertices[i].z)));
+                    if (vertices[i].y > maxY) maxY = vertices[i].y;
+                }
+                float scaleXZ = maxXZ > 1e-4f ? (cellSize * CellSkirtHalfExtentRatio) / maxXZ : cellSize;
+                float shiftY = CellTopY - maxY * cellSize;
+                for (int i = 0; i < vertices.Length; i++)
+                {
+                    var v = vertices[i];
+                    vertices[i] = new Vector3(v.x * scaleXZ, v.y * cellSize + shiftY, v.z * scaleXZ);
+                }
+                mesh.vertices = vertices;
+                mesh.RecalculateBounds();
+                return PersistMesh(mesh, "HoleOutBoardCell");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(mesh);
+            }
+        }
+
+        /// <summary>Material ô bàn 3D; giữ màu đã chỉnh trên Inspector, tự gán texture gradient và MatCap nếu còn trống.</summary>
+        static Material CellMaterial(bool alternate = false)
+        {
+            string path = MaterialFolder + (alternate ? "/HoleOutBoardCellChecker.mat" : "/HoleOutBoardCell.mat");
             var shader = Shader.Find("HoleOut/Board Cell");
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (!material)
             {
                 material = new Material(shader) { enableInstancing = true };
-                material.SetColor("_BaseColor", new Color(0.15f, 0.16f, 0.30f));
+                material.SetColor("_BaseColor", alternate
+                    ? new Color(0.148f, 0.132f, 0.365f) : new Color(0.118f, 0.112f, 0.300f));
                 AssetDatabase.CreateAsset(material, path);
             }
             else if (material.shader != shader) material.shader = shader;
-            material.SetFloat("_HalfSize", halfSize);
+
+            var gradient = AssetDatabase.LoadAssetAtPath<Texture2D>(TextureFolder + "/HoleOutBoardCellGradient.png");
+            var matCap = AssetDatabase.LoadAssetAtPath<Texture2D>(TextureFolder + "/HoleOutBoardCellMatCap.png");
+            if (gradient && !material.GetTexture("_BaseMap")) material.SetTexture("_BaseMap", gradient);
+            if (matCap && !material.GetTexture("_MatCapTex")) material.SetTexture("_MatCapTex", matCap);
+            material.enableInstancing = true;
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        static Material WallMaterial()
+        {
+            string path = MaterialFolder + "/HoleOutBoardWall.mat";
+            var shader = Shader.Find("HoleOut/Board Wall");
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (!material)
+            {
+                material = new Material(shader) { enableInstancing = true };
+                AssetDatabase.CreateAsset(material, path);
+            }
+            else if (shader && material.shader != shader) material.shader = shader;
+            material.enableInstancing = true;
             EditorUtility.SetDirty(material);
             return material;
         }

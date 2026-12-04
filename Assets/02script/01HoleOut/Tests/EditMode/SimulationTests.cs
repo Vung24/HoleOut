@@ -290,5 +290,42 @@ namespace HoleOut.Tests
             Assert.AreEqual(Run(3, 1 / 60.0), Run(3, 1 / 60.0));
             Run(3, 1 / 20.0); // frame chậm vẫn hoàn thành màn
         }
+
+        [Test]
+        public void ForceWin_EndsPlayingRunOnceAndCancelsDrag()
+        {
+            var sim = new GameSimulation(OneRowLevel());
+            Assert.IsTrue(sim.BeginDrag(1));
+
+            Assert.IsTrue(sim.ForceWin());
+            Assert.AreEqual(GameStatus.Won, sim.Status);
+            Assert.AreEqual(-1, sim.DraggingBlockId);
+            Assert.AreEqual(1, Count(sim, GameEventType.Won));
+
+            Assert.IsFalse(sim.ForceWin());
+            Assert.IsFalse(sim.ForceJam());
+            Assert.AreEqual(1, Count(sim, GameEventType.Won));
+        }
+
+        [Test]
+        public void ForceJam_EndsPlayingRunAndAllowsContinue()
+        {
+            var sim = new GameSimulation(OneRowLevel(dockSlots: 2));
+            Assert.IsTrue(sim.BeginDrag(1));
+
+            Assert.IsTrue(sim.ForceJam());
+            Assert.AreEqual(GameStatus.Jammed, sim.Status);
+            Assert.AreEqual(-1, sim.DraggingBlockId);
+            Assert.AreEqual(1, Count(sim, GameEventType.Jammed));
+
+            Assert.IsFalse(sim.ForceJam());
+            Assert.IsFalse(sim.ForceWin());
+
+            Assert.IsTrue(sim.TryContinueWithExtraSlot());
+            Assert.AreEqual(GameStatus.Playing, sim.Status);
+            Assert.AreEqual(3, sim.Dock.SlotCount);
+            Assert.IsTrue(sim.ForceJam());
+            Assert.AreEqual(GameStatus.Jammed, sim.Status);
+        }
     }
 }

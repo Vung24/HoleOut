@@ -11,7 +11,7 @@ namespace HoleOut.Runtime
         const float ExitReach = 0.5f;
 
         public static void ScreenPath(Camera camera, BlockData b, IReadOnlyList<GridPoint> path, GateSide? door,
-            IReadOnlyList<GateData> gates, List<Vector2> into)
+            IReadOnlyList<GateData> gates, List<Vector2> into, int width = DragSolver.BoardWidth, int height = DragSolver.BoardHeight)
         {
             into.Clear();
             float x = b.gx, y = b.gy;
@@ -26,9 +26,9 @@ namespace HoleOut.Runtime
             switch (door.Value)
             {
                 case GateSide.Top: cy = -ExitReach; break;
-                case GateSide.Bottom: cy = DragSolver.BoardHeight + ExitReach; break;
+                case GateSide.Bottom: cy = height + ExitReach; break;
                 case GateSide.Left: cx = -ExitReach; break;
-                default: cx = DragSolver.BoardWidth + ExitReach; break;
+                default: cx = width + ExitReach; break;
             }
             // Không có đường đi định sẵn: ngón tay hướng thẳng vào tâm cổng.
             if (path.Count == 0)

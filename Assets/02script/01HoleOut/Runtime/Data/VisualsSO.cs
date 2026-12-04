@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using HoleOut.Core;
 using TMPro;
@@ -40,10 +40,12 @@ namespace HoleOut.Runtime
 
         [Header("Prefab")]
         public AgentRig agentPrefab;
+        [Tooltip("Số nhân vật có xương tạo sẵn khi nạp màn (đủ cho lượng nhân vật đứng/chạy cùng lúc), tránh khựng khi spawn giữa trận.")]
+        [Min(0)] public int agentPrewarm = 48;
         public HoleRig holePrefab;
         public DockSocket dockSlotPrefab;
         public GameObject holeCompleteEffect;
-        [Tooltip("Bàn khối 8×6 dựng sẵn. Tạo bằng Tools/HoleOut/Build Level Prefabs.")]
+        [Tooltip("Art bàn khối; số ô được bố trí theo level. Tạo bằng Tools/HoleOut/Build Level Prefabs.")]
         public BoardRig boardPrefab;
         public BlockRig blockPrefab;
         [Tooltip("Khối trên bàn có thân mesh, mỗi kích thước w×h một prefab. Tạo bằng Tools/HoleOut/Build Board Blocks.")]
@@ -76,6 +78,13 @@ namespace HoleOut.Runtime
         public RunSettings run = new RunSettings();
 
         [Header("Khay chờ")]
+        [Min(1), Tooltip("Chiều sâu khay chờ theo đơn vị thế giới.")]
+        public float dockTrayDepth = 2.35f;
+        [Range(0.4f, 1.5f), Tooltip("Khay chờ rộng bằng khung tranh. Đây là khoảng tối thiểu từ tâm hốc ngoài cùng tới mép khay "
+            + "(theo khoảng cách giữa hai hốc), chỉ dùng để nới khay khi tranh quá hẹp so với số hốc.")]
+        public float dockTrayEdgePad = 0.5f;
+        [Min(0.01f), Tooltip("Cỡ tham chiếu của hố trên khay, độc lập với số vị trí chờ.")]
+        public float dockHoleSize = 1.26f;
         [Range(0.4f, 0.95f), Tooltip("Đường kính hố so với khoảng cách giữa các vị trí chờ.")]
         public float dockHoleFill = 0.68f;
         [Range(0.4f, 0.95f), Tooltip("Đường kính hốc nền so với khoảng cách giữa các vị trí chờ.")]
@@ -98,16 +107,16 @@ namespace HoleOut.Runtime
         public float holeCatchSparkSpeed = 2.2f;
         [Min(0), Tooltip("Kích thước hạt khi nhân vật lọt hố.")]
         public float holeCatchSparkSize = 0.14f;
-        [Tooltip("Material hạt billboard khi nhân vật lọt hố; nhân màu đỉnh (màu hố), texture chấm tròn.")]
-        public Material holeCatchSparkMaterial;
+        [Tooltip("Hệ hạt billboard khi nhân vật lọt hố (Assets/03prefab/Gameplay/HoleCatchSparks); màu hố truyền qua startColor khi phát.")]
+        public ParticleSystem holeCatchSparksPrefab;
         [Range(0, 120), Tooltip("Số mảnh vụn khối vuông văng ra khi thân khối đi qua cổng (cho một khối 1 ô). 0 = tắt.")]
         public int exitChips = 28;
         [Min(0), Tooltip("Tốc độ văng của mảnh vụn khi khối đi qua cổng.")]
         public float exitChipSpeed = 2.6f;
         [Min(0), Tooltip("Cạnh mảnh vụn, tính theo ô bàn.")]
         public float exitChipSize = 0.22f;
-        [Tooltip("Material mảnh vụn (mesh hộp), nhân màu đỉnh theo màu khối.")]
-        public Material exitChipMaterial;
+        [Tooltip("Hệ hạt mảnh vụn mesh hộp (Assets/03prefab/Gameplay/ExitChips); mỗi màu khối một bản, nhận bộ màu mặt của khối.")]
+        public ParticleSystem exitChipsPrefab;
 
         [Header("Chữ")]
         public TMP_FontAsset font;
@@ -117,8 +126,8 @@ namespace HoleOut.Runtime
         public Material pictureMaterial;
         [Tooltip("Hiện khay lõm (đáy, mặt và viền) phía sau tranh.")]
         public bool showPictureTrayFill = true;
-        [Tooltip("Mặt đất toon phía dưới toàn cảnh.")]
-        public Material groundMaterial;
+        [Tooltip("Mặt đất toon phía dưới toàn cảnh (Assets/03prefab/Gameplay/Ground). Trống = không có mặt đất, chỉ dùng nền gradient.")]
+        public MeshRenderer groundPrefab;
         [Tooltip("Màu nhân riêng cho mặt nền.")]
         public Color groundTint = Color.white;
         [Tooltip("Mặt khay tranh/bàn khối/khay chờ.")]
@@ -149,16 +158,28 @@ namespace HoleOut.Runtime
         [Range(20, 600f)] public float blockTiltStiffness = 260f;
         [Tooltip("Độ tắt dần của lò xo nghiêng: nhỏ thì lắc nhiều nhịp như thạch.")]
         [Range(2, 40f)] public float blockTiltDamping = 11f;
+        [Header("Bụi khi kéo khối")]
+        [Tooltip("Phần bụi chạy từ prefab nhân vật, dùng chung kiểu hạt và chất liệu.")]
+        public ParticleSystem blockMoveDustPrefab;
+        [Range(0, 2f)] public float blockMoveDustScale = 0.65f;
+        [Range(0, 12f), Tooltip("Số hạt phát khi khối đi được một ô. 0 = tắt.")]
+        public float blockMoveDustDensity = 5f;
+        [Min(0), Tooltip("Tốc độ tối thiểu để phát bụi, theo ô/giây.")]
+        public float blockMoveDustMinSpeed = 0.08f;
         [Tooltip("Ô nền bàn khối, lát mỗi ô một sprite. Trống thì chỉ dùng mặt khay.")]
         public Sprite boardCellSprite;
         [Tooltip("Vỏ băng phủ khối đóng băng: nứt khi khối khác rời bàn, vỡ khi hết lớp.")]
         public IceSettings ice = new IceSettings();
+        [Tooltip("Vỏ màu ngoài của khối 2 lớp / lõi lồng màu: bóc lớp ngoài khi qua cổng cùng màu để lộ lõi bên trong.")]
+        public LayerSettings layer = new LayerSettings();
         [Tooltip("Particle phát khi khối bí ẩn lộ màu (VFX/BlockMechanics/Hidden/BurstSecret).")]
         public GameObject mysteryRevealEffect;
         [Range(0.1f, 3f), Tooltip("Tỉ lệ particle lộ màu so với một ô của bàn.")]
         public float mysteryEffectScale = 0.8f;
         [Tooltip("Mũi tên khắc chìm hai đầu trên khối chỉ trượt theo một trục.")]
         public AxisMarkSettings axisMark = new AxisMarkSettings();
+        [Tooltip("Hiệu ứng sáng thân và viền 3D phát sáng khi chọn/kéo khối trên bàn.")]
+        public SelectionHighlightSettings selectionHighlight = new SelectionHighlightSettings();
 
         [Header("UI")]
         [Tooltip("Sprite bo góc 9-slice cho panel và nút.")]
@@ -191,15 +212,23 @@ namespace HoleOut.Runtime
             return useSeatedMaterial && look?.seated ? look.seated : look?.agent;
         }
 
-        public BoardBlockRig GetBoardBlock(int w, int h, BlockShape shape = BlockShape.Rectangle)
+        public BoardBlockRig GetBoardBlock(int w, int h, BlockShape shape = BlockShape.Rectangle) =>
+            GetBoardBlock(w, h, shape, out _);
+
+        public BoardBlockRig GetBoardBlock(int w, int h, BlockShape shape, out int prefabQuarterTurns)
         {
-            var frame = BlockData.FrameOf(shape);
+            prefabQuarterTurns = 0;
+            var frame = BlockData.FrameOf(shape, 0);
             if (frame.HasValue)
             {
-                if (frame.Value.w != w || frame.Value.h != h) return null;
+                bool same = frame.Value.w == w && frame.Value.h == h;
+                bool swapped = frame.Value.w == h && frame.Value.h == w;
+                if (!same && !swapped) return null;
                 return shape == BlockShape.L ? lBoardBlock : shape == BlockShape.T ? tBoardBlock : plusBoardBlock;
             }
             foreach (var b in boardBlocks) if (b && b.size.x == w && b.size.y == h) return b;
+            foreach (var b in boardBlocks)
+                if (b && b.size.x == h && b.size.y == w) { prefabQuarterTurns = 1; return b; }
             return null;
         }
     }

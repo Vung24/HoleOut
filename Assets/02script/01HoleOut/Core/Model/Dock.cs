@@ -21,6 +21,8 @@ namespace HoleOut.Core
         public double Timer;
         /// <summary>Giá trị Timer lúc hố bắt đầu bay; nhỏ hơn FlightStart khi khối được nhấc qua bàn trước.</summary>
         public double LaunchStart = Dock.FlightStart;
+        /// <summary>Giá trị Timer lúc thân khối bắt đầu trượt qua cổng (theo bề dài thân, xem <see cref="Dock.ExitStart"/>).</summary>
+        public double SlideStart = Dock.FlightStart;
 
         /// <summary>Chỗ còn nhận lượt giữ hoặc xuất phát mới, không âm.</summary>
         public int Free => System.Math.Max(0, RemainingCapacity - Held - Incoming);
@@ -31,17 +33,27 @@ namespace HoleOut.Core
     /// <summary>Khay chờ: hố bay lên chiếm chỗ ngay; hố đóng vẫn chiếm chỗ tới khi trả.</summary>
     public sealed class Dock
     {
-        public const int MaxSlotsLimit = 6;
+        public const int MaxSlotsLimit = 4;
         public const double FlightRate = 4.8;
         public const double FlightStart = -1.5;
         public const double CloseDuration = 0.66;
+        /// <summary>Thời gian thân khối trượt qua cổng (giây): phần cố định + mỗi ô bề dài theo hướng ra,
+        /// để khối nào cũng qua cổng cùng tốc độ — khối nhỏ gọn, khối to xả lâu hơn.</summary>
+        public const double ExitBaseDuration = 0.12, ExitPerCellDuration = 0.085;
+
+        /// <summary>Timer lúc thân khối bắt đầu trượt qua cổng, theo bề dài thân <paramref name="length"/> (ô).</summary>
+        public static double ExitStart(int length) =>
+            -(ExitBaseDuration + ExitPerCellDuration * System.Math.Max(1, length)) * FlightRate;
 
         public int SlotCount { get; private set; }
         /// <summary>Hố đã đáp theo thứ tự lên khay (gồm cả hố đang đóng).</summary>
         public readonly List<Hole> Docked = new List<Hole>();
         public readonly List<Hole> Flying = new List<Hole>();
 
-        public Dock(int slots) { SlotCount = slots; }
+        /// <summary>Chuẩn hóa số chỗ từ dữ liệu màn và dùng chung giới hạn với thao tác thêm chỗ.</summary>
+        public static int ClampSlotCount(int slots) => System.Math.Max(1, System.Math.Min(slots, MaxSlotsLimit));
+
+        public Dock(int slots) { SlotCount = ClampSlotCount(slots); }
 
         public int Occupied => Docked.Count + Flying.Count;
         public bool IsFull => Occupied >= SlotCount;
@@ -80,15 +92,16 @@ namespace HoleOut.Core
             return -1;
         }
 
-        public Hole Launch(BlockData block, double launchStart = FlightStart)
+        /// <param name="holeId">Id hố; mặc định là id khối (khối 2 lớp truyền <see cref="BlockData.LayerHoleId"/> cho hố vành).</param>
+        public Hole Launch(BlockData block, double launchStart = FlightStart, double slideStart = FlightStart, int? holeId = null)
         {
             int slot = FirstFreeSlot();
             if (slot < 0) return null;
             var hole = new Hole
             {
-                Id = block.id, Color = block.color, InitialCapacity = block.capacity,
+                Id = holeId ?? block.id, Color = block.color, InitialCapacity = block.capacity,
                 RemainingCapacity = block.capacity, SlotIndex = slot,
-                State = HoleState.Flying, Timer = launchStart, LaunchStart = launchStart
+                State = HoleState.Flying, Timer = launchStart, LaunchStart = launchStart, SlideStart = slideStart
             };
             Flying.Add(hole);
             return hole;

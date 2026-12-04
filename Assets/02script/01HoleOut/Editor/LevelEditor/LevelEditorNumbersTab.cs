@@ -43,6 +43,10 @@ namespace HoleOut.EditorTools
             int slots = EditorGUILayout.IntSlider("Chỗ trên khay", Data.dockSlots, 1, Dock.MaxSlotsLimit);
             if (EditorGUI.EndChangeCheck()) { _ctx.Record("Đổi số chỗ khay"); Data.dockSlots = slots; _ctx.Changed(); }
 
+            EditorGUI.BeginChangeCheck();
+            float timeLimit = Mathf.Max(0f, EditorGUILayout.FloatField("Thời gian (giây, 0 = mặc định)", _ctx.Level.timeLimit));
+            if (EditorGUI.EndChangeCheck()) { _ctx.Record("Đổi thời gian màn"); _ctx.Level.timeLimit = timeLimit; _ctx.Changed(); }
+
             using (new EditorGUILayout.HorizontalScope())
             {
                 EditorGUILayout.LabelField($"Số đợt: {Data.waves.Count}", GUILayout.Width(150));
@@ -141,7 +145,7 @@ namespace HoleOut.EditorTools
         void MoveToWave(BlockData b, int from, int to)
         {
             var target = Data.waves[to];
-            Vector2Int? spot = DragSolver.Free(b, b.gx, b.gy, target.blocks) ? new Vector2Int(b.gx, b.gy) : _ctx.FreeSpot(target, b);
+            Vector2Int? spot = DragSolver.Free(b, b.gx, b.gy, target.blocks, width: Data.boardWidth, height: Data.boardHeight) ? new Vector2Int(b.gx, b.gy) : _ctx.FreeSpot(target, b);
             if (!spot.HasValue) { _message = $"Bàn đợt {to + 1} không còn chỗ cho khối {b.w}×{b.h}."; return; }
             _message = null;
             _ctx.Record("Chuyển đợt");

@@ -34,6 +34,10 @@ namespace HoleOut.Runtime
         [Header("Lời nhắn")]
         [SerializeField] RectTransform _message;
         [SerializeField] TMP_Text _messageText;
+        [Tooltip("Mép dưới cụm Level/Timer, gắn sẵn trên scene để lời nhắn nằm phía trên bàn khối.")]
+        [SerializeField] RectTransform _messageAnchor;
+        [SerializeField, Min(0)] float _messageGap = 24f;
+        readonly Vector3[] _messageAnchorCorners = new Vector3[4];
 
         readonly List<Vector2> _path = new List<Vector2>();
         bool _visible, _handShown, _dimShown;
@@ -111,7 +115,18 @@ namespace HoleOut.Runtime
 
             // Lời nhắn bật nảy khi mới hiện.
             _messageTime += dt;
-            if (_message) _message.localScale = Vector3.one * OutBack(Mathf.Clamp01(_messageTime / 0.3f));
+            if (_message)
+            {
+                if (_message.gameObject.activeSelf)
+                {
+                    _messageAnchor.GetWorldCorners(_messageAnchorCorners);
+                    float headerBottom = Mathf.Min(_messageAnchorCorners[0].y, _messageAnchorCorners[3].y);
+                    float gap = _messageGap * _message.parent.lossyScale.y;
+                    var center = Rect.TransformPoint(Rect.rect.center);
+                    _message.position = new Vector3(center.x, headerBottom - gap, _message.position.z);
+                }
+                _message.localScale = Vector3.one * OutBack(Mathf.Clamp01(_messageTime / 0.3f));
+            }
 
             // Chỉ vẽ tay khi có đủ đường kéo (ít nhất 2 điểm).
             bool hand = _handShown && _path.Count >= 2;

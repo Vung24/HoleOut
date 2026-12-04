@@ -47,8 +47,13 @@ namespace HoleOut.Runtime
         [SerializeField, Min(0f), Tooltip("Kênh xanh lá của màu thân trong mesh bo góc, dùng để lấy sắc độ. Đặt 0 cho material dùng màu mặt riêng.")]
         float baseVertexGreen;
         const float RoundedRimRise = 0.035f;
+        static readonly int SelectGlowId = Shader.PropertyToID("_SelectGlow");
         MaterialPropertyBlock _solidColor;
         MaterialPropertyBlock _holeColor;
+        float _selectGlow;
+        Vector3 _solidBasePosition;
+        Vector3 _solidBaseScale = Vector3.one;
+        bool _hasSolidBase;
 
         [Header("Hình khối dùng khi tạo mẫu trong Editor")]
         [Min(0.08f)] public float bodyHeight = 0.25f;
@@ -72,6 +77,19 @@ namespace HoleOut.Runtime
         public const float HoleRimRadius = 0.34f;
 
         public Vector3 HoleWorldPosition => visual.TransformPoint(holeCenter);
+        public Vector3 SolidBaseLocalPosition { get { CacheSolidBase(); return _solidBasePosition; } }
+        public Vector3 SolidBaseLocalScale { get { CacheSolidBase(); return _solidBaseScale; } }
+        public Quaternion SolidLocalRotation => solid ? solid.transform.localRotation : Quaternion.identity;
+        public float SolidFlatTop => solid && solid.sharedMesh ? solid.sharedMesh.bounds.max.y - (baseVertexGreen > 0 ? RoundedRimRise : 0f) : 0.39f;
+        public Color ShownColor => _shownLook != null ? _shownLook.color : Color.white;
+
+        void CacheSolidBase()
+        {
+            if (_hasSolidBase || !solid) return;
+            _hasSolidBase = true;
+            _solidBasePosition = solid.transform.localPosition;
+            _solidBaseScale = solid.transform.localScale;
+        }
 
         // Giới hạn vùng chữ theo miệng hố của khối một ô để giữ kích thước nhất quán.
         const float LabelFitDiameter = 0.4f;
@@ -337,6 +355,8 @@ namespace HoleOut.Runtime
         {
             if (_solidColor == null) _solidColor = new MaterialPropertyBlock();
             bool hasPictureColors = pictureMaterial && pictureMaterial.shader.name == "HoleOut/Picture Cell";
+            if (hasPictureColors) solidRenderer.sharedMaterial = pictureMaterial;
+            _solidColor.SetFloat("_BlockSurface", hasPictureColors ? 1 : 0);
             _solidColor.SetColor("_Color", hasPictureColors ? pictureMaterial.GetColor("_BaseColor") : color);
             _solidColor.SetColor("_HighlightColor", hasPictureColors ? pictureMaterial.GetColor("_HighlightColor") : Color.Lerp(color, Color.white, 0.4f));
             _solidColor.SetColor("_EdgeColor", hasPictureColors ? pictureMaterial.GetColor("_EdgeColor") : color * 0.82f);
@@ -348,6 +368,23 @@ namespace HoleOut.Runtime
                 var forward = Quaternion.Inverse(solid.transform.localRotation) * Vector3.forward;
                 _solidColor.SetVector("_FaceFrame", new Vector4(forward.x, forward.z, 2f / size.x, 2f / size.y));
             }
+            if (_selectGlow > 0f) _solidColor.SetFloat(SelectGlowId, _selectGlow);
+            solidRenderer.SetPropertyBlock(_solidColor);
+        }
+
+        /// <summary>Độ sáng nổi lên trên thân khối (0..1) khi đang được chọn/kéo.</summary>
+        public void SetSelectGlow(float amount)
+        {
+            amount = Mathf.Clamp01(amount);
+            if (!solidRenderer) return;
+            if (amount == _selectGlow || (amount > 0f && amount < 1f && Mathf.Abs(amount - _selectGlow) < 0.004f)) return;
+            _selectGlow = amount;
+            if (_solidColor == null)
+            {
+                _solidColor = new MaterialPropertyBlock();
+                solidRenderer.GetPropertyBlock(_solidColor);
+            }
+            _solidColor.SetFloat(SelectGlowId, _selectGlow);
             solidRenderer.SetPropertyBlock(_solidColor);
         }
 
@@ -417,6 +454,7 @@ namespace HoleOut.Runtime
 
         void Awake()
         {
+            CacheSolidBase();
             _baseOrders = new int[selectionRenderers.Length];
             for (int i = 0; i < selectionRenderers.Length; i++) _baseOrders[i] = selectionRenderers[i].sortingOrder;
         }
@@ -435,6 +473,28 @@ namespace HoleOut.Runtime
 
         /// <summary>Nghiêng thân khối (chỉ phần hiển thị, không đổi vị trí logic).</summary>
         public void SetTilt(Quaternion tilt) => visual.localRotation = tilt;
+
+        /// <summary>Áp góc xoay bội số 90° quanh trục Y và khung kích thước của khối lúc tạo.</summary>
+        public void ApplyOrientation(int quarterTurns, Vector2Int frameSize)
+        {
+            size = frameSize;
+            quarterTurns = ((quarterTurns % 4) + 4) % 4;
+            if (quarterTurns == 0) return;
+            var q = Quaternion.Euler(0, quarterTurns * 90f, 0);
+            if (solid) solid.transform.localRotation = q * solid.transform.localRotation;
+            if (holeRoot)
+            {
+                holeRoot.localPosition = q * holeRoot.localPosition;
+                holeRoot.localRotation = q * holeRoot.localRotation;
+            }
+            holeCenter = q * holeCenter;
+            foreach (var box in GetComponents<BoxCollider>())
+            {
+                box.center = q * box.center;
+                if ((quarterTurns & 1) == 1) box.size = new Vector3(box.size.z, box.size.y, box.size.x);
+            }
+            UpdateLabelLayout();
+        }
 
         /// <summary>Số trên khối: số lớp băng khi còn băng, "?" khi bí ẩn, còn lại là sức chứa.</summary>
         public void SetLook(VisualsSO.ColorVisual look, bool mystery, int capacity, int ice = 0)
@@ -499,6 +559,21 @@ namespace HoleOut.Runtime
         {
             if (_axisMark) Destroy(_axisMark.gameObject);
             _axisMark = null;
+        }
+
+        /// <summary>Tâm các ô của khối trong hệ tọa độ của <see cref="solid"/>, dùng dự phòng khi hình khối chưa có mesh highlight dựng sẵn.</summary>
+        public List<Vector2> LocalSolidCells()
+        {
+            var cells = new List<Vector2>();
+            if (!solid) return cells;
+            var st = solid.transform;
+            foreach (var box in GetComponents<BoxCollider>())
+            {
+                var c = new Vector3(Mathf.Round(box.center.x * 2f) * 0.5f, 0f, Mathf.Round(box.center.z * 2f) * 0.5f);
+                var local = st.InverseTransformPoint(transform.TransformPoint(c));
+                cells.Add(new Vector2(Mathf.Round(local.x * 2f) * 0.5f, Mathf.Round(local.z * 2f) * 0.5f));
+            }
+            return cells;
         }
 
         /// <summary>Tâm các ô của khối trong hệ gốc rig, lấy từ BoxCollider (cùng nguồn với BuildSolidGeometry).</summary>

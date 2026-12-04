@@ -18,6 +18,8 @@ namespace HoleOut.Runtime
         [Tooltip("Dải chứa các tab; chiều rộng được chia cho các tab.")]
         [SerializeField] RectTransform strip;
         [SerializeField] NavigationCell[] tabs;
+        [Tooltip("Nền kéo dài qua vùng an toàn phía dưới để thanh luôn chạm đáy màn hình (nền thanh, vệt sáng tab chọn).")]
+        [SerializeField] RectTransform[] reachScreenBottom;
 
         int _current = -1, _previous = -1;
         float _progress = 1f;
@@ -49,11 +51,27 @@ namespace HoleOut.Runtime
 
         void Update()
         {
+            ReachScreenBottom();
             if (_current < 0) return;
             bool resized = !Mathf.Approximately(strip.rect.width, _width);
             if (_progress >= 1f && !resized) return;
             _progress = Mathf.Min(1f, _progress + Time.unscaledDeltaTime / duration);
             Layout();
+        }
+
+        /// <summary>Vùng an toàn đẩy thanh lên khỏi đáy; kéo mép dưới các lớp nền xuống bù đúng phần đó.</summary>
+        void ReachScreenBottom()
+        {
+            if (reachScreenBottom == null || reachScreenBottom.Length == 0 || Screen.height <= 0) return;
+            var canvas = GetComponentInParent<Canvas>();
+            float scale = canvas ? canvas.rootCanvas.scaleFactor : 1f;
+            if (scale <= 0f) return;
+            float inset = Mathf.Clamp(Screen.safeArea.yMin, 0, Screen.height) / scale;
+            foreach (var rect in reachScreenBottom)
+            {
+                if (!rect || Mathf.Approximately(rect.offsetMin.y, -inset)) continue;
+                rect.offsetMin = new Vector2(rect.offsetMin.x, -inset);
+            }
         }
 
         void Layout()

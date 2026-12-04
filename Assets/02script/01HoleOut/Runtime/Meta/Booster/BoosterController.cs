@@ -10,10 +10,6 @@ namespace HoleOut.Runtime
     /// </summary>
     public sealed class BoosterController
     {
-        const int BlockedPressThreshold = 3;
-        const float BlockedPressWindow = 1f;
-        const float NoticeCooldown = 2f;
-
         readonly List<BoosterSettings> _settings;
         readonly GameHud _hud;
         readonly BoardInput _input;
@@ -48,12 +44,9 @@ namespace HoleOut.Runtime
 
         string _notice;
         float _noticeUntil;
-        BoosterType _lastBlockedBooster;
-        int _blockedPressCount;
-        float _blockedPressUntil;
-        float _nextBlockedNoticeAt;
         int PriceOf(BoosterType type) => Price != null ? Price(type) : 0;
 
+        /// <summary>Gắn booster vào lượt chơi mới và dọn trạng thái chọn mục tiêu, lớp phủ của lượt trước.</summary>
         public void Bind(GameSimulation sim, GameView view, int levelNumber)
         {
             if (_dimShown) _hud.HideTutorial();
@@ -66,8 +59,6 @@ namespace HoleOut.Runtime
             _flying = false;
             _notice = null;
             _noticeUntil = 0;
-            _blockedPressCount = 0;
-            _nextBlockedNoticeAt = 0;
         }
 
         public void CancelPending() => _pending = null;
@@ -137,22 +128,10 @@ namespace HoleOut.Runtime
 
         public bool CanUse(BoosterType type) => BlockedReason(type) == null;
 
-        void RecordBlockedPress(BoosterType type, string reason)
+        void ReportBlockedReason(string reason)
         {
-            float now = Time.unscaledTime;
-            if (now < _nextBlockedNoticeAt) return;
-
-            if (_blockedPressCount == 0 || _lastBlockedBooster != type || now > _blockedPressUntil)
-            {
-                _lastBlockedBooster = type;
-                _blockedPressCount = 0;
-                _blockedPressUntil = now + BlockedPressWindow;
-            }
-
-            if (++_blockedPressCount < BlockedPressThreshold) return;
-            _blockedPressCount = 0;
-            _nextBlockedNoticeAt = now + NoticeCooldown;
-            _hud.ShowNotice(reason);
+            // Chờ toast hiện tại biến mất; lần bấm kế tiếp có thể báo lý do ngay.
+            if (!_hud.NoticeVisible) _hud.ShowNotice(reason);
         }
 
         /// <summary>Bấm nút booster: bấm lại booster đang chờ thì hủy chọn.</summary>
@@ -162,18 +141,11 @@ namespace HoleOut.Runtime
             if (_pending == type)
             {
                 _pending = null;
-                _blockedPressCount = 0;
                 return;
             }
             if (!IsUnlocked(s))
             {
-                RecordBlockedPress(type, s == null ? "Booster unavailable" : $"Unlocks at Level {s.unlockLevel}");
-                return;
-            }
-            var reason = BlockedReason(type);
-            if (reason != null)
-            {
-                RecordBlockedPress(type, reason);
+                ReportBlockedReason(s == null ? "Booster unavailable" : $"Unlocks at Level {s.unlockLevel}");
                 return;
             }
             if (BoosterInventory.Count(s) <= 0)
@@ -181,15 +153,14 @@ namespace HoleOut.Runtime
                 int price = PriceOf(type);
                 if (price <= 0)
                 {
-                    RecordBlockedPress(type, "No booster uses left");
+                    ReportBlockedReason("No booster uses left");
                     return;
                 }
-                _blockedPressCount = 0;
                 var simulation = _sim;
                 _pending = null;
                 _hud.ShowBoosterPurchase(type, price, CoinWallet.Shared.Balance >= price, () =>
                 {
-                    if (_sim != simulation || !CanUse(type)) return;
+                    if (_sim != simulation) return;
                     if (BoosterInventory.Count(s) <= 0)
                     {
                         if (!CoinWallet.Shared.TrySpend(price))
@@ -200,11 +171,18 @@ namespace HoleOut.Runtime
                         }
                         BoosterInventory.Set(type, 1);
                     }
-                    Activate(s);
+                    var purchaseReason = BlockedReason(type);
+                    if (purchaseReason != null) ReportBlockedReason(purchaseReason);
+                    else Activate(s);
                 });
                 return;
             }
-            _blockedPressCount = 0;
+            var reason = BlockedReason(type);
+            if (reason != null)
+            {
+                ReportBlockedReason(reason);
+                return;
+            }
             Activate(s);
         }
 
@@ -246,7 +224,8 @@ namespace HoleOut.Runtime
             if (!hole) return;
             _pending = null;
             var simulation = _sim;
-            FlyThen(s, BoosterAct.Hover, () => hole && hole.gameObject.activeInHierarchy ? hole.position : (Vector3?)null,
+            // Nam châm bay tới lơ lửng trên hố, đúng điểm các nhân vật bị hút lên bám vào.
+            FlyThen(s, BoosterAct.Hover, () => _view.MagnetPoint(holeId),
                 () => _sim.TryMagnet(holeId) > 0,
                 // Còn nhân vật đang bay vào hố thì nam châm còn ở lại.
                 () => _sim == simulation && _sim.IsMagnetActive(holeId));

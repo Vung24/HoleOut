@@ -15,7 +15,7 @@ namespace HoleOut.Tests
         static IEnumerable<string> LevelPaths() =>
             AssetDatabase.FindAssets("t:LevelSO", new[] { Folder }).Select(AssetDatabase.GUIDToAssetPath)
                 .Concat(AssetDatabase.LoadAssetAtPath<CampaignSO>("Assets/07data/HoleOutCampaign.asset")
-                    .levels.Take(10).Select(AssetDatabase.GetAssetPath)).Distinct().OrderBy(p => p);
+                    .levels.Select(AssetDatabase.GetAssetPath)).Distinct().OrderBy(p => p);
 
         static LevelSO Load(string path) => AssetDatabase.LoadAssetAtPath<LevelSO>(path);
 
@@ -25,54 +25,42 @@ namespace HoleOut.Tests
             wave.blocks.Sum(b => b.shape == BlockShape.L ? 3 : b.shape == BlockShape.T ? 4 : b.shape == BlockShape.Plus ? 5 : b.w * b.h);
 
         [Test]
-        public void OpeningLevels_IncreaseBoardWorkAndIntroduceIceAtEight()
+        public void Campaign_ContainsThirtyUniqueCompactLevelsAndKeepsTutorial()
         {
             var levels = Campaign().levels;
-            var first = levels[0];
-            Assert.IsTrue(first.tutorialFirstDrag);
-            Assert.AreEqual(SolutionStepKind.Exit, first.solution.steps[0].kind);
-            Assert.AreEqual(0, first.solution.steps.Count(s => s.kind == SolutionStepKind.Move));
-            Assert.IsTrue(SolutionReplayer.Run(first.data, first.solution).Success);
-
-            int[] progression = { 0, 1, 2, 3, 4, 5, 6, 8 };
-            for (int k = 1; k < progression.Length; k++)
+            Assert.AreEqual(30, levels.Count);
+            Assert.AreEqual(30, levels.Select(l => l.data.levelId).Distinct().Count());
+            Assert.IsTrue(levels[0].tutorialFirstDrag);
+            Assert.AreEqual(0, levels[0].solution.steps.Count(s => s.kind == SolutionStepKind.Move));
+            foreach (var level in levels)
             {
-                int prevMoves = levels[progression[k - 1]].solution.steps.Count(s => s.kind == SolutionStepKind.Move);
-                int curMoves = levels[progression[k]].solution.steps.Count(s => s.kind == SolutionStepKind.Move);
-                Assert.Greater(curMoves, prevMoves, $"Level {progression[k] + 1} should require more board moves than Level {progression[k - 1] + 1}");
+                float aspect = (float)level.data.Columns / level.data.Rows;
+                Assert.That(aspect, Is.InRange(0.8f, 1.25f), level.name + " picture aspect");
+                Assert.AreEqual(PictureDisplayMode.FullPicture, level.data.displayMode, level.name);
+                Assert.IsTrue(level.solution.HasSteps, level.name);
             }
-            for (int i = 1; i < 9; i++)
-                Assert.GreaterOrEqual(levels[i].data.waves[0].blocks.Count, 8, "Level " + (i + 1) + " block count");
-            foreach (int idx in new[] { 4, 5, 6, 8 })
-            {
-                Assert.GreaterOrEqual(levels[idx].data.waves[0].blocks.Count, 13, "Level " + (idx + 1) + " normal-tier density");
-                Assert.GreaterOrEqual(WaveCells(levels[idx].data.waves[0]), 26, "Level " + (idx + 1) + " board occupancy");
-            }
-            Assert.IsFalse(levels.Take(7).SelectMany(l => l.data.waves).SelectMany(w => w.blocks).Any(b => b.Frozen));
-            Assert.IsTrue(levels[7].data.waves.SelectMany(w => w.blocks).Any(b => b.Frozen));
-            Assert.Greater(levels[7].solution.steps.Count(s => s.kind == SolutionStepKind.Move), 0, "Level 8 ice intro moves");
+            Assert.GreaterOrEqual(levels.Select(l => (l.data.boardWidth, l.data.boardHeight)).Distinct().Count(), 3);
+            Assert.IsTrue(levels.Skip(1).Any(l => l.solution.steps.Any(s => s.kind == SolutionStepKind.Move)));
         }
 
         [Test]
-        public void LevelTen_HasVisibleCapacityBaitAndTightDock()
+        public void Campaign_HasNoWrongCapacityTrapsOrLopsidedSplits()
         {
-            var level = Campaign().levels[9];
-            Assert.AreEqual(2, level.data.waves.Count, "Level 10 should have 2 dense waves");
-            for (int w = 0; w < level.data.waves.Count; w++)
+            foreach (var level in Campaign().levels)
             {
-                Assert.GreaterOrEqual(level.data.waves[w].blocks.Count, 15, $"Wave {w + 1} block count");
-                Assert.LessOrEqual(level.data.waves[w].blocks.Count, 19, $"Wave {w + 1} block count");
-                Assert.GreaterOrEqual(WaveCells(level.data.waves[w]), 31, $"Wave {w + 1} cell occupancy (~65%+ of 48)");
+                var report = DifficultyAnalyzer.Analyze(level.data, level.solution, new DifficultyOptions());
+                Assert.IsTrue(report.solvable && report.robust, $"{level.name}: lời giải phải bền.");
+                Assert.AreEqual(0, report.wrongCapacityTraps, $"{level.name}: không được tạo bẫy sai sức chứa cùng màu.");
+                Assert.AreEqual(0, report.steps.Sum(s => s.wrongCapacityBait), $"{level.name}: không được đặt mồi sai sức chứa.");
+                foreach (var wave in level.data.waves)
+                    foreach (var group in wave.blocks.GroupBy(b => b.color))
+                    {
+                        if (group.Count() < 2) continue;
+                        int min = group.Min(b => b.capacity);
+                        int max = group.Max(b => b.capacity);
+                        Assert.LessOrEqual(max, min * 2, $"{level.name}: màu {group.Key} chia quá lệch ({min}..{max}).");
+                    }
             }
-            var report = DifficultyAnalyzer.Analyze(level.data, level.solution);
-            Assert.IsTrue(report.robust);
-            Assert.IsTrue(report.boardAnalyzed, report.boardError);
-            Assert.GreaterOrEqual(report.steps.Sum(s => s.wrongCapacityBait), 2);
-            Assert.GreaterOrEqual(report.greedyLosses, 3);
-            Assert.LessOrEqual(report.RandomWinRate, 0.05f);
-            Assert.AreEqual(3, level.data.dockSlots);
-            Assert.IsTrue(level.data.waves.SelectMany(w => w.blocks).GroupBy(b => b.color)
-                .Any(g => g.Max(b => b.capacity) > 2 * g.Min(b => b.capacity)));
         }
 
         [Test]

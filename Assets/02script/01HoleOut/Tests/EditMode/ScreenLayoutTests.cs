@@ -44,6 +44,7 @@ namespace HoleOut.Tests
             var cameraObject = new GameObject("LayoutTestCamera");
             var camera = cameraObject.AddComponent<Camera>();
             var oldStretch = DefaultBoardLayout.RowStretch;
+            int oldWidth = BoardSpace.Width, oldHeight = BoardSpace.Height;
             GameView view = null;
             try
             {
@@ -68,6 +69,7 @@ namespace HoleOut.Tests
                 Object.DestroyImmediate(cameraObject);
                 Object.DestroyImmediate(root);
                 DefaultBoardLayout.RowStretch = oldStretch;
+                BoardSpace.SetSize(oldWidth, oldHeight);
                 BoardSpace.SetLean(0, 0, 1);
             }
         }
@@ -102,10 +104,13 @@ namespace HoleOut.Tests
             Assert.GreaterOrEqual(topGap, 0.014f);
             Assert.GreaterOrEqual(bottomGap, 0.014f);
             Assert.AreEqual(topGap, bottomGap, 0.002f);
-            Assert.Greater(rects.picture.yMin - rects.dock.yMax, 0.01f);
+            float pictureGapInBoardWidths = (rects.picture.yMin - rects.dock.yMax) * height / (rects.board.width * 1080f);
+            Assert.Greater(pictureGapInBoardWidths, 0.02f);
             Assert.That(rects.dock.yMin - rects.board.yMax, Is.InRange(0.015f, 0.041f));
-            Assert.That(rects.board.width, Is.InRange(0.80f, 0.945f));
-            Assert.That(rects.picture.width, Is.InRange(0.64f, 0.95f));
+            Assert.That(rects.board.width, Is.InRange(0.70f, 0.845f));
+            Assert.GreaterOrEqual(rects.board.xMin, 0.079f, "Left edge must leave room to swipe through a gate");
+            Assert.LessOrEqual(rects.board.xMax, 0.921f, "Right edge must leave room to swipe through a gate");
+            Assert.That(rects.picture.width, Is.InRange(0.56f, 0.95f));
             Assert.AreEqual(rects.board.yMin, again.board.yMin, 0.0001f, "Fitting twice must not accumulate board movement");
             Assert.AreEqual(rects.picture.width, again.picture.width, 0.0001f);
         }
@@ -144,14 +149,18 @@ namespace HoleOut.Tests
 
         [TestCase(1920)]
         [TestCase(2340)]
-        public void Layout_FirstLevelAndFollowingLevelKeepSimilarBoardAndPictureSizes(int height)
+        public void Layout_CompactBoardUsesSpareSpaceAndKeepsSwipeMargins(int height)
         {
-            var campaign = AssetDatabase.LoadAssetAtPath<CampaignSO>("Assets/07data/HoleOutCampaign.asset");
-            var first = Measure(campaign.levels[0].data, height, out _);
-            var next = Measure(campaign.levels[1].data, height, out _);
-            Assert.AreEqual(next.board.width, first.board.width, 0.025f, "Small artwork must not enlarge the board");
-            Assert.AreEqual(next.picture.width, first.picture.width, 0.025f);
-            Assert.AreEqual(next.dock.yMin, first.dock.yMin, 0.02f);
+            var compact = SquareLevel(22);
+            compact.boardWidth = compact.boardHeight = 5;
+            var first = Measure(compact, height, out _);
+            var next = Measure(SquareLevel(22), height, out _);
+            Assert.Less(first.board.width, next.board.width, "Fewer columns should produce a smaller board");
+            Assert.GreaterOrEqual(first.board.xMin, 0.079f);
+            Assert.LessOrEqual(first.board.xMax, 0.921f);
+            Assert.Greater(first.picture.width, next.picture.width, "A compact board must allow the picture to use more screen space");
+            Assert.LessOrEqual(first.picture.xMax, 0.976f);
+            Assert.GreaterOrEqual(first.picture.xMin, 0.024f);
         }
 
         [Test]
@@ -164,6 +173,81 @@ namespace HoleOut.Tests
                 settings.CreatePictureLayout(small).Cell, 0.00001);
             Assert.AreEqual(DefaultBoardLayout.FixedCell,
                 settings.CreatePictureLayout(SquareLevel(25)).Cell, 0.00001);
+        }
+
+        [TestCase(5, 5)]
+        [TestCase(6, 6)]
+        [TestCase(8, 8)]
+        public void BoardPrefab_ResizesCellsFrameAndPerimeterWithoutChangingAssets(int width, int height)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/03prefab/Gameplay/HoleOutBoard.prefab").GetComponent<BoardRig>();
+            var board = Object.Instantiate(prefab);
+            var originalBase = prefab.baseLayer.sharedMesh;
+            var originalBounds = originalBase.bounds;
+            try
+            {
+                Assert.AreEqual(48, prefab.cells.Length);
+                Assert.AreEqual(4, prefab.corners.Length);
+                board.SetSize(width, height);
+                Assert.IsNotNull(board.frameArt);
+                Assert.AreEqual(SpriteDrawMode.Sliced, board.frameArt.drawMode);
+                Assert.AreEqual(new Vector2(width * BoardSpace.BoardCell + 2 * BoardRig.Margin,
+                    height * BoardSpace.BoardCell + 2 * BoardRig.Margin), board.frameArt.size);
+                var visuals = AssetDatabase.LoadAssetAtPath<VisualsSO>("Assets/07data/HoleOutVisuals.asset");
+                board.ApplyGates(new[] { new GateData { color = "R", side = GateSide.Bottom, start = width - 1 } }, new ColorPalette(visuals));
+                Assert.AreEqual(2 * (width + height), board.rim.Length);
+                Assert.AreEqual(width * height, System.Linq.Enumerable.Count(board.cells, c => c.gameObject.activeSelf));
+                Assert.AreEqual(width * BoardSpace.BoardCell + 2 * BoardRig.Margin, board.baseLayer.sharedMesh.bounds.size.x, 0.001f);
+                Assert.AreEqual(height * BoardSpace.BoardCell + 2 * BoardRig.Margin, board.baseLayer.sharedMesh.bounds.size.z, 0.001f);
+                Assert.AreEqual(-BoardSpace.BoardStartZ - height * BoardSpace.BoardCell, board.corners[3].localPosition.z, 0.001f);
+                Assert.AreEqual(originalBounds, originalBase.bounds);
+                Assert.AreSame(originalBase, prefab.baseLayer.sharedMesh);
+            }
+            finally { Object.DestroyImmediate(board.gameObject); }
+        }
+
+        [TestCase(5, 5, 1920)]
+        [TestCase(6, 6, 2340)]
+        [TestCase(8, 8, 1920)]
+        [TestCase(8, 8, 2400)]
+        public void Layout_SizedBoardsStayInsideGameplayArea(int width, int height, int screenHeight)
+        {
+            var level = SquareLevel(22);
+            level.boardWidth = width;
+            level.boardHeight = height;
+            var rects = Measure(level, screenHeight, out var again);
+            float scale = Mathf.Sqrt(screenHeight / 1920f);
+            Assert.GreaterOrEqual(rects.board.xMin, 0.079f);
+            Assert.LessOrEqual(rects.board.xMax, 0.921f);
+            Assert.GreaterOrEqual(rects.board.yMin, 192f * scale / screenHeight + 0.014f);
+            Assert.LessOrEqual(rects.picture.yMax, 1 - 125f * scale / screenHeight - 0.014f);
+            Assert.Greater(rects.dock.yMin, rects.board.yMax);
+            Assert.AreEqual(rects.board, again.board);
+        }
+
+        static System.Collections.Generic.IEnumerable<TestCaseData> AllLevelLayouts()
+        {
+            var guids = AssetDatabase.FindAssets("t:LevelSO", new[] { "Assets/07data/HoleOutLevels", "Assets/07data/HoleOutTestLevels" });
+            foreach (var guid in guids)
+                foreach (int height in new[] { 1920, 2340, 2400 })
+                    yield return new TestCaseData(AssetDatabase.GUIDToAssetPath(guid), height);
+        }
+
+        [TestCaseSource(nameof(AllLevelLayouts))]
+        public void Layout_EveryLevelFitsHudAndSwipeMargins(string path, int height)
+        {
+            var level = AssetDatabase.LoadAssetAtPath<LevelSO>(path).data;
+            var rects = Measure(level, height, out var again);
+            float scale = Mathf.Sqrt(height / 1920f);
+            Assert.GreaterOrEqual(rects.board.xMin, 0.079f, path);
+            Assert.LessOrEqual(rects.board.xMax, 0.921f, path);
+            Assert.GreaterOrEqual(rects.board.yMin, 192f * scale / height + 0.014f, path);
+            Assert.LessOrEqual(rects.picture.yMax, 1 - 125f * scale / height - 0.014f, path);
+            Assert.GreaterOrEqual(rects.picture.xMin, 0.024f, path);
+            Assert.LessOrEqual(rects.picture.xMax, 0.976f, path);
+            Assert.Greater(rects.picture.yMin, rects.dock.yMax, path);
+            Assert.Greater(rects.dock.yMin, rects.board.yMax, path);
+            Assert.AreEqual(rects.board, again.board, path);
         }
 
         [TestCase(0)]

@@ -123,9 +123,9 @@ namespace HoleOut.Core
             switch (side)
             {
                 case GateSide.Top: y = -1; break;
-                case GateSide.Bottom: y = DragSolver.BoardHeight - b.h + 1; break;
+                case GateSide.Bottom: y = sim.Board.Height - b.h + 1; break;
                 case GateSide.Left: x = -1; break;
-                default: x = DragSolver.BoardWidth - b.w + 1; break;
+                default: x = sim.Board.Width - b.w + 1; break;
             }
             sim.DragTo(x, y);
             if (sim.DraggingBlockId == b.id) { sim.CancelDrag(); return false; }

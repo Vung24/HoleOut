@@ -97,7 +97,7 @@ namespace HoleOut.Core
             Columns = level.Columns;
             VisibleRows = level.EffectiveVisibleRows;
             Windowed = level.displayMode == PictureDisplayMode.WindowedScroll;
-            Slots = level.dockSlots > 0 ? level.dockSlots : 5;
+            Slots = Dock.ClampSlotCount(level.dockSlots > 0 ? level.dockSlots : Dock.MaxSlotsLimit);
 
             int n = Rows * Columns;
             _initial = new string[n];

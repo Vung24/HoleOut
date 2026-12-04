@@ -36,15 +36,19 @@ MonoBehaviour:
     displayMode: 1
     visibleRows: 15
     pictureScale: 1
-    dockSlots: 5
+    dockSlots: 4
+    boardWidth: 5
+    boardHeight: 5
+    blockedCells: []
     waves:
     - blocks:
       - id: 0
-        gx: 7
-        gy: 3
+        gx: 4
+        gy: 2
         w: 1
         h: 2
         shape: 0
+        rotation: 0
         color: L
         capacity: 50
         mystery: 0
@@ -52,10 +56,11 @@ MonoBehaviour:
         axis: 0
       - id: 1
         gx: 2
-        gy: 4
+        gy: 3
         w: 2
         h: 2
         shape: 0
+        rotation: 0
         color: L
         capacity: 84
         mystery: 0
@@ -63,21 +68,23 @@ MonoBehaviour:
         axis: 0
       - id: 2
         gx: 0
-        gy: 5
+        gy: 4
         w: 2
         h: 1
         shape: 0
+        rotation: 0
         color: B
         capacity: 34
         mystery: 0
         ice: 0
         axis: 0
       - id: 3
-        gx: 5
-        gy: 2
+        gx: 1
+        gy: 1
         w: 2
         h: 2
         shape: 1
+        rotation: 0
         color: B
         capacity: 57
         mystery: 0
@@ -86,63 +93,51 @@ MonoBehaviour:
     gates:
     - color: B
       side: 1
-      start: 1
+      start: 0
       len: 2
     - color: L
       side: 1
-      start: 6
+      start: 3
       len: 2
   charScale: 0
+  timeLimit: 60
   tutorialFirstDrag: 1
   solution:
     levelId: holeout-c01-small-static
-    dataVersion: 327575945
+    dataVersion: 250228538
     verifiedMode: 1
     seed: 1
     steps:
     - kind: 1
       block: 0
       path:
-      - x: 7
-        y: 4
+      - x: 4
+        y: 3
       door: 1
     - kind: 1
       block: 1
       path:
       - x: 3
-        y: 4
-      - x: 4
-        y: 4
-      - x: 5
-        y: 4
-      - x: 6
-        y: 4
+        y: 3
       door: 1
     - kind: 1
       block: 2
-      path:
-      - x: 1
-        y: 5
+      path: []
       door: 1
     - kind: 1
       block: 3
       path:
-      - x: 5
-        y: 3
-      - x: 5
-        y: 4
-      - x: 4
-        y: 4
-      - x: 3
-        y: 4
-      - x: 2
-        y: 4
       - x: 1
-        y: 4
+        y: 2
+      - x: 1
+        y: 3
+      - x: 0
+        y: 3
       door: 1
-  lastReplay: 4/4 replay checks passed (8x6)
+  lastReplay: 4/4 replay checks passed (5x5)
   targetTier: "D\u1EC5"
   lastReport:
+    analysisVersion: 0
     solvable: 1
     robust: 1
     searchExhausted: 0
@@ -154,15 +149,23 @@ MonoBehaviour:
     - policy: 0
       won: 1
       launched: 4
+      peakDock: 0
+      tightDockSteps: 0
     - policy: 1
       won: 1
       launched: 4
+      peakDock: 0
+      tightDockSteps: 0
     - policy: 2
       won: 1
       launched: 4
+      peakDock: 0
+      tightDockSteps: 0
     - policy: 3
       won: 1
       launched: 4
+      peakDock: 0
+      tightDockSteps: 0
     greedyLosses: 0
     wrongCapacityTraps: 0
     wrongCapacityTrapsWave1: 0
@@ -170,7 +173,17 @@ MonoBehaviour:
     boardError: 
     baitSteps: 0
     totalUnlockMoves: 0
+    unlockSteps: 0
+    multiMoveUnlockSteps: 0
+    tightDockSteps: 0
+    delayedTrapSteps: 0
+    pictureColors: 0
+    colorOrderSteps: 0
+    colorUnlockSteps: 0
     longestBreather: 4
+    openingUnlockMoves: 0
+    openingBaitSteps: 0
+    initialUnlockMoves: -1
     steps:
     - blockId: 0
       wave: 0
@@ -178,47 +191,67 @@ MonoBehaviour:
       capacity: 50
       wrongCapacityTraps: 0
       losingChoices: 0
+      delayedTraps: 0
+      wrongColorChoices: 0
+      newExposedColors: 0
       choices: 4
       directBlocks: 0
       baitBlocks: 0
       wrongCapacityBait: 0
       unlockMoves: 0
+      unlockBlockers: 0
       freeSlotsAfter: 5
+      tightDockDecision: 0
     - blockId: 1
       wave: 0
       color: L
       capacity: 84
       wrongCapacityTraps: 0
       losingChoices: 0
+      delayedTraps: 0
+      wrongColorChoices: 0
+      newExposedColors: 0
       choices: 3
       directBlocks: 0
       baitBlocks: 0
       wrongCapacityBait: 0
       unlockMoves: 0
+      unlockBlockers: 0
       freeSlotsAfter: 5
+      tightDockDecision: 0
     - blockId: 2
       wave: 0
       color: B
       capacity: 34
       wrongCapacityTraps: 0
       losingChoices: 0
+      delayedTraps: 0
+      wrongColorChoices: 0
+      newExposedColors: 0
       choices: 2
       directBlocks: 0
       baitBlocks: 0
       wrongCapacityBait: 0
       unlockMoves: 0
+      unlockBlockers: 0
       freeSlotsAfter: 5
+      tightDockDecision: 0
     - blockId: 3
       wave: 0
       color: B
       capacity: 57
       wrongCapacityTraps: 0
       losingChoices: 0
+      delayedTraps: 0
+      wrongColorChoices: 0
+      newExposedColors: 0
       choices: 1
       directBlocks: 0
       baitBlocks: 0
       wrongCapacityBait: 0
       unlockMoves: 0
+      unlockBlockers: 0
       freeSlotsAfter: 5
+      tightDockDecision: 0
     notes: []
-  lastReportVersion: 327575945
+  lastReportVersion: 0

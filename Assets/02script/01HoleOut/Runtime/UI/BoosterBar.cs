@@ -29,8 +29,10 @@ namespace HoleOut.Runtime
                 _boosters[i].Show(locked, unlockLevel, count, usable, selected, buyable);
         }
 
-        /// <summary>Mặt nút booster (icon) để làm bản sao bay; null nếu thiếu nút.</summary>
+        /// <summary>Khung nút booster; null nếu thiếu nút.</summary>
         public RectTransform Face(BoosterType type) => Button(type) ? Button(type).Face : null;
+
+        public RectTransform Icon(BoosterType type) => Button(type) ? Button(type).Icon : null;
 
         /// <summary>Mép trên của hàng nút booster theo pixel màn hình; âm nếu chưa có nút.</summary>
         public float TopScreenY(Vector3[] corners)

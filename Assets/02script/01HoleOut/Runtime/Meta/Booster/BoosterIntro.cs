@@ -128,7 +128,7 @@ namespace HoleOut.Runtime
 
         static string Message(BoosterType type) => type switch
         {
-            BoosterType.Lift => "Tap Lift to send a block to its gate!",
+            BoosterType.Lift => "Tap Gate Pass to send a block to its gate!",
             BoosterType.ExtraSlot => "Tap to open one more tray slot!",
             _ => "Tap Magnet to pull the hidden characters!"
         };

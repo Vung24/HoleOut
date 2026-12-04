@@ -25,6 +25,7 @@ namespace HoleOut.Runtime
         Coroutine _run;
 
         public float Duration => _popIn + _hold + _rise;
+        public bool Visible => _rect && _rect.gameObject.activeInHierarchy;
 
         /// <param name="template">Bong bóng mẫu; bản sao tạo một lần rồi giữ reference.</param>
         public void Show(MonoBehaviour host, RectTransform parent, HintBubble template, string message)

@@ -21,6 +21,10 @@ namespace HoleOut.Runtime
         public float brakeTilt = 24f;
         [Tooltip("Khoảng tốc độ clip chân của từng nhân vật; không đổi lịch tới hố.")]
         public Vector2 cadence = new Vector2(0.85f, 1.35f);
+        [Min(0), Tooltip("Booster nam châm: độ cao điểm treo phía trên hố (đơn vị thế giới).")]
+        public float magnetHeight = 1.3f;
+        [Min(0), Tooltip("Booster nam châm: bán kính nhóm nhân vật bám dưới nam châm.")]
+        public float magnetSpread = 0.22f;
     }
 
     /// <summary>
@@ -31,7 +35,6 @@ namespace HoleOut.Runtime
     public sealed class RunnerView
     {
         // Cú rơi vào hố: clip nhảy rời đất ở giây 1/3 (sự kiện OnJumpStart), bay parabol rồi chui xuống điểm đáp trong lòng hố.
-        const float JumpTakeoffTime = 1f / 3f;
         const float JumpArcHeight = 1.2f;
         const float HoleLandingDepth = 0.61f;
         // Điểm nhấn 2: con cuối trượt chân ngã ngửa xuống hố.
@@ -48,8 +51,6 @@ namespace HoleOut.Runtime
         const float StartledHop = 0.09f;
         // Độ lệch ngang tối đa khi cả đám chạy tỏa ra trên đoạn cuối tới hố.
         const float SpreadWidth = 0.8f;
-        // Booster nam châm: độ cao vòng bay khi hút nhân vật.
-        const float MagnetArcHeight = 1.1f;
 
         readonly GameSimulation _sim;
         readonly CharacterPool _pool;
@@ -127,6 +128,11 @@ namespace HoleOut.Runtime
                 float personality = Mathf.Repeat((r.Id + 1) * 0.618034f, 1f);
                 int style = Mathf.Min(3, (int)(personality * 4));
                 float side = personality < 0.5f ? -1 : 1;
+                if (r.Lifted)
+                {
+                    RenderMagnet(r, rig, t, personality);
+                    continue;
+                }
                 var start = BoardSpace.ToWorld(r.Route[0]);
                 if (t < 0)
                 {
@@ -225,8 +231,6 @@ namespace HoleOut.Runtime
                     {
                         rig.Stumble(false);
                         pos = q;
-                        // Nam châm hút: bay vòng qua đầu các nhân vật khác.
-                        if (r.Lifted && dist > 1e-6) pos += Vector3.up * (MagnetArcHeight * Mathf.Sin((float)(d / dist) * Mathf.PI));
                         float progress = dist > 1e-6 ? Mathf.Clamp01((float)(d / dist)) : 1;
                         PoseRunning(rig, heading, rt, progress, personality, style, pos, out rot, out squash);
                     }
@@ -288,7 +292,7 @@ namespace HoleOut.Runtime
                 else if (t < pre)
                 {
                     // Nhún lấy đà; clip nhảy chạy sao cho lúc rời đất trùng lúc bắt đầu bay.
-                    rig.Jump(JumpTakeoffTime / Mathf.Max(0.01f, crouch));
+                    rig.Jump(AgentRig.JumpTakeoffTime / Mathf.Max(0.01f, crouch));
                     float press = Mathf.Sin((t - teaseEnd) / crouch * Mathf.PI * 0.5f);
                     pos = ledge;
                     rot = faceRot * Quaternion.Euler(0.2f * press * Mathf.Rad2Deg, 0, 0);
@@ -306,7 +310,7 @@ namespace HoleOut.Runtime
                     if (flip)
                     {
                         // Lộn một vòng ra trước quanh tâm người, cuộn gọn giữa không rồi duỗi ra chui vào hố.
-                        rig.Jump(JumpTakeoffTime / Mathf.Max(0.01f, crouch));
+                        rig.Jump(AgentRig.JumpTakeoffTime / Mathf.Max(0.01f, crouch));
                         var flat = Vector3.Lerp(ledge, landing, Smooth(k)) + Vector3.up * (4 * FlipArcHeight * k * (1 - k));
                         float spin = 360 * Smooth(Mathf.Clamp01((k - 0.08f) / 0.7f));
                         rot = faceRot * Quaternion.Euler(spin, 0, 0);
@@ -333,7 +337,7 @@ namespace HoleOut.Runtime
                     }
                     else
                     {
-                        rig.Jump(JumpTakeoffTime / Mathf.Max(0.01f, crouch));
+                        rig.Jump(AgentRig.JumpTakeoffTime / Mathf.Max(0.01f, crouch));
                         pos = Vector3.Lerp(ledge, landing, k) + Vector3.up * (4 * JumpArcHeight * k * (1 - k));
                         rot = faceRot;
                         squash = Stretch(k);
@@ -342,6 +346,68 @@ namespace HoleOut.Runtime
                 tr.SetPositionAndRotation(pos, rot);
                 tr.localScale = squash * s;
             }
+        }
+
+        /// <summary>Điểm treo của nam châm phía trên hố (đáy icon nam châm trên HUD nằm ở đây).</summary>
+        public Vector3 MagnetPoint(Vector3 hole) => hole + Vector3.up * _settings.magnetHeight;
+
+        /// <summary>
+        /// Nhân vật bị nam châm hút: giật khỏi tranh, lao lên bám dưới nam châm, treo lủng lẳng chờ lượt
+        /// rồi rơi thẳng xuống hố. Thời điểm bay lên, treo và thả do mô phỏng lên lịch.
+        /// </summary>
+        void RenderMagnet(Runner r, AgentRig rig, float t, float personality)
+        {
+            var m = _sim.Motion;
+            float s = _agentScale, body = rig.bodyHeight * s;
+            var faceCamera = BoardSpace.FaceCamera;
+            var start = BoardSpace.ToWorld(r.Route[0]);
+            var hole = _holes.TryGet(r.HoleId, out var holeRig) && holeRig
+                ? holeRig.transform.position : BoardSpace.ToWorld(r.Target);
+            // Mỗi con bám một chỗ quanh tâm nam châm (rải theo góc vàng), đầu chạm đáy nam châm.
+            float angle = r.Id * 2.39996f;
+            var head = MagnetPoint(hole) + new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * (_settings.magnetSpread * Mathf.Sqrt(personality));
+            var cling = head - Vector3.up * body;
+            float pre = (float)r.PreAir, rise = Mathf.Min(pre, (float)m.MagnetRise);
+
+            Vector3 pos;
+            Quaternion rot;
+            var squash = Vector3.one;
+            rig.Scramble();
+            if (t < rise)
+            {
+                // Bị giật khỏi chỗ rồi tăng tốc lao thẳng về nam châm, người vươn dài theo hướng hút.
+                float k = Mathf.Clamp01(t / Mathf.Max(0.01f, rise)), e = k * k;
+                pos = Vector3.Lerp(start, cling, e);
+                rot = faceCamera * Quaternion.Euler(-20 * Mathf.Sin(k * Mathf.PI), 0, 0);
+                float pull = Mathf.Sin(k * Mathf.PI) * 0.22f;
+                squash = new Vector3(1 - pull * 0.5f, 1 + pull, 1 - pull * 0.5f);
+            }
+            else if (t < pre)
+            {
+                // Treo lủng lẳng quanh điểm bám ở đỉnh đầu; vừa dính vào thì nảy dẹt một nhịp.
+                float h = t - rise;
+                float swing = Mathf.Sin(h * 7 + personality * Mathf.PI * 2) * Mathf.Lerp(14, 6, Smooth(h / 0.6f));
+                rot = faceCamera * Quaternion.Euler(swing * 0.4f, 0, swing);
+                pos = head - rot * Vector3.up * body;
+                float snap = h < 0.18f ? Mathf.Sin(h / 0.18f * Mathf.PI) : 0;
+                squash = new Vector3(1 + 0.12f * snap, 1 - 0.2f * snap, 1 + 0.12f * snap);
+            }
+            else
+            {
+                // Được thả: rơi theo trọng lực, trượt vào giữa miệng hố rồi chui xuống đáy.
+                float k = Mathf.Clamp01((t - pre) / Mathf.Max(0.01f, (float)r.AirDuration));
+                var landing = hole - Vector3.up * (HoleLandingDepth * _holes.Scale);
+                pos = Vector3.Lerp(cling, landing, Smooth(k));
+                pos.y = Mathf.Lerp(cling.y, landing.y, k * k);
+                rot = faceCamera;
+                squash = Stretch(k);
+            }
+            var tr = rig.transform;
+            tr.SetPositionAndRotation(pos, rot);
+            tr.localScale = squash * s;
+            var ground = pos;
+            ground.y = 0;
+            rig.AnchorShadow(ground);
         }
 
         static float Smooth(float x) => BoardSpace.Smooth(x);

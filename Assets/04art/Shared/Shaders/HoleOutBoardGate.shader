@@ -5,9 +5,6 @@ Shader "HoleOut/Board Gate"
         _BaseColor ("Gate Color", Color) = (0.4, 0.48, 0.72, 1)
         _ArrowColor ("Arrow Face Color", Color) = (1, 0.98, 0.93, 1)
         _ArrowRoundness ("Arrow Roundness", Range(0.006, 0.024)) = 0.017
-        [Header(Brighten)]
-        _FaceLift ("Face Lift (giong mat khoi)", Range(0, 0.5)) = 0.24
-        _Saturation ("Saturation Boost (giong mat khoi)", Range(0, 0.5)) = 0.18
     }
 
     SubShader
@@ -26,7 +23,6 @@ Shader "HoleOut/Board Gate"
                 half4 _BaseColor;
                 half4 _ArrowColor;
                 float _ArrowRoundness;
-                half _FaceLift, _Saturation;
             CBUFFER_END
 
             struct Attributes
@@ -80,14 +76,11 @@ Shader "HoleOut/Board Gate"
             {
                 float3 normal = normalize(input.normalOS);
                 half face = smoothstep(0.1, 0.97, normal.y);
-                half outerBevel = smoothstep(0.035, 0.116, input.gatePosition.y);
                 half edgeLight = smoothstep(0.35, 0.68, normal.z) * (1 - smoothstep(0.68, 0.95, normal.z));
-                // Cổng nâng sáng/tươi cùng mức với mặt khối (CubePreview) để khối và cổng cùng màu nhìn khớp nhau.
+                // Mặt cửa giữ màu tranh; cạnh chỉ giảm sáng theo hình học.
                 half3 gateColor = _BaseColor.rgb;
-                half luma = dot(gateColor, half3(0.299, 0.587, 0.114));
-                gateColor = saturate(lerp(luma.xxx, gateColor, 1 + _Saturation) * (1 + _FaceLift));
-                half3 color = gateColor * lerp(0.48, lerp(0.92, 1.05, outerBevel), face);
-                color += gateColor * (edgeLight * 0.28);
+                half3 color = gateColor * lerp(0.48, 1, face);
+                color = lerp(color, gateColor, edgeLight * 0.28);
 
                 float distance = ArrowDistance(input.gatePosition);
                 float antialias = max(0.003, fwidth(distance) * 0.55);

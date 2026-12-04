@@ -28,24 +28,21 @@ namespace HoleOut.EditorTools
 
         static readonly Entry[] Schedule =
         {
-            // Băng: giới thiệu màn 7, lặp lại 12, 16, 21, 32, 36 (màn 27 đã có sẵn).
-            new Entry("holeout-p07-ladybug", Mechanic.Ice, 1),
+            // Băng: giới thiệu màn 11, lặp lại 14, 16, 26.
             new Entry("holeout-p12-frog", Mechanic.Ice, 1),
-            new Entry("holeout-p17-snail", Mechanic.Ice, 2),
-            new Entry("holeout-p26-kite", Mechanic.Ice, 2),
+            new Entry("holeout-p17-snail", Mechanic.Ice, 1),
+            new Entry("holeout-p07-ladybug", Mechanic.Ice, 1),
             new Entry("holeout-p41-crab", Mechanic.Ice, 2),
-            new Entry("holeout-p54-strawberry", Mechanic.Ice, 2),
-            // Khóa trục: giới thiệu màn 14, lặp lại 17, 22, 28, 35 (màn 33 đã có sẵn).
+            // Khóa trục: giới thiệu màn 12, lặp lại 18, 19, 22, 29.
             new Entry("holeout-p14-fish", Mechanic.Axis, 1),
             new Entry("holeout-p19-ducklings", Mechanic.Axis, 1),
-            new Entry("holeout-p27-paperboat", Mechanic.Axis, 2),
-            new Entry("holeout-p36-balloons", Mechanic.Axis, 2),
-            new Entry("holeout-p53-cactus", Mechanic.Axis, 2),
-            // Bí ẩn: giới thiệu màn 23, lặp lại 25, 30, 34.
-            new Entry("holeout-p29-crayons", Mechanic.Mystery, 1),
-            new Entry("holeout-p32-gift", Mechanic.Mystery, 2),
-            new Entry("holeout-p39-star", Mechanic.Mystery, 2),
-            new Entry("holeout-p52-mushroom", Mechanic.Mystery, 2),
+            new Entry("holeout-p53-cactus", Mechanic.Axis, 1),
+            new Entry("holeout-p36-balloons", Mechanic.Axis, 1),
+            new Entry("holeout-p42-whale", Mechanic.Axis, 1),
+            // Bí ẩn: giới thiệu màn 21, lặp lại 24, 28.
+            new Entry("holeout-p52-mushroom", Mechanic.Mystery, 1),
+            new Entry("holeout-p31-pinetree", Mechanic.Mystery, 2),
+            new Entry("holeout-p44-sailboat", Mechanic.Mystery, 2),
         };
 
         static readonly (int seed, double dt)[] Checks = { (1, 1 / 30.0), (2, 1 / 60.0), (9, 1 / 20.0) };
@@ -149,10 +146,10 @@ namespace HoleOut.EditorTools
             if (mechanic != Mechanic.Axis) yield break;
             var wave = level.waves.First(w => w.blocks.Contains(b)).blocks;
             int ox = b.gx, oy = b.gy;
-            for (int y = 0; y + b.h <= DragSolver.BoardHeight; y++)
-                for (int x = 0; x + b.w <= DragSolver.BoardWidth; x++)
+            for (int y = 0; y + b.h <= level.boardHeight; y++)
+                for (int x = 0; x + b.w <= level.boardWidth; x++)
                 {
-                    if ((x == ox && y == oy) || !DragSolver.Free(b, x, y, wave)) continue;
+                    if ((x == ox && y == oy) || !DragSolver.Free(b, x, y, wave, width: level.boardWidth, height: level.boardHeight, blocked: level.blockedCells)) continue;
                     foreach (var g in level.gates)
                     {
                         if (g.color != b.color || !b.CanExitThrough(g.side) || !DragSolver.Fits(b, g)) continue;

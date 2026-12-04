@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using HoleOut.Core;
 using UnityEngine;
 
@@ -45,7 +45,7 @@ namespace HoleOut.Runtime
         RunnerView _runners;
         BlockView _blocks;
         float _cell = 0.76f;
-        float _dockWidthFraction = 0.71f;
+        float _dockWidthFraction = 0.63f;
         float _boardWidthFraction = 0.83f;
 
         public TrayRig PictureTray => _pictureTray;
@@ -79,22 +79,17 @@ namespace HoleOut.Runtime
 
         static Transform CreateGround(Transform parent, VisualsSO visuals)
         {
-            if (!visuals.groundMaterial) return null;
-            var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            DestroyObject(ground.GetComponent<Collider>());
-            ground.name = "Ground";
-            var t = ground.transform;
-            t.SetParent(parent, false);
-            t.rotation = Quaternion.Euler(0, 180, 0);
-            var renderer = ground.GetComponent<Renderer>();
-            renderer.sharedMaterial = visuals.groundMaterial;
-            if (visuals.groundTint != Color.white && visuals.groundMaterial.HasProperty(GroundColorId))
+            if (!visuals.groundPrefab) return null;
+            var renderer = Object.Instantiate(visuals.groundPrefab, parent);
+            renderer.name = "Ground";
+            var material = renderer.sharedMaterial;
+            if (visuals.groundTint != Color.white && material && material.HasProperty(GroundColorId))
             {
                 var properties = new MaterialPropertyBlock();
-                properties.SetColor(GroundColorId, visuals.groundMaterial.GetColor(GroundColorId) * visuals.groundTint);
+                properties.SetColor(GroundColorId, material.GetColor(GroundColorId) * visuals.groundTint);
                 renderer.SetPropertyBlock(properties);
             }
-            return t;
+            return renderer.transform;
         }
 
         public void FitGround(Camera camera)
@@ -120,6 +115,7 @@ namespace HoleOut.Runtime
         public void Bind(GameSimulation sim)
         {
             Clear();
+            BoardSpace.SetSize(sim.Board.Width, sim.Board.Height);
             _sim = sim;
             _cell = (float)((DefaultBoardLayout)sim.Layout).Cell;
             float footprint = Mathf.Max(0.001f, _characters.SeatedFootprint);
@@ -128,9 +124,7 @@ namespace HoleOut.Runtime
             float seatedWidth = _cell * _pictureVisuals.CellFill / footprint;
             float seatedHeight = _cell * _pictureVisuals.CellHeight / Mathf.Max(0.001f, _characters.SeatedHeight);
             var seatedScale = new Vector3(seatedWidth, seatedHeight, seatedWidth * _pictureVisuals.CellDepthRatio * (float)DefaultBoardLayout.RowStretch);
-            var s0 = sim.Layout.DockSlot(0, Dock.MaxSlotsLimit);
-            var s1 = sim.Layout.DockSlot(1, Dock.MaxSlotsLimit);
-            float holeScale = _holes.UnitScale * (float)Vec2.Distance(s0, s1) * _dockVisuals.HoleFill;
+            float holeScale = _holes.UnitScale * _dockVisuals.HoleSize * _dockVisuals.HoleFill;
 
             _levelRoot = new GameObject("Level").transform;
             _levelRoot.SetParent(_root, false);
@@ -150,22 +144,24 @@ namespace HoleOut.Runtime
             }
             var content = Group("Content", _pictureGroup);
 
-            // Dock: khay chờ rộng theo tỉ lệ đích so với bàn khối, hố và nhân vật giữ nguyên cỡ.
-            var d0 = BoardSpace.ToWorld(sim.Layout.DockSlot(0, Dock.MaxSlotsLimit));
-            float boardOuterWidth = (DragSolver.BoardWidth * BoardSpace.BoardCell + 2 * BoardRig.Margin) * BoardSpace.Scale;
-            float refCamWidth = boardOuterWidth / Mathf.Max(0.1f, _boardWidthFraction);
-            float minDockHalf = -d0.x + holeScale * 0.5f + 0.22f;
-            float dockWidth = Mathf.Max(refCamWidth * _dockWidthFraction, minDockHalf * 2f);
-            _dockView = new DockView(dockGroup, dockWidth, _dockVisuals);
+            // Dock: khay chờ căn thẳng mép với khung tranh (DockView chỉ nới ra khi tranh quá hẹp so với số chỗ).
+            _dockView = new DockView(dockGroup, _dockVisuals, picture.xMin, picture.xMax);
             _dockView.Render(sim);
 
-            // Board: bàn dựng sẵn trong prefab, chỉ tô lại các đoạn viền thuộc cổng.
+            // Board: dùng art prefab và bố trí số ô, viền, cổng theo màn.
             _board = Object.Instantiate(_boardVisuals.BoardPrefab, _levelRoot);
             _board.name = "Board";
+            _board.SetSize(sim.Board.Width, sim.Board.Height);
+            _board.ApplyBlockedCells(sim.Board.BlockedCells);
             ApplyBoardPose();
             _board.ApplyGates(sim.Board.Gates, _boardVisuals.Palette);
 
             _holes.Bind(sim, dockGroup, holeScale);
+            // Tạo sẵn object dùng trong trận lúc nạp màn (pool giữ qua các màn nên chỉ tạo phần còn thiếu).
+            var pic = sim.Picture;
+            _characters.Prewarm(_pictureVisuals.AgentPrewarm, pic.Columns * (pic.VisibleRows + 2));
+            _holes.Prewarm(Dock.MaxSlotsLimit + 2);
+            _holeEffects.Prewarm(2);
             _picture = new PictureView(sim, _pictureVisuals, _characters, content, _cell, agentScale, seatedScale,
                 Preferences.EntranceAnimation);
             if (_hasViewArea) _picture.SetViewArea(_viewArea);
@@ -215,14 +211,23 @@ namespace HoleOut.Runtime
             float extension = Mathf.Abs((float)(BoardRig.IsHorizontal(drag.Exit.side)
                 ? drag.VisualY - drag.Y : drag.VisualX - drag.X));
             var start = BoardSpace.BoardToWorld(drag.VisualX, drag.VisualY, block.w, block.h, BlockView.DragY);
-            _holes.AddExit(block, _blocks.Take(block.id), drag.Exit.side, start, extension, false);
+            AddExit(block, drag.Exit.side, start, extension, false);
         }
 
         /// <summary>Khối được booster nhấc: block.gx/gy đã là vị trí sát cổng, rig còn ở chỗ cũ.</summary>
         public void NoteLift(BlockData block, GateSide side)
         {
             var start = BoardSpace.BoardToWorld(block.gx, block.gy, block.w, block.h, BlockView.DragY);
-            _holes.AddExit(block, _blocks.Take(block.id), side, start, 0, true);
+            AddExit(block, side, start, 0, true);
+        }
+
+        /// <summary>Khối còn trên bàn sau khi qua cổng là khối 2 lớp vừa phá vành: chỉ hố vành trượt ra, rig khối giữ lại.</summary>
+        void AddExit(BlockData block, GateSide side, Vector3 start, float extension, bool lifted)
+        {
+            if (_sim.Board.Find(block.id) == block)
+                _holes.AddExit(block.LayerHoleId, block, null, side, start, extension, lifted);
+            else
+                _holes.AddExit(block.id, block, _blocks.Take(block.id), side, start, extension, lifted);
         }
 
         /// <summary>Đánh dấu mục tiêu booster đang chờ chạm: khối (nhấc) hoặc hố trên khay (nam châm).</summary>
@@ -245,6 +250,10 @@ namespace HoleOut.Runtime
         /// <summary>Renderer của khối hướng dẫn và cổng cùng màu.</summary>
         public void CollectTutorialFocus(List<Renderer> into) => _blocks?.CollectFocus(into);
 
+        /// <summary>Renderer của một khối cụ thể (và tùy chọn cổng cùng màu) để làm sáng trên lớp tối.</summary>
+        public void CollectBlockFocus(int blockId, bool includeGates, List<Renderer> into) =>
+            _blocks?.CollectBlockFocus(blockId, includeGates, into);
+
         /// <summary>Renderer của một hố và nhóm nhân vật đang chạy về hố đó.</summary>
         public void CollectHoleFocus(int holeId, List<Renderer> into)
         {
@@ -254,6 +263,13 @@ namespace HoleOut.Runtime
 
         /// <summary>Transform của hố trên khay; null nếu không còn rig.</summary>
         public Transform HoleTransform(int holeId) => _holes.TryGet(holeId, out var rig) && rig ? rig.transform : null;
+
+        /// <summary>Điểm treo của booster nam châm phía trên hố; null nếu hố không còn hiện.</summary>
+        public Vector3? MagnetPoint(int holeId)
+        {
+            var hole = HoleTransform(holeId);
+            return hole && hole.gameObject.activeInHierarchy && _runners != null ? _runners.MagnetPoint(hole.position) : (Vector3?)null;
+        }
 
         /// <summary>Vị trí thế giới của chỗ khay sẽ được thêm (chỗ cuối khi khay có thêm một chỗ).</summary>
         public Vector3 NextSlotPosition()
@@ -376,6 +392,7 @@ namespace HoleOut.Runtime
                     case GameEventType.RunnerLanded: _runners.OnLanded(e.Id); PlayCatchFx(e.Value); break;
                     case GameEventType.BlockBlocked: _blocks.PlayDockFull(e.Id); _dockView.PlayFull(Time.time); break;
                     case GameEventType.BlockRevealed: _blocks.PlayReveal(e.Id); break;
+                    case GameEventType.BlockPeeled: _blocks.PlayPeel(e.Id); break;
                 }
             }
         }
@@ -406,7 +423,7 @@ namespace HoleOut.Runtime
             _dockView.RenderFullAlert(Time.time);
             _blocks.Render();
             _holes.Render();
-            _picture.Render(time);
+            _picture.Render(time, _blocks.DraggedColor);
             _runners.Render();
         }
     }

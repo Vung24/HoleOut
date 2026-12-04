@@ -78,7 +78,7 @@ namespace HoleOut.Runtime
                     var finger = _blockOrigin + d;
                     if (block != null && _hasChase)
                     {
-                        float maxX = DragSolver.BoardWidth - block.w, maxY = DragSolver.BoardHeight - block.h;
+                        float maxX = sim.Board.Width - block.w, maxY = sim.Board.Height - block.h;
                         if ((current.x <= 0f && _chase.x < 0f && finger.x < 0f) || (current.x >= maxX && _chase.x > maxX && finger.x > maxX)) current.x = _chase.x;
                         if ((current.y <= 0f && _chase.y < 0f && finger.y < 0f) || (current.y >= maxY && _chase.y > maxY && finger.y > maxY)) current.y = _chase.y;
                     }

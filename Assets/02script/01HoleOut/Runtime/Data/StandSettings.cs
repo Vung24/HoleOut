@@ -16,6 +16,9 @@ namespace HoleOut.Runtime
         public float waitingHeight = 0.6f;
         [Range(0, 30), Tooltip("Góc ngả người về phía khay chờ khi đang ngóng (độ).")]
         public float waitingLean = 10f;
+        [Range(0, 1), Tooltip("Người chơi đang kéo khối cùng màu: con đang ngóng (chưa có hố) bật lên mức đứng này, "
+            + "đứng thẳng nhìn về khay và nhún như đã có hố; thả khối thì ngồi về mức ngóng. 0 = tắt.")]
+        public float dragHopeHeight = 1f;
 
         [Min(1), Tooltip("Độ cứng lò xo khi bật dậy/ngồi xuống: lớn thì nhanh.")]
         public float springStiffness = 170f;

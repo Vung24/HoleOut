@@ -85,9 +85,9 @@ namespace HoleOut.EditorTools
         /// <summary>Ô trống đầu tiên trên bàn của đợt cho khối cỡ w×h; null nếu bàn đầy.</summary>
         public Vector2Int? FreeSpot(WaveData wave, BlockData b)
         {
-            for (int y = 0; y + b.h <= DragSolver.BoardHeight; y++)
-                for (int x = 0; x + b.w <= DragSolver.BoardWidth; x++)
-                    if (DragSolver.Free(b, x, y, wave.blocks)) return new Vector2Int(x, y);
+            for (int y = 0; y + b.h <= Data.boardHeight; y++)
+                for (int x = 0; x + b.w <= Data.boardWidth; x++)
+                    if (DragSolver.Free(b, x, y, wave.blocks, width: Data.boardWidth, height: Data.boardHeight, blocked: Data.blockedCells)) return new Vector2Int(x, y);
             return null;
         }
 
