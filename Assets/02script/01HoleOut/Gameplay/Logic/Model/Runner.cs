@@ -24,13 +24,13 @@ namespace HoleOut.Core
         /// <summary>Thời gian bay của từng kiểu nhảy.</summary>
         public double[] DiveDurations = { .44, .42, .5, .46, .44, .44, .46, .46, .44, .48, .5 };
         /// <summary>Nam châm: thời gian nhân vật bay từ tranh lên treo dưới nam châm.</summary>
-        public double MagnetRise = 0.5;
+        public double MagnetRise = 0.42;
         /// <summary>Nam châm: cả nhóm treo chờ một nhịp trước khi thả con đầu tiên.</summary>
-        public double MagnetHang = 0.2;
+        public double MagnetHang = 0.12;
         /// <summary>Nam châm: khoảng cách giữa hai lần thả liên tiếp vào cùng một hố.</summary>
-        public double MagnetDropGap = 0.12;
+        public double MagnetDropGap = 0.035;
         /// <summary>Nam châm: thời gian rơi từ nam châm xuống đáy hố.</summary>
-        public double MagnetDrop = 0.3;
+        public double MagnetDrop = 0.2;
 
         public const int EntryLanes = 8;
         public const double LaneGap = 0.04;
@@ -60,6 +60,8 @@ namespace HoleOut.Core
         public bool Tripped;
         /// <summary>Được nam châm hút: bay lên treo dưới nam châm rồi được thả xuống hố, không cần lối trống trong tranh.</summary>
         public bool Lifted;
+        /// <summary>Nam châm: chỗ của nhân vật trong cụm treo (0 = giữa cụm). Con ở rìa được thả trước.</summary>
+        public int MagnetSlot;
         internal bool TripRolled;
         public double DispatchedAt;
         public double StartDelay;

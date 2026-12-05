@@ -396,6 +396,7 @@ namespace HoleOut.Core
                 if (Runners.Count >= MaxRunnersTotal || CountRunners(h.Id) >= MaxRunnersPerHole) break;
                 var (col, w) = cells.Dequeue();
                 var runner = PlanMagnetRunner(col, w, h);
+                runner.MagnetSlot = cells.Count;
                 _magnetCells.Remove(Picture.Index(col, w));
                 Picture.Remove(col, w);
                 h.Held--;
