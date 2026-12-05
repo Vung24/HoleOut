@@ -78,10 +78,11 @@ namespace HoleOut.Core
             if (solution != null && solution.HasSteps)
             {
                 fromSolution = new List<int>();
+                var seen = new HashSet<int>();
                 foreach (var st in solution.steps)
                 {
                     if (st.kind != SolutionStepKind.Exit) continue;
-                    int idx = model.IndexOfBlockId(st.block);
+                    int idx = seen.Add(st.block) ? model.IndexOfBlockId(st.block) : model.IndexOfInnerBlockId(st.block);
                     if (idx < 0) { report.notes.Add($"Lời giải nhắc khối {st.block} không có trong màn."); fromSolution = null; break; }
                     fromSolution.Add(idx);
                 }
@@ -289,7 +290,7 @@ namespace HoleOut.Core
                 {
                     if (b == target || !BoardReach.CanExit(b, board, level.gates, width: level.boardWidth, height: level.boardHeight, blocked: level.blockedCells)) continue;
                     step.directBlocks++;
-                    int j = model.IndexOfBlockId(b.id);
+                    int j = model.CurrentIndexOf(s, b.id);
                     if (!choices.Contains(j)) continue;
                     if (oracle.CanWin(model.Launch(s, j), options.OracleBudget) != WinVerdict.Lose) continue;
                     step.baitBlocks++;
@@ -314,8 +315,22 @@ namespace HoleOut.Core
                 var blockers = new HashSet<int>();
                 foreach (var move in moves) blockers.Add(move.Block);
                 step.unlockBlockers = blockers.Count;
-                board.Remove(target);
-                BlockBoard.ThawAfterExit(board);
+                if (target.Layered)
+                {
+                    var exit = BoardReach.ExitPath(target, board, level.gates, width: level.boardWidth, height: level.boardHeight, blocked: level.blockedCells);
+                    if (exit.HasValue && exit.Value.path.Count > 0)
+                    {
+                        var last = exit.Value.path[exit.Value.path.Count - 1];
+                        target.gx = last.x;
+                        target.gy = last.y;
+                    }
+                    target.PeelLayer();
+                }
+                else
+                {
+                    board.Remove(target);
+                    BlockBoard.ThawAfterExit(board);
+                }
                 model.LaunchInPlace(s, id);
             }
             report.boardAnalyzed = true;

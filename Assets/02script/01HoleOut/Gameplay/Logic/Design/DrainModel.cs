@@ -75,9 +75,13 @@ namespace HoleOut.Core
         public readonly CellOrder Order;
         public readonly int Columns, Rows, VisibleRows, Slots;
         public readonly bool Windowed;
-        /// <summary>Mọi khối của mọi đợt, theo thứ tự đợt rồi thứ tự trong đợt.</summary>
+        /// <summary>Mọi lượt đưa khối ra của mọi đợt (khối 2 lớp tách thành hai lượt: vành rồi thân).</summary>
         public readonly List<BlockData> Blocks = new List<BlockData>();
         public readonly List<int> BlockWave = new List<int>();
+        /// <summary>Chỉ số lượt bắt buộc phải ra trước (vành của khối 2 lớp); -1 nếu không có.</summary>
+        public readonly List<int> Prerequisite = new List<int>();
+        /// <summary>True với lượt phá vành khối 2 lớp: khối còn ở lại bàn nên không làm giảm băng.</summary>
+        public readonly List<bool> IsOuterLayer = new List<bool>();
         public int BlockCount => Blocks.Count;
         public int WaveCount { get; }
 
@@ -114,8 +118,34 @@ namespace HoleOut.Core
                 {
                     var copy = b.Copy();
                     copy.color = Canonical(copy.color);
-                    Blocks.Add(copy);
-                    BlockWave.Add(wi);
+                    if (copy.Layered)
+                    {
+                        string innerColor = Canonical(copy.innerColor);
+                        int innerCap = copy.innerCapacity;
+                        copy.innerColor = null;
+                        copy.innerCapacity = 0;
+                        int outerIndex = Blocks.Count;
+                        Blocks.Add(copy);
+                        BlockWave.Add(wi);
+                        Prerequisite.Add(-1);
+                        IsOuterLayer.Add(true);
+
+                        var inner = copy.Copy();
+                        inner.color = innerColor;
+                        inner.capacity = innerCap;
+                        inner.ice = 0;
+                        Blocks.Add(inner);
+                        BlockWave.Add(wi);
+                        Prerequisite.Add(outerIndex);
+                        IsOuterLayer.Add(false);
+                    }
+                    else
+                    {
+                        Blocks.Add(copy);
+                        BlockWave.Add(wi);
+                        Prerequisite.Add(-1);
+                        IsOuterLayer.Add(false);
+                    }
                 }
             WaveCount = level.waves.Count;
             if (Blocks.Count > MaxBlocks) throw new ArgumentException($"Màn có {Blocks.Count} khối, mô hình hỗ trợ tối đa {MaxBlocks}.");
@@ -153,6 +183,22 @@ namespace HoleOut.Core
             return -1;
         }
 
+        /// <summary>Chỉ số lượt của thân khối 2 lớp có mã <paramref name="id"/>; -1 nếu không phải khối 2 lớp.</summary>
+        public int IndexOfInnerBlockId(int id)
+        {
+            for (int i = 0; i < Blocks.Count; i++) if (Blocks[i].id == id && Prerequisite[i] >= 0) return i;
+            return -1;
+        }
+
+        /// <summary>Chỉ số lượt kế tiếp chưa ra của khối <paramref name="id"/> tại trạng thái <paramref name="s"/>.</summary>
+        public int CurrentIndexOf(DrainState s, int id)
+        {
+            for (int i = 0; i < Blocks.Count; i++)
+                if (Blocks[i].id == id && !s.IsLaunched(i) && (Prerequisite[i] < 0 || s.IsLaunched(Prerequisite[i])))
+                    return i;
+            return -1;
+        }
+
         public DrainState Initial()
         {
             var s = new DrainState { Cells = (string[])_initial.Clone(), Remaining = _initial.Length };
@@ -167,7 +213,7 @@ namespace HoleOut.Core
             return -1;
         }
 
-        /// <summary>Các khối người chơi có thể đưa ra lúc này (chỉ xét số và băng, không xét đường đi).</summary>
+        /// <summary>Các khối người chơi có thể đưa ra lúc này (chỉ xét số, lớp và băng, không xét đường đi).</summary>
         public void Choices(DrainState s, List<int> into)
         {
             into.Clear();
@@ -175,23 +221,27 @@ namespace HoleOut.Core
             int wave = CurrentWave(s);
             int exited = LaunchedInWave(s, wave);
             for (int i = 0; i < Blocks.Count; i++)
-                if (BlockWave[i] == wave && !s.IsLaunched(i) && Blocks[i].ice <= exited) into.Add(i);
+                if (BlockWave[i] == wave && !s.IsLaunched(i) &&
+                    (Prerequisite[i] < 0 || s.IsLaunched(Prerequisite[i])) &&
+                    Blocks[i].ice <= exited)
+                    into.Add(i);
         }
 
         public bool CanLaunch(DrainState s, int block) =>
             s.Status == DrainStatus.Playing && s.Dock.Count < Slots && block >= 0 && block < Blocks.Count &&
             !s.IsLaunched(block) && BlockWave[block] == CurrentWave(s) &&
+            (Prerequisite[block] < 0 || s.IsLaunched(Prerequisite[block])) &&
             Blocks[block].ice <= LaunchedInWave(s, BlockWave[block]);
 
         /// <summary>
-        /// Số khối của đợt đã rời bàn. Mỗi lần rời bàn làm mọi khối băng cùng đợt giảm một lớp
-        /// (<see cref="BlockBoard.ThawAfterExit"/>), nên khối hết băng khi số này đạt số lớp ban đầu.
+        /// Số khối của đợt đã rời hẳn bàn (không tính lượt phá vành khối 2 lớp). Mỗi lần rời bàn làm mọi khối băng
+        /// cùng đợt giảm một lớp (<see cref="BlockBoard.ThawAfterExit"/>), nên khối hết băng khi số này đạt số lớp ban đầu.
         /// </summary>
         int LaunchedInWave(DrainState s, int wave)
         {
             int n = 0;
             for (int i = 0; i < Blocks.Count; i++)
-                if (BlockWave[i] == wave && s.IsLaunched(i)) n++;
+                if (BlockWave[i] == wave && !IsOuterLayer[i] && s.IsLaunched(i)) n++;
             return n;
         }
 

@@ -84,5 +84,35 @@ namespace HoleOut.Tests
 
             Assert.IsFalse(SolutionBuilder.Build(level, new[] { 1, 2 }).Success, "thân còn trên bàn nên thứ tự thiếu lượt thứ hai không đủ");
         }
+
+        [Test]
+        public void DrainModelAndAnalyzer_HandleLayeredBlockOuterThenInner_AndOnlyInnerThawsIce()
+        {
+            var level = LayeredLevel();
+            var model = new DrainModel(level);
+            Assert.AreEqual(3, model.BlockCount, "1 khối 2 lớp tách thành vành + thân, cùng khối băng = 3 lượt");
+
+            var choices = new List<int>();
+            var s = model.Initial();
+            model.Choices(s, choices);
+            CollectionAssert.AreEqual(new[] { model.IndexOfBlockId(1) }, choices, "chỉ được phá vành trước; thân chưa lộ và khối 2 còn băng");
+
+            model.LaunchInPlace(s, model.IndexOfBlockId(1));
+            model.Choices(s, choices);
+            CollectionAssert.AreEqual(new[] { model.IndexOfInnerBlockId(1) }, choices, "phá vành không tan băng nên chỉ còn thân khối 1");
+
+            model.LaunchInPlace(s, model.IndexOfInnerBlockId(1));
+            model.Choices(s, choices);
+            CollectionAssert.AreEqual(new[] { model.IndexOfBlockId(2) }, choices, "thân rời bàn mới tan băng khối 2");
+
+            model.LaunchInPlace(s, model.IndexOfBlockId(2));
+            Assert.AreEqual(DrainStatus.Won, s.Status);
+
+            var built = SolutionBuilder.Build(level, new[] { 1, 1, 2 });
+            Assert.IsTrue(built.Success, built.Error);
+            var report = DifficultyAnalyzer.Analyze(level, built.Solution, new DifficultyOptions());
+            Assert.IsTrue(report.solvable && report.robust && report.boardAnalyzed,
+                $"solvable={report.solvable}, robust={report.robust}, board={report.boardAnalyzed} ({report.boardError})");
+        }
     }
 }
