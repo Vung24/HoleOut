@@ -108,6 +108,13 @@ namespace HoleOut.Runtime
         public float TrayDepth => _source.dockTrayDepth;
         public float TrayEdgePad => _source.dockTrayEdgePad;
         public float FlightHeight => _source.dockFlightHeight;
+        public float FlightTilt => _source.holeFlightTilt;
+        public int FlightSpin => _source.holeFlightSpin;
+        public float SlamSquash => _source.holeSlamSquash;
+        public float SlamDip => _source.dockSlamDip;
+        public int SlamDust => _source.holeSlamDust;
+        public float SlamDustSpeed => _source.holeSlamDustSpeed;
+        public float SlamNeighborPunch => _source.holeSlamNeighborPunch;
         public Color WarnColor => _source.dockWarnColor;
         public float WarnStrength => _source.dockWarnStrength;
         public float FullAlertDuration => _source.dockFullAlertDuration;
@@ -120,5 +127,6 @@ namespace HoleOut.Runtime
         public float ExitChipSpeed => _source.exitChipSpeed;
         public float ExitChipSize => _source.exitChipSize;
         public ParticleSystem ExitChipsPrefab => _source.exitChipsPrefab;
+        public GateSuctionSettings GateSuction => _source.gateSuction;
     }
 }

@@ -130,6 +130,9 @@ namespace HoleOut.Runtime
             _levelRoot.SetParent(_root, false);
             _pictureGroup = Group("Picture", _levelRoot);
             var dockGroup = Group("Dock", _levelRoot);
+            // Khay chờ giãn chiều sâu theo BoardSpace để bù góc camera; khay và hốc đặt theo tọa độ chưa giãn bên trong nhóm.
+            dockGroup.localPosition = BoardSpace.DockPosition;
+            dockGroup.localScale = new Vector3(1, 1, BoardSpace.DockStretch);
 
             // Picture: khay đứng yên, nội dung tranh cuộn trong gốc riêng.
             var picture = PictureTrayBounds();
@@ -275,7 +278,7 @@ namespace HoleOut.Runtime
         public Vector3 NextSlotPosition()
         {
             int count = _sim.Dock.SlotCount + 1;
-            return BoardSpace.ToWorld(_sim.Layout.DockSlot(count - 1, count), 0.01f);
+            return BoardSpace.DockToWorld(_sim.Layout.DockSlot(count - 1, count), 0.01f);
         }
 
         /// <summary>Id hố đã đáp lên khay nằm dưới tia chạm; -1 nếu không trúng.</summary>
@@ -385,7 +388,7 @@ namespace HoleOut.Runtime
                 switch (e.Type)
                 {
                     case GameEventType.HoleLaunched: _holes.OnLaunched(e.Id); break;
-                    case GameEventType.HoleDocked: _holes.OnDocked(e.Id); break;
+                    case GameEventType.HoleDocked: _holes.OnDocked(e.Id); _dockView.PlayLand(e.Value, Time.time); PlaySlamFx(e.Id); break;
                     case GameEventType.HoleClosing: _picture.Cheer(_holes.ColorOf(e.Id), Time.time); _holes.OnClosing(e.Id); break;
                     case GameEventType.HoleReleased: PlayCompleteFx(e.Id); _holes.OnReleased(e.Id); break;
                     case GameEventType.RunnerDispatched: FlinchAround(e.Id); _runners.OnDispatched(e.Id); break;
@@ -408,6 +411,11 @@ namespace HoleOut.Runtime
         void PlayCompleteFx(int holeId)
         {
             if (_holes.TryGet(holeId, out var rig)) _holeEffects.PlayComplete(rig, _holes.ColorOf(holeId));
+        }
+
+        void PlaySlamFx(int holeId)
+        {
+            if (_holes.TryGet(holeId, out var rig)) _holeEffects.PlaySlam(rig, _holes.ColorOf(holeId), _holes.Scale);
         }
 
         void PlayCatchFx(int holeId)

@@ -22,6 +22,18 @@ namespace HoleOut.Runtime
         // Vận tốc đầu khi thân bắt đầu qua cổng, theo tỉ lệ vận tốc trung bình (0 = đứng yên rồi mới tăng tốc).
         const float ExitCarry = 0.45f;
 
+        // Đường bay lên khay (theo Timer 0 → 1): bật khỏi cổng → bay vòng như đĩa ném → khựng lấy đà trên hốc → đập xuống.
+        const float LaunchEnd = 0.2f, ArcEnd = 0.64f, SlamStart = 0.8f;
+        // Độ cao (theo FlightHeight): đỉnh cú bật, độ phồng thêm của vòng bay, phần nhích lên lúc lấy đà.
+        const float LaunchRise = 0.5f, LaunchReach = 0.12f, ArcBump = 0.45f, WindUpLift = 0.16f;
+        // Cỡ hố lúc bật xong (giữa cỡ cất cánh và cỡ chuẩn).
+        const float LaunchSize = 0.86f;
+        // Nén/giãn theo trục đứng: giãn khi bật lên, nén lấy đà, giãn khi lao xuống.
+        const float LaunchStretch = 0.28f, WindUpSquash = 0.16f, SlamStretch = 0.26f;
+        // Nảy đàn hồi sau cú đập: tần số, độ tắt dần, thời lượng (giây).
+        const float LandFrequency = 26f, LandDamping = 9f, LandDuration = 0.5f;
+        const float HopDuration = 0.2f;
+
         sealed class BlockExit
         {
             public BoardBlockRig Rig;
@@ -34,14 +46,17 @@ namespace HoleOut.Runtime
             public Vector3 LiftFrom;
             /// <summary>Khối đang thoát: dùng hình dạng ô để biết chỗ nào trên mặt cắt cổng có thân khối.</summary>
             public BlockData Block;
-            /// <summary>Bề dài thân theo hướng ra (ô).</summary>
+            /// <summary>Bề dài thân theo hướng ra (ô) và bề ngang thân dọc theo miệng cổng (ô).</summary>
             public int Length;
+            public int WidthCells;
             /// <summary>Mặt cắt ở mép ngoài cổng: tâm, hướng ra, nửa bề ngang cổng, bề cao thân (vector thế giới).</summary>
             public Vector3 Gate, Outward, Across, Height;
             /// <summary>Quãng thân đã đi qua mặt cắt (thế giới) ở frame trước, để phát mảnh theo phần mới qua.</summary>
             public float Crossed;
             public string ColorKey;
             public MaterialPropertyBlock Look;
+            public bool SuctionStarted;
+            public GateSuctionFx Suction;
         }
 
         readonly DockVisuals _visuals;
@@ -51,6 +66,10 @@ namespace HoleOut.Runtime
         readonly Dictionary<int, HoleRig> _holes = new Dictionary<int, HoleRig>();
         readonly Dictionary<int, BlockExit> _exits = new Dictionary<int, BlockExit>();
         readonly Dictionary<int, string> _holeColors = new Dictionary<int, string>();
+        /// <summary>Lúc hố đập xuống khay (để nén bẹp rồi nảy) và lúc hố đậu cạnh bị dội nảy lên.</summary>
+        readonly Dictionary<int, float> _landedAt = new Dictionary<int, float>();
+        readonly Dictionary<int, float> _hopAt = new Dictionary<int, float>();
+        readonly Quaternion _baseRotation;
 
         GameSimulation _sim;
         Transform _parent;
@@ -74,6 +93,7 @@ namespace HoleOut.Runtime
                 holeSize = smr.sharedMesh.bounds.size.x * rel.lossyScale.x;
             }
             UnitScale = 1 / Mathf.Max(0.01f, holeSize);
+            _baseRotation = hole.transform.localRotation;
         }
 
         public void Bind(GameSimulation sim, Transform parent, float scale)
@@ -88,6 +108,8 @@ namespace HoleOut.Runtime
             foreach (var h in _holes.Values) ReleaseRig(h);
             _holes.Clear();
             _holeColors.Clear();
+            _landedAt.Clear();
+            _hopAt.Clear();
             _exits.Clear();
             _sim = null;
             _parent = null;
@@ -116,6 +138,7 @@ namespace HoleOut.Runtime
                 _ => Vector3.right
             });
             int length = BoardRig.IsHorizontal(side) ? block.h : block.w;
+            int widthCells = BoardRig.IsHorizontal(side) ? block.w : block.h;
             // Đưa cả thân khối qua hẳn mặt cắt ở mép ngoài cổng; phần qua tới đâu vụn tới đó.
             float distance = ((length - extension) * BoardSpace.BoardCell + BoardRig.Margin) * BoardSpace.Scale;
             var end = start + direction * distance;
@@ -137,10 +160,11 @@ namespace HoleOut.Runtime
                 Rig = rig, Start = start, End = end, HoleOffset = offset, Scale = scale, Lifted = lifted, LiftFrom = from,
                 Block = block,
                 Length = length,
+                WidthCells = widthCells,
                 Gate = start + direction * (((length * 0.5f - extension) * BoardSpace.BoardCell + BoardRig.Margin) * BoardSpace.Scale),
                 Outward = direction,
                 Across = BoardSpace.LeanRotation * (BoardRig.IsHorizontal(side) ? Vector3.right : Vector3.forward)
-                         * ((BoardRig.IsHorizontal(side) ? block.w : block.h) * 0.5f * BoardSpace.BoardCell * BoardSpace.Scale),
+                         * (widthCells * 0.5f * BoardSpace.BoardCell * BoardSpace.Scale),
                 Height = BoardSpace.LeanRotation * Vector3.up * (0.3f * BoardSpace.BoardCell * BoardSpace.Scale),
                 ColorKey = block.color,
                 Look = ChipLook(rig, block.color)
@@ -183,8 +207,16 @@ namespace HoleOut.Runtime
         {
             if (!_holes.TryGetValue(id, out var rig)) return;
             rig.Open();
-            // Đáp xuống hốc: nảy cùng nhịp với cú rung HoleDocked.
-            rig.Punch();
+            // Đập xuống hốc: nén bẹp rồi nảy đàn hồi, cùng nhịp với cú rung HoleDocked; hố đậu ngay cạnh bị dội nảy lên.
+            float now = Time.time;
+            _landedAt[id] = now;
+            var landed = _sim.Dock.FindDocked(id);
+            if (landed == null) return;
+            // Khung bay cuối còn ở trên hốc: đặt ngay vào hốc để bụi và cú nén phát đúng chỗ.
+            rig.transform.position = BoardSpace.DockToWorld(_sim.Layout.DockSlot(landed.SlotIndex, _sim.Dock.SlotCount), 0.02f);
+            if (_visuals.SlamNeighborPunch <= 0) return;
+            foreach (var h in _sim.Dock.Docked)
+                if (h.State == HoleState.Docked && Mathf.Abs(h.SlotIndex - landed.SlotIndex) == 1) _hopAt[h.Id] = now;
         }
 
         public void OnClosing(int id) { if (_holes.TryGetValue(id, out var rig)) rig.Close(); }
@@ -195,6 +227,8 @@ namespace HoleOut.Runtime
             ReleaseRig(rig);
             _holes.Remove(id);
             _holeColors.Remove(id);
+            _landedAt.Remove(id);
+            _hopAt.Remove(id);
         }
 
         // ───────────── Vẽ mỗi frame ─────────────
@@ -209,10 +243,12 @@ namespace HoleOut.Runtime
         void Place(Hole h, int slots)
         {
             if (!_holes.TryGetValue(h.Id, out var rig)) return;
-            var slot = BoardSpace.ToWorld(_sim.Layout.DockSlot(h.SlotIndex, slots), 0.02f);
+            var slot = BoardSpace.DockToWorld(_sim.Layout.DockSlot(h.SlotIndex, slots), 0.02f);
             _exits.TryGetValue(h.Id, out var exit);
             float scale = 1;
             Vector3 pos = slot;
+            var squash = Vector3.one;
+            var rotation = _baseRotation;
             if (h.State == HoleState.Flying)
             {
                 if (exit != null && exit.Lifted && h.Timer < h.SlideStart)
@@ -230,6 +266,19 @@ namespace HoleOut.Runtime
                     float handoff = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(BlockHandoffStart, 1, slide));
                     if (exit != null)
                     {
+                        if (!exit.SuctionStarted)
+                        {
+                            exit.SuctionStarted = true;
+                            // Dùng màu của hố (giữ đúng màu vành khi khối 2 lớp vừa bóc lớp ngoài).
+                            exit.Suction = _effects.BeginGateSuction(
+                                h.Color,
+                                exit.Gate,
+                                exit.Outward,
+                                exit.Height.normalized,
+                                exit.WidthCells,
+                                BoardSpace.BoardCell * BoardSpace.Scale,
+                                BoardRig.Margin * BoardSpace.Scale);
+                        }
                         // Lao ra: giữ đà từ cú kéo rồi tăng tốc bị hút qua cổng (không khựng lại lúc buông).
                         float travel = slide * (ExitCarry + (1 - ExitCarry) * slide);
                         pos = Vector3.Lerp(exit.Start, exit.End, travel) + exit.HoleOffset;
@@ -247,12 +296,8 @@ namespace HoleOut.Runtime
                 else
                 {
                     FinishExit(exit);
-                    float t = Mathf.Clamp01((float)h.Timer);
-                    float travel = Mathf.SmoothStep(0, 1, t);
                     var from = exit != null ? exit.End + exit.HoleOffset : slot;
-                    float arc = 4 * t * (1 - t);
-                    pos = Vector3.Lerp(from, slot, travel) + Vector3.up * (_visuals.FlightHeight * arc * arc);
-                    scale = Mathf.Lerp(HoleTakeoffScale, 1, travel);
+                    AirPose(from, slot, Mathf.Clamp01((float)h.Timer), out pos, out scale, out squash, out rotation);
                 }
             }
             else
@@ -260,7 +305,12 @@ namespace HoleOut.Runtime
                 FinishExit(exit);
                 _exits.Remove(h.Id);
                 // Khay đổi số chỗ (booster thêm chỗ): hố đang đậu trượt êm sang chỗ mới thay vì nhảy.
-                pos = Vector3.Lerp(rig.transform.position, slot, 1 - Mathf.Exp(-SlideRate * Time.deltaTime));
+                bool landing = LandSquash(h.Id, out squash);
+                float hop = Hop(h.Id);
+                // Đang đập xuống hoặc bị dội: bám đúng hốc (không trượt dần), để cú đập dứt khoát.
+                pos = landing || hop > 0
+                    ? slot + Vector3.up * hop
+                    : Vector3.Lerp(rig.transform.position, slot, 1 - Mathf.Exp(-SlideRate * Time.deltaTime));
                 if (h.State == HoleState.Closing)
                 {
                     float t = (float)h.Timer;
@@ -270,8 +320,99 @@ namespace HoleOut.Runtime
             }
             if (_targeting && h.State == HoleState.Docked) scale *= 1 + 0.07f * Mathf.Sin(Time.time * 8 + h.SlotIndex);
             rig.transform.position = pos;
+            rig.transform.localRotation = rotation;
             rig.SetCount(h.RemainingCapacity);
-            rig.transform.localScale = Vector3.one * Scale * scale * rig.CatchScale(_visuals.CatchPunch);
+            rig.transform.localScale = squash * (Scale * scale * rig.CatchScale(_visuals.CatchPunch));
+        }
+
+        /// <summary>
+        /// Tư thế hố trên đường bay lên khay theo tiến độ <paramref name="t"/> (0 → 1):
+        /// bật khỏi cổng (giãn dọc) → bay vòng tới trên hốc, xoay quanh trục đứng và nghiêng theo đà như đĩa ném
+        /// → khựng lại, nhích lên và nén lấy đà → lao thẳng xuống hốc, tăng tốc và giãn dọc.
+        /// </summary>
+        void AirPose(Vector3 from, Vector3 slot, float t, out Vector3 pos, out float size, out Vector3 squash, out Quaternion rotation)
+        {
+            float height = _visuals.FlightHeight;
+            var up = Vector3.up;
+            var launchTop = Vector3.Lerp(from, slot, LaunchReach) + up * (height * LaunchRise);
+            var apex = slot + up * height;
+            var windUp = apex + up * (height * WindUpLift);
+            float stretch, tilt = 0, spin = 360f * _visuals.FlightSpin;
+            if (t < LaunchEnd)
+            {
+                float k = t / LaunchEnd;
+                float e = 1 - (1 - k) * (1 - k) * (1 - k);
+                pos = Vector3.Lerp(from, launchTop, e);
+                size = Mathf.Lerp(HoleTakeoffScale, LaunchSize, e);
+                stretch = LaunchStretch * (1 - k);
+                spin = 0;
+            }
+            else if (t < ArcEnd)
+            {
+                float k = (t - LaunchEnd) / (ArcEnd - LaunchEnd);
+                float m = BoardSpace.Smooth(k);
+                pos = Vector3.Lerp(launchTop, apex, m) + up * (height * ArcBump * Mathf.Sin(Mathf.PI * k));
+                size = Mathf.Lerp(LaunchSize, 1, m);
+                stretch = 0;
+                spin *= m;
+                // Ngóc mép trước khi lên, chúc mép trước khi xuống; về phẳng ở hai đầu.
+                tilt = -_visuals.FlightTilt * Mathf.Sin(2 * Mathf.PI * k);
+            }
+            else if (t < SlamStart)
+            {
+                float k = BoardSpace.Smooth((t - ArcEnd) / (SlamStart - ArcEnd));
+                pos = Vector3.Lerp(apex, windUp, k);
+                size = 1;
+                stretch = -WindUpSquash * k;
+            }
+            else
+            {
+                float k = (t - SlamStart) / (1 - SlamStart);
+                pos = Vector3.Lerp(windUp, slot, k * k);
+                size = 1;
+                // Bung từ tư thế nén sang giãn dọc thật nhanh lúc lao xuống.
+                stretch = Mathf.Lerp(-WindUpSquash, SlamStretch, Mathf.Clamp01(k * 3));
+            }
+            squash = Squash(stretch);
+            // Xoay và nghiêng tính trong hệ cha của hố (khay có thể nằm dưới gốc nghiêng).
+            var travel = slot - from;
+            travel.y = 0;
+            var tiltAxis = travel.sqrMagnitude > 1e-6f ? Vector3.Cross(up, travel.normalized) : Vector3.right;
+            var localUp = up;
+            if (_parent)
+            {
+                tiltAxis = _parent.InverseTransformDirection(tiltAxis);
+                localUp = _parent.InverseTransformDirection(up);
+            }
+            rotation = Quaternion.AngleAxis(tilt, tiltAxis) * Quaternion.AngleAxis(spin, localUp) * _baseRotation;
+        }
+
+        /// <summary>Giãn dọc <paramref name="stretch"/> (âm = nén); bề ngang bù lại để giữ cảm giác cùng khối lượng.</summary>
+        static Vector3 Squash(float stretch)
+        {
+            float xz = 1 - stretch * 0.5f;
+            return new Vector3(xz, 1 + stretch, xz);
+        }
+
+        /// <summary>Nén bẹp ngay lúc đập xuống khay rồi nảy đàn hồi tắt dần về cỡ chuẩn.</summary>
+        bool LandSquash(int id, out Vector3 squash)
+        {
+            squash = Vector3.one;
+            if (!_landedAt.TryGetValue(id, out float at)) return false;
+            float dt = Time.time - at;
+            if (dt >= LandDuration) { _landedAt.Remove(id); return false; }
+            float wave = Mathf.Cos(LandFrequency * dt) * Mathf.Exp(-LandDamping * dt);
+            squash = Squash(-_visuals.SlamSquash * wave);
+            return true;
+        }
+
+        /// <summary>Độ nảy lên của hố đậu cạnh khi hố bên cạnh đập xuống.</summary>
+        float Hop(int id)
+        {
+            if (!_hopAt.TryGetValue(id, out float at)) return 0;
+            float k = (Time.time - at) / HopDuration;
+            if (k >= 1) { _hopAt.Remove(id); return 0; }
+            return _visuals.SlamNeighborPunch * Mathf.Sin(Mathf.PI * k);
         }
 
         /// <summary>Renderer của các hố đã đáp lên khay (mục tiêu nam châm, để làm sáng trên lớp tối).</summary>
@@ -311,7 +452,8 @@ namespace HoleOut.Runtime
                 var center = rig.transform.position;
                 if (!new Plane(Vector3.up, center).Raycast(ray, out float enter)) continue;
                 var hit = ray.GetPoint(enter);
-                float d = Vector2.Distance(new Vector2(hit.x, hit.z), new Vector2(center.x, center.z));
+                // Hố trên khay giãn theo Z cùng khay: đo khoảng cách theo tọa độ chưa giãn.
+                float d = Vector2.Distance(new Vector2(hit.x, hit.z / BoardSpace.DockStretch), new Vector2(center.x, center.z / BoardSpace.DockStretch));
                 if (d < bestDistance) { bestDistance = d; best = h.Id; }
             }
             return best;
@@ -354,7 +496,13 @@ namespace HoleOut.Runtime
 
         static void FinishExit(BlockExit exit)
         {
-            if (exit == null || !exit.Rig) return;
+            if (exit == null) return;
+            if (exit.Suction)
+            {
+                exit.Suction.EndSuction();
+                exit.Suction = null;
+            }
+            if (!exit.Rig) return;
             // Chỉ ẩn: rig khối nằm dưới gốc màn và được hủy cùng màn, tránh Destroy giữa trận.
             exit.Rig.gameObject.SetActive(false);
             exit.Rig = null;

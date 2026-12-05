@@ -91,6 +91,20 @@ namespace HoleOut.Runtime
         public float dockSocketFill = 0.72f;
         [Min(0), Tooltip("Độ nhấc tối đa của hố trên đường bay vào khay chờ.")]
         public float dockFlightHeight = 0.9f;
+        [Range(0, 60), Tooltip("Góc nghiêng tối đa của hố khi bay vòng như đĩa ném (độ). 0 = bay phẳng.")]
+        public float holeFlightTilt = 22f;
+        [Range(0, 3), Tooltip("Số vòng hố xoay quanh trục đứng trên đường bay (số nguyên để hố đáp xuống đúng chiều số đếm).")]
+        public int holeFlightSpin = 1;
+        [Range(0, 0.6f), Tooltip("Độ nén bẹp của hố lúc đập xuống khay (rồi nảy đàn hồi về cỡ chuẩn). 0 = không nén.")]
+        public float holeSlamSquash = 0.34f;
+        [Min(0), Tooltip("Độ lún của hốc trên khay khi hố đập xuống (đơn vị thế giới).")]
+        public float dockSlamDip = 0.07f;
+        [Range(0, 40), Tooltip("Số hạt bụi tỏa sát mặt khay khi hố đập xuống. 0 = tắt.")]
+        public int holeSlamDust = 16;
+        [Min(0), Tooltip("Tốc độ tỏa ra của bụi khi hố đập xuống khay.")]
+        public float holeSlamDustSpeed = 3.2f;
+        [Range(0, 0.4f), Tooltip("Biên độ nảy của các hố đang đậu ngay cạnh khi một hố đập xuống. 0 = tắt.")]
+        public float holeSlamNeighborPunch = 0.06f;
         [Tooltip("Màu hốc trống cuối cùng ửng lên khi khay chỉ còn một chỗ.")]
         public Color dockWarnColor = new Color(0.55f, 0.14f, 0.2f);
         [Range(0, 1), Tooltip("Mức ửng màu cảnh báo tối đa. 0 = tắt.")]
@@ -117,6 +131,8 @@ namespace HoleOut.Runtime
         public float exitChipSize = 0.22f;
         [Tooltip("Hệ hạt mảnh vụn mesh hộp (Assets/03prefab/Gameplay/ExitChips); mỗi màu khối một bản, nhận bộ màu mặt của khối.")]
         public ParticleSystem exitChipsPrefab;
+        [Tooltip("Hiệu ứng hút khối qua cổng (quầng miệng cổng, tia gai khe cắt, vệt tốc độ và hạt sáng hội tụ).")]
+        public GateSuctionSettings gateSuction = new GateSuctionSettings();
 
         [Header("Chữ")]
         public TMP_FontAsset font;

@@ -426,7 +426,8 @@ namespace HoleOut.Core
             for (int i = Dock.Flying.Count - 1; i >= 0; i--)
             {
                 var h = Dock.Flying[i];
-                h.Timer += dt * Dock.FlightRate;
+                // Trước 0: thân khối qua cổng theo FlightRate; từ 0: hố bay lên khay trong AirDuration giây.
+                h.Timer += h.Timer < 0 ? dt * Dock.FlightRate : dt / Dock.AirDuration;
                 if (h.Timer < 1) continue;
                 h.State = HoleState.Docked;
                 h.Timer = 0;

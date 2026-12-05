@@ -37,6 +37,8 @@ namespace HoleOut.Core
         public const double FlightRate = 4.8;
         public const double FlightStart = -1.5;
         public const double CloseDuration = 0.66;
+        /// <summary>Thời gian hố bay từ cổng tới lúc đập xuống khay (giây), tức đoạn Timer 0 → 1.</summary>
+        public const double AirDuration = 0.5;
         /// <summary>Thời gian thân khối trượt qua cổng (giây): phần cố định + mỗi ô bề dài theo hướng ra,
         /// để khối nào cũng qua cổng cùng tốc độ — khối nhỏ gọn, khối to xả lâu hơn.</summary>
         public const double ExitBaseDuration = 0.12, ExitPerCellDuration = 0.085;

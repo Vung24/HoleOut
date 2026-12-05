@@ -89,6 +89,13 @@ MonoBehaviour:
   dockHoleFill: 0.68
   dockSocketFill: 0.57
   dockFlightHeight: 0.9
+  holeFlightTilt: 22
+  holeFlightSpin: 1
+  holeSlamSquash: 0.34
+  dockSlamDip: 0.07
+  holeSlamDust: 16
+  holeSlamDustSpeed: 3.2
+  holeSlamNeighborPunch: 0.06
   dockWarnColor: {r: 0.55, g: 0.14, b: 0.2, a: 1}
   dockWarnStrength: 0.7
   dockFullAlertDuration: 0.4
@@ -102,6 +109,15 @@ MonoBehaviour:
   exitChipSpeed: 2.6
   exitChipSize: 0.22
   exitChipsPrefab: {fileID: 1796773228307753937, guid: a68a7a9c9cb301d4691489526f5789d6, type: 3}
+  gateSuction:
+    prefab: {fileID: 2594281942783608557, guid: 5071b27cd9310924c8ee0c578022b13c, type: 3}
+    enabled: 1
+    intensity: 1
+    scale: 1
+    whiteHighlightMix: 0.45
+    streakSpeed: 1
+    emitRateScale: 1
+    spillBurstScale: 1
   font: {fileID: 11400000, guid: 34d9942093d53ad44964362e1269469e, type: 2}
   boardMaterial: {fileID: 2100000, guid: 0623f8f4c3dee814093b5e0ee5bc8d68, type: 2}
   pictureMaterial: {fileID: 2100000, guid: d7563697fd5efa04bab5cfcca2aa4f7c, type: 2}

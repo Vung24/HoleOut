@@ -4642,8 +4642,9 @@ MonoBehaviour:
   backdrop: {fileID: 353879472}
   seed: 1
   maxStep: 0.05
-  cameraPitch: 45
+  cameraPitch: 38
   boardUpright: 0.6
+  dockViewPitch: 55
   boardScale: 1.1
   minBoardScale: 0.85
   screenLayout:

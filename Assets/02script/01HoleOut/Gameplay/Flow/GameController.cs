@@ -29,6 +29,8 @@ namespace HoleOut.Runtime
         [SerializeField] float cameraPitch = 55f;
         [SerializeField, Range(0, 1), Tooltip("Mức dựng bàn khối về phía camera: 0 nằm phẳng như tranh, 1 thẳng mặt camera.")]
         float boardUpright = 1f;
+        [SerializeField, Range(1, 90), Tooltip("Góc nhìn giữ cho khay chờ (độ): khi camera thấp hơn góc này, khay nằm phẳng nhưng giãn chiều sâu để khay và hố không bị dẹt.")]
+        float dockViewPitch = 55f;
         [Tooltip("Phóng to/thu nhỏ bàn khối so với tranh (quanh mép trên của bàn). 1 = kích thước dựng sẵn.")]
         [SerializeField, Range(0.6f, 1.6f)] float boardScale = 1.1f;
         [Tooltip("Cỡ bàn nhỏ nhất khi màn dài tự thu bàn để tranh to ra, lấp phần trống trên/dưới.")]
@@ -231,6 +233,8 @@ namespace HoleOut.Runtime
             _skipWinDelay = false;
             _timer.Begin(level.timeLimit > 0 ? level.timeLimit : defaultTimeLimit);
             BoardSpace.SetLean(boardUpright * (90 - cameraPitch), cameraPitch, boardScale);
+            float dockStretch = Mathf.Max(1, Mathf.Sin(dockViewPitch * Mathf.Deg2Rad) / Mathf.Max(0.01f, Mathf.Sin(cameraPitch * Mathf.Deg2Rad)));
+            BoardSpace.SetDockStretch(dockStretch, DockView.FarEdgeZ(_activeVisuals.dockTrayDepth));
             _view.SetDockWidthFraction(screenLayout.dockWidthFraction, screenLayout.boardWidthFraction);
             _view.Bind(_sim);
             // Màn dài dư chiều cao khi bàn đã chạm lề vuốt: thu bàn lại để tranh to ra, không để trống trên/dưới.

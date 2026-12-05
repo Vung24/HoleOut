@@ -4,7 +4,7 @@ using UnityEngine;
 namespace HoleOut.Runtime
 {
     /// <summary>
-    /// Hiệu ứng của hố trên khay: chấm sáng khi nhân vật lọt hố và hiệu ứng khi hố đầy.
+    /// Hiệu ứng của hố trên khay: bụi khi hố đập xuống khay, chấm sáng khi nhân vật lọt hố và hiệu ứng khi hố đầy.
     /// Chỉ trình diễn; không đổi trạng thái hố, nên tắt hay bỏ lớp này không ảnh hưởng số đếm, đóng hố và trả chỗ.
     /// Pool hiệu ứng giữ qua các màn.
     /// </summary>
@@ -18,6 +18,7 @@ namespace HoleOut.Runtime
         readonly List<float> _fxUntil = new List<float>();
         readonly List<ParticleSystem> _fxSystems = new List<ParticleSystem>();
         readonly Dictionary<ParticleSystem, Color> _fxBaseColors = new Dictionary<ParticleSystem, Color>();
+        readonly List<GateSuctionFx> _suctionPool = new List<GateSuctionFx>();
         ParticleSystem _catchSparks;
 
         public HoleEffects(DockVisuals visuals, Transform poolRoot)
@@ -29,12 +30,24 @@ namespace HoleOut.Runtime
         public void Clear()
         {
             for (int i = 0; i < _fxPool.Count; i++) { if (_fxPool[i]) _fxPool[i].SetActive(false); _fxUntil[i] = 0; }
+            for (int i = 0; i < _suctionPool.Count; i++) { if (_suctionPool[i]) _suctionPool[i].StopImmediate(); }
         }
 
         /// <summary>Tạo sẵn hệ hạt và hiệu ứng hố đầy lúc nạp màn, tránh khựng ở lần phát đầu.</summary>
         public void Prewarm(int completeEffects)
         {
-            if (_visuals.CatchSparks > 0) CatchSparks();
+            if (_visuals.CatchSparks > 0 || _visuals.SlamDust > 0) CatchSparks();
+            var suction = _visuals.GateSuction;
+            if (suction != null && suction.enabled && suction.prefab)
+            {
+                for (int i = _suctionPool.Count; i < 2; i++)
+                {
+                    var fx = Object.Instantiate(suction.prefab, _poolRoot);
+                    fx.name = "GateSuctionFx_" + i;
+                    fx.StopImmediate();
+                    _suctionPool.Add(fx);
+                }
+            }
             if (!_visuals.HoleCompleteEffect) return;
             for (int i = _fxPool.Count; i < completeEffects; i++)
             {
@@ -68,6 +81,49 @@ namespace HoleOut.Runtime
                 p.startSize = size * Random.Range(0.85f, 1.15f);
                 p.startColor = tint;
                 p.startLifetime = Random.Range(0.35f, 0.5f);
+                ps.Emit(p, 1);
+            }
+        }
+
+        /// <summary>
+        /// Hố đập xuống khay: vòng bụi sáng tỏa ra sát mặt khay quanh miệng hố, kèm vài chấm màu hố bật lên.
+        /// Dùng chung hệ hạt với hiệu ứng lọt hố.
+        /// </summary>
+        public void PlaySlam(HoleRig rig, string color, float holeScale)
+        {
+            int count = _visuals.SlamDust;
+            if (count <= 0 || !rig) return;
+            var ps = CatchSparks();
+            if (!ps) return;
+            var tint = _visuals.Palette.ColorOf(color);
+            // Bụi gần trắng, ánh màu hố: nổi trên khay mà không lấn màu hố.
+            var dust = Color.Lerp(Color.white, tint, 0.25f);
+            float mouth = rig.MouthRadius > 0 ? rig.MouthRadius : 0.3f * holeScale;
+            var center = rig.transform.position + Vector3.up * 0.04f;
+            float speed = _visuals.SlamDustSpeed, size = _visuals.CatchSparkSize * holeScale;
+            var p = new ParticleSystem.EmitParams();
+            float phase = Random.value * Mathf.PI * 2;
+            for (int i = 0; i < count; i++)
+            {
+                float a = phase + i * Mathf.PI * 2 / count + Random.Range(-0.12f, 0.12f);
+                var dir = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+                p.position = center + dir * (mouth * 1.05f);
+                p.velocity = dir * (speed * Random.Range(0.8f, 1.15f)) + Vector3.up * (speed * Random.Range(0.12f, 0.25f));
+                p.startSize = size * Random.Range(1.1f, 1.6f);
+                p.startColor = dust;
+                p.startLifetime = Random.Range(0.22f, 0.32f);
+                ps.Emit(p, 1);
+            }
+            int sparks = Mathf.Max(0, _visuals.CatchSparks);
+            for (int i = 0; i < sparks; i++)
+            {
+                float a = phase + (i + 0.5f) * Mathf.PI * 2 / Mathf.Max(1, sparks);
+                var dir = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+                p.position = center + dir * (mouth * 0.8f);
+                p.velocity = dir * (speed * Random.Range(0.25f, 0.4f)) + Vector3.up * (speed * Random.Range(0.9f, 1.2f));
+                p.startSize = size * Random.Range(0.8f, 1.1f);
+                p.startColor = tint;
+                p.startLifetime = Random.Range(0.4f, 0.55f);
                 ps.Emit(p, 1);
             }
         }
@@ -130,6 +186,40 @@ namespace HoleOut.Runtime
             ps.Play();
             _exitChips[colorKey] = ps;
             return ps;
+        }
+
+        /// <summary>
+        /// Bắt đầu hiệu ứng hút tại mặt cắt cổng khi khối trượt qua; tái dùng bản rảnh trong pool.
+        /// Trả về instance đang chạy để <see cref="HoleView"/> gọi <see cref="GateSuctionFx.EndSuction"/> khi khối thoát xong.
+        /// </summary>
+        public GateSuctionFx BeginGateSuction(
+            string colorKey,
+            Vector3 gateOuterCenter,
+            Vector3 outward,
+            Vector3 up,
+            float widthCells,
+            float boardCellWorld,
+            float gateMarginWorld)
+        {
+            var settings = _visuals.GateSuction;
+            if (settings == null || !settings.enabled || settings.intensity <= 0.001f || !settings.prefab) return null;
+
+            GateSuctionFx fx = null;
+            for (int i = 0; i < _suctionPool.Count; i++)
+            {
+                var candidate = _suctionPool[i];
+                if (candidate && !candidate.IsBusy) { fx = candidate; break; }
+            }
+            if (!fx)
+            {
+                fx = Object.Instantiate(settings.prefab, _poolRoot);
+                fx.name = "GateSuctionFx_" + _suctionPool.Count;
+                _suctionPool.Add(fx);
+            }
+            var baseColor = _visuals.Palette.ColorOf(colorKey);
+            var highlightColor = colorKey != null ? HighlightColor(colorKey) : Color.white;
+            fx.Begin(gateOuterCenter, outward, up, widthCells, boardCellWorld, gateMarginWorld, baseColor, highlightColor, settings);
+            return fx;
         }
 
         /// <summary>Hố đầy: tái dùng instance đã chạy xong, bật lại để particle phát từ đầu.</summary>

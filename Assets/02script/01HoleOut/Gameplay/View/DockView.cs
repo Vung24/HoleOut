@@ -8,6 +8,9 @@ namespace HoleOut.Runtime
     {
         // Hốc nhô thấp hơn mặt khay nên trên màn hình trông lệch xuống; dời khay theo để hốc nằm giữa viền.
         const float TrayOffsetZ = -0.08f;
+
+        /// <summary>Mép xa (phía tranh) của khay chờ theo trục Z thế giới, trước khi giãn.</summary>
+        public static float FarEdgeZ(float trayDepth) => -(float)DefaultBoardLayout.DockZ + TrayOffsetZ + trayDepth / 2;
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         readonly float _socketFill;
         readonly DockVisuals _visuals;
@@ -122,7 +125,7 @@ namespace HoleOut.Runtime
         readonly bool[] _appearing = new bool[Dock.MaxSlotsLimit];
         float _slotScale, _relayoutStart = -999f;
 
-        /// <summary>Đặt lại hốc khi số vị trí thay đổi; lần đầu đặt thẳng, các lần sau chuyển động mượt.</summary>
+        /// <summary>Đặt lại hốc (tọa độ chưa giãn trong nhóm khay) khi số vị trí thay đổi; lần đầu đặt thẳng, các lần sau chuyển động mượt.</summary>
         public void Render(GameSimulation sim)
         {
             int count = sim.Dock.SlotCount;
@@ -140,26 +143,49 @@ namespace HoleOut.Runtime
                     if (i >= count) { _slots[i].gameObject.SetActive(false); continue; }
                     _toPos[i] = BoardSpace.ToWorld(sim.Layout.DockSlot(i, count), 0.01f);
                     _appearing[i] = animate && i >= _shownCount;
-                    _fromPos[i] = animate && !_appearing[i] ? _slots[i].position : _toPos[i];
+                    _fromPos[i] = animate && !_appearing[i] ? _slots[i].localPosition : _toPos[i];
                     _slots[i].gameObject.SetActive(true);
                 }
                 _relayoutStart = animate ? Time.time : -999f;
                 _shownCount = count;
             }
-            float k = Mathf.Clamp01((Time.time - _relayoutStart) / RelayoutTime);
-            if (k >= 1 && _relayoutDone) return;
+            float now = Time.time;
+            float k = Mathf.Clamp01((now - _relayoutStart) / RelayoutTime);
+            bool pressing = false;
+            for (int i = 0; i < count; i++) pressing |= now - _pressStart[i] < PressDuration + 0.1f;
+            if (k >= 1 && _relayoutDone && !pressing) return;
             _relayoutDone = k >= 1;
             float move = BoardSpace.Smooth(k);
             // Hốc mới: phồng quá 1 một chút rồi về đúng cỡ.
             float pop = k < 0.7f ? Mathf.Lerp(0, 1.15f, k / 0.7f) : Mathf.Lerp(1.15f, 1, (k - 0.7f) / 0.3f);
             for (int i = 0; i < count; i++)
             {
-                _slots[i].position = Vector3.Lerp(_fromPos[i], _toPos[i], move);
-                _slots[i].localScale = Vector3.one * _slotScale * (_appearing[i] ? pop : 1);
+                float press = Press(i, now);
+                _slots[i].localPosition = Vector3.Lerp(_fromPos[i], _toPos[i], move) + Vector3.down * (_visuals.SlamDip * press);
+                // Lún xuống thì hốc bè ra một chút, như mặt khay bị dội.
+                _slots[i].localScale = Vector3.one * _slotScale * (_appearing[i] ? pop : 1) * (1 + 0.06f * press);
             }
         }
 
         bool _relayoutDone;
+
+        // Hố đập xuống: hốc lún xuống rồi bật lên quá một chút trước khi về chỗ.
+        const float PressDuration = 0.32f;
+        readonly float[] _pressStart = { -999f, -999f, -999f, -999f };
+
+        /// <summary>Hố vừa đập xuống hốc <paramref name="slot"/>.</summary>
+        public void PlayLand(int slot, float time)
+        {
+            if (slot >= 0 && slot < _pressStart.Length) _pressStart[slot] = time;
+        }
+
+        /// <summary>Độ lún của hốc (1 = lún hết, âm = bật lên quá), tắt dần về 0.</summary>
+        float Press(int slot, float now)
+        {
+            float k = (now - _pressStart[slot]) / PressDuration;
+            if (k < 0 || k >= 1) return 0;
+            return Mathf.Sin(k * Mathf.PI * 1.5f) * (1 - k) * 1.4f;
+        }
 
         void SetTrayWidth(float width)
         {
