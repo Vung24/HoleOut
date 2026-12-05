@@ -33,7 +33,7 @@ namespace HoleOut.EditorTools
         public static void SetupMechanicShowcaseArt()
         {
             const string axisPath = "Assets/04art/UI/Gameplay/Mechanics/IconMechanicAxis.png";
-            const string icePath = "Assets/04art/Shared/Sprites/frozen block_new feature.asset";
+            const string icePath = "Assets/04art/UI/Gameplay/IconMechanicIce.png";
             const string mysteryPath = "Assets/04art/Shared/Sprites/hidden_new feature.asset";
             const string popupPath = "Assets/03prefab/UI/Popups/ShowcasePopup.prefab";
 

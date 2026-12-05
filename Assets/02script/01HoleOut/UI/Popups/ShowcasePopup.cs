@@ -75,7 +75,7 @@ namespace HoleOut.Runtime
         {
             int i = (int)type;
             var art = i >= 0 && i < _boosterArt.Length ? _boosterArt[i] : null;
-            Show("New Booster", art, BoosterName(type), "unlocked!", BoosterUse(type), "Continue", () =>
+            Show(BoosterName(type), art, null, "New Booster Unlocked!", BoosterUse(type), "Continue", () =>
             {
                 onContinue?.Invoke(_art.gameObject.activeSelf ? (RectTransform)_art.transform : null);
                 Hide();
@@ -88,7 +88,7 @@ namespace HoleOut.Runtime
         {
             int i = (int)mechanic;
             var art = i >= 0 && i < _mechanicArt.Length ? _mechanicArt[i] : null;
-            Show("New Feature", art, MechanicName(mechanic), "unlocked!", MechanicUse(mechanic), "Continue", () =>
+            Show(MechanicName(mechanic), art, null, "New Feature Unlocked!", MechanicUse(mechanic), "Continue", () =>
             {
                 Hide();
                 onContinue?.Invoke();
