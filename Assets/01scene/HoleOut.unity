@@ -4657,7 +4657,7 @@ MonoBehaviour:
   pictureSquareness: 0.75
   dragFollowSpeed: 40
   praise: {fileID: 0}
-  winPanelDelay: 0.8
+  winPanelDelay: 0.3
   waveDelay: 1.2
   economy: {fileID: 11400000, guid: a0e8e2e43a4b23c479715df20f5dc742, type: 2}
   boosters:

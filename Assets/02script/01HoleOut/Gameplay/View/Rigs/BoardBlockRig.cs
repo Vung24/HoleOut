@@ -93,6 +93,10 @@ namespace HoleOut.Runtime
 
         // Giới hạn vùng chữ theo miệng hố của khối một ô để giữ kích thước nhất quán.
         const float LabelFitDiameter = 0.4f;
+        // Chiều cao chữ số theo đường kính vùng chữ: số hai chữ số vừa khít hố; mọi số dùng cùng chiều cao.
+        const float LabelHeightRatio = 0.53f;
+        // Số dài (ba chữ số) bóp ngang tới mức này trước khi phải thu nhỏ cả chữ.
+        const float LabelMinSqueeze = 0.75f;
 
         Bounds MeasureLabel()
         {
@@ -113,15 +117,40 @@ namespace HoleOut.Runtime
         bool UpdateLabelLayout()
         {
             var bounds = MeasureLabel();
-            float diagonal = bounds.size.magnitude;
-            if (diagonal <= 0) return false;
+            float width = bounds.size.x, height = bounds.size.y;
+            if (width <= 0 || height <= 0) return false;
             float diameter = labelDiameter > 0 ? Mathf.Min(labelDiameter, LabelFitDiameter) : LabelFitDiameter;
-            float scale = Mathf.Min(1, diameter / diagonal);
+            // Mọi số cùng chiều cao; số dài bóp ngang cho vừa miệng hố, quá mức bóp mới thu nhỏ đều.
+            float scale = diameter * LabelHeightRatio / height;
+            float squeeze = 1;
+            float fitWidth = Mathf.Sqrt(Mathf.Max(0, diameter * diameter - scale * height * scale * height));
+            if (width * scale > fitWidth)
+            {
+                squeeze = fitWidth / (width * scale);
+                if (squeeze < LabelMinSqueeze)
+                {
+                    squeeze = LabelMinSqueeze;
+                    scale = diameter / Mathf.Sqrt(width * squeeze * width * squeeze + height * height);
+                }
+            }
             // Đặt chữ ngay dưới miệng hố để vành không che số khi nhìn nghiêng.
             var labelTransform = label.transform;
-            labelTransform.localScale = Vector3.one * scale;
-            labelTransform.localPosition = holeCenter - labelTransform.localRotation * (bounds.center * scale);
+            var labelScale = new Vector3(scale * squeeze, scale, scale);
+            labelTransform.localScale = labelScale;
+            _labelOffset = Vector3.Scale(bounds.center, labelScale);
+            labelTransform.localPosition = holeCenter - labelTransform.localRotation * _labelOffset;
             return true;
+        }
+
+        Vector3 _labelOffset;
+
+        /// <summary>Xoay số song song mặt phẳng camera (quanh tâm miệng hố) để chữ không méo theo độ nghiêng của bàn và khối.</summary>
+        public void FaceLabel(Quaternion viewRotation)
+        {
+            if (!label || !label.enabled) return;
+            var labelTransform = label.transform;
+            labelTransform.rotation = viewRotation;
+            labelTransform.localPosition = holeCenter - labelTransform.localRotation * _labelOffset;
         }
 
 #if UNITY_EDITOR

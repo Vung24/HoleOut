@@ -175,7 +175,8 @@ namespace HoleOut.Runtime
             return rig;
         }
 
-        public void Render()
+        /// <param name="viewRotation">Hướng camera: số trên khối quay theo để luôn nhìn thẳng.</param>
+        public void Render(Quaternion viewRotation)
         {
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             bool hasMoveDust = false;
@@ -230,6 +231,7 @@ namespace HoleOut.Runtime
                     rig.SetIce(b.ice, _visuals.Ice);
                     rig.SetAxis(b.axis, _visuals.AxisMark, 0);
                     rig.SetSelectGlow(0f);
+                    rig.FaceLabel(viewRotation);
                     continue;
                 }
                 else
@@ -249,6 +251,7 @@ namespace HoleOut.Runtime
                 rig.SetIce(b.ice, _visuals.Ice);
                 rig.SetAxis(b.axis, _visuals.AxisMark, dragging ? clampedLift : 0);
                 rig.SetSelectGlow(clampedLift * bodyGlowMax);
+                rig.FaceLabel(viewRotation);
                 if (dragging)
                 {
                     _highlightBlockId = b.id;

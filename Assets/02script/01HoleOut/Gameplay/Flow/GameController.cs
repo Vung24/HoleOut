@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using HoleOut.Core;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -43,7 +44,7 @@ namespace HoleOut.Runtime
         [SerializeField, Min(1)] float dragFollowSpeed = 40f;
         [SerializeField, Tooltip("Chữ khen bật lên khi một hố đầy (tùy chọn).")] PraisePopup praise;
         [Tooltip("Chờ sau khi thắng rồi mới hiện bảng, để hiệu ứng hố cuối diễn xong (giây).")]
-        [SerializeField, Min(0)] float winPanelDelay = 0.8f;
+        [SerializeField, Min(0)] float winPanelDelay = 0.3f;
         [Tooltip("Chờ từ lúc bàn sạch tới khi đợt khối kế tiếp xuất hiện (giây).")]
         [SerializeField, Min(0)] float waveDelay = 1.2f;
         [Tooltip("Cấu hình coin thưởng và giá booster. Trống thì bảng thắng chỉ có Màn tiếp/Chơi lại.")]
@@ -276,8 +277,8 @@ namespace HoleOut.Runtime
             if (_sim.DraggingBlockId >= 0) _timer.Start();
             // Giờ bắt đầu từ lần kéo khối đầu tiên và chỉ chạy khi người chơi thao tác được: không tính lúc nhân vật vào tranh, có bảng che hay đang hướng dẫn.
             _timer.Tick(Time.deltaTime, _boosters.BoardInputOpen && !_tutorial.Active && !_mechanicIntro.Active);
-            _sim.Step(Mathf.Min(Time.deltaTime, maxStep));
-            _view.ProcessEvents(_sim.Events);
+            using (SimMarker.Auto()) _sim.Step(Mathf.Min(Time.deltaTime, maxStep));
+            using (EventsMarker.Auto()) _view.ProcessEvents(_sim.Events);
             foreach (var e in _sim.Events)
             {
                 if (e.Type == GameEventType.WaveSpawned) _waveToAnnounce = e.Value;
@@ -289,16 +290,22 @@ namespace HoleOut.Runtime
             _idleHint.Tick(_input.IsPressing || _sim.DraggingBlockId >= 0, _boosters.BoardInputOpen, _tutorial.Active || _mechanicIntro.Active);
             if (_feedback) _feedback.Process(_sim.Events, _sim.Dock);
             _sim.ClearEvents();
-            _view.Render(Time.time);
+            using (RenderMarker.Auto()) _view.Render(Time.time, viewCamera.transform.rotation);
             if (_waveToAnnounce > 0 && !_view.BlocksDropping)
             {
                 AnnounceWave(_waveToAnnounce);
                 _waveToAnnounce = 0;
             }
-            UpdateHud();
+            using (HudMarker.Auto()) UpdateHud();
             // Sau UpdateHud: lớp tối chỉ nút booster không bị lớp tối chờ mục tiêu của booster đè mất.
             _boosterIntro.Tick(_boosters.BoardInputOpen);
         }
+
+        // Nhãn trong Unity Profiler cho các bước chính của vòng lặp; không tốn gì khi Profiler không ghi.
+        static readonly ProfilerMarker SimMarker = new ProfilerMarker("HoleOut.Sim.Step");
+        static readonly ProfilerMarker EventsMarker = new ProfilerMarker("HoleOut.View.Events");
+        static readonly ProfilerMarker RenderMarker = new ProfilerMarker("HoleOut.View.Render");
+        static readonly ProfilerMarker HudMarker = new ProfilerMarker("HoleOut.Hud");
 
         void LateUpdate()
         {

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using HoleOut.Core;
+using Unity.Profiling;
 using UnityEngine;
 
 namespace HoleOut.Runtime
@@ -423,16 +424,26 @@ namespace HoleOut.Runtime
             if (_holes.TryGet(holeId, out var rig)) _holeEffects.PlayCatch(rig, _holes.ColorOf(holeId), _holes.Scale);
         }
 
-        public void Render(float time)
+        public void Render(float time, Quaternion viewRotation)
         {
             if (_sim == null) return;
-            _dockView.Render(_sim);
-            _dockView.RenderWarning(_sim, time);
-            _dockView.RenderFullAlert(Time.time);
-            _blocks.Render();
-            _holes.Render();
-            _picture.Render(time, _blocks.DraggedColor);
-            _runners.Render();
+            using (DockMarker.Auto())
+            {
+                _dockView.Render(_sim);
+                _dockView.RenderWarning(_sim, time);
+                _dockView.RenderFullAlert(Time.time);
+            }
+            using (BlocksMarker.Auto()) _blocks.Render(viewRotation);
+            using (HolesMarker.Auto()) _holes.Render();
+            using (PictureMarker.Auto()) _picture.Render(time, _blocks.DraggedColor);
+            using (RunnersMarker.Auto()) _runners.Render();
         }
+
+        // Nhãn trong Unity Profiler để đo từng phần của bước vẽ; không tốn gì khi Profiler không ghi.
+        static readonly ProfilerMarker DockMarker = new ProfilerMarker("HoleOut.View.Dock");
+        static readonly ProfilerMarker BlocksMarker = new ProfilerMarker("HoleOut.View.Blocks");
+        static readonly ProfilerMarker HolesMarker = new ProfilerMarker("HoleOut.View.Holes");
+        static readonly ProfilerMarker PictureMarker = new ProfilerMarker("HoleOut.View.Picture");
+        static readonly ProfilerMarker RunnersMarker = new ProfilerMarker("HoleOut.View.Runners");
     }
 }
