@@ -75,12 +75,11 @@ namespace HoleOut.EditorTools
 
         static List<(FeedbackCue, string)> DefaultCues() => new List<(FeedbackCue, string)>
         {
-            // Chọn khối: một cú click giòn; kéo qua từng ô: gõ nhẹ như bánh cóc; thả vào ô mới: click chốt.
+            // Thao tác trên bàn chỉ rung khi nhấc khối.
             (new FeedbackCue(GameEventType.BlockSelected, 0f, 0f, 0f, HapticType.Light, 0f), null),
-            (new FeedbackCue(GameEventType.BlockMoved, 0f, 0f, 0f, HapticType.Tick, 0.05f), null),
-            (new FeedbackCue(GameEventType.BlockDropped, 0f, 0f, 0f, HapticType.Light, 0f), null),
-            // Khay đầy khi đẩy vào cổng: rung rõ để báo, không tiếng để khỏi ồn.
-            (new FeedbackCue(GameEventType.BlockBlocked, 0f, 0f, 0f, HapticType.Medium, 0.3f), null),
+            (new FeedbackCue(GameEventType.BlockMoved, 0f, 0f, 0f, HapticType.None, 0f), null),
+            (new FeedbackCue(GameEventType.BlockDropped, 0f, 0f, 0f, HapticType.None, 0f), null),
+            (new FeedbackCue(GameEventType.BlockBlocked, 0f, 0f, 0f, HapticType.None, 0f), null),
             (new FeedbackCue(GameEventType.BlockExited, 0.9f, 0.05f, 0f, HapticType.Medium, 0f), "Hole Tap"),
             (new FeedbackCue(GameEventType.BlockRevealed, 0.8f, 0.05f, 0.08f, HapticType.Light, 0.1f), "Hiden tile"),
             // Băng nứt nhẹ khi mất một lớp, vỡ to khi tan hẳn.

@@ -4719,8 +4719,8 @@ MonoBehaviour:
     volume: 0
     pitchJitter: 0
     minInterval: 0
-    haptic: 4
-    hapticInterval: 0.05
+    haptic: 0
+    hapticInterval: 0
     chainPitchStep: 0
     chainPitchMax: 0.5
   - type: 22
@@ -4728,7 +4728,7 @@ MonoBehaviour:
     volume: 0
     pitchJitter: 0
     minInterval: 0
-    haptic: 1
+    haptic: 0
     hapticInterval: 0
     chainPitchStep: 0
     chainPitchMax: 0.5
@@ -4737,8 +4737,8 @@ MonoBehaviour:
     volume: 0
     pitchJitter: 0
     minInterval: 0
-    haptic: 2
-    hapticInterval: 0.3
+    haptic: 0
+    hapticInterval: 0
     chainPitchStep: 0
     chainPitchMax: 0.5
   - type: 2
