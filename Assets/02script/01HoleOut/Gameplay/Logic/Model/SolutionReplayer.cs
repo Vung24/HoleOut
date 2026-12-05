@@ -76,17 +76,27 @@ namespace HoleOut.Core
                 var b = sim.Board.Find(step.block);
                 if (b == null) return Fail(ref result, sim, $"không thấy khối {step.block} trên bàn");
 
-                foreach (var p in step.path)
+                bool exited = false;
+                for (int k = 0; k < step.path.Count; k++)
                 {
+                    var p = step.path[k];
                     if (Math.Abs(p.x - b.gx) + Math.Abs(p.y - b.gy) != 1)
                         return Fail(ref result, sim, $"khối {b.id} từ ({b.gx},{b.gy}) tới {p} không phải một ô");
-                    if (!MoveOneCell(sim, b, p))
+                    var moved = MoveOneCell(sim, b, p);
+                    if (moved == CellMove.Failed)
                         return Fail(ref result, sim, $"khối {b.id} không tới được {p}, dừng ở ({b.gx},{b.gy})");
+                    if (moved == CellMove.Exited)
+                    {
+                        // Luật hút cổng: chỉ hợp lệ ở ô cuối của bước thoát.
+                        if (step.kind == SolutionStepKind.Move || k != step.path.Count - 1)
+                            return Fail(ref result, sim, $"khối {b.id} bị hút ra cổng ở {p} ngoài ý muốn");
+                        exited = true;
+                    }
                 }
 
                 if (step.kind == SolutionStepKind.Move) continue;
 
-                if (!ExitThrough(sim, b, step.door))
+                if (!exited && !ExitThrough(sim, b, step.door))
                     return Fail(ref result, sim, $"khối {b.id} ({b.color}) không thoát được qua cổng {step.door} tại ({b.gx},{b.gy}); khay {sim.Dock.Occupied}/{sim.Dock.SlotCount}");
 
                 if (!RunUntilSettled(sim, dt, frameLimit))
@@ -104,16 +114,21 @@ namespace HoleOut.Core
             return result;
         }
 
-        static bool MoveOneCell(GameSimulation sim, BlockData b, GridPoint p)
+        enum CellMove { Failed, Moved, Exited }
+
+        /// <summary>Kéo khối sang ô kề; khối có thể bị hút ra khi tới ô khớp cổng cùng màu.</summary>
+        static CellMove MoveOneCell(GameSimulation sim, BlockData b, GridPoint p)
         {
-            if (!sim.BeginDrag(b.id)) return false;
+            if (!sim.BeginDrag(b.id)) return CellMove.Failed;
             for (int k = 0; k < 20; k++)
             {
                 var r = sim.DragTo(p.x, p.y);
+                if (r.Exit != null) return CellMove.Exited;
                 if (Math.Abs(r.X - p.x) < 1e-3 && Math.Abs(r.Y - p.y) < 1e-3) break;
             }
             sim.EndDrag();
-            return b.gx == p.x && b.gy == p.y;
+            if (sim.LastRelease.Exit != null) return CellMove.Exited;
+            return b.gx == p.x && b.gy == p.y ? CellMove.Moved : CellMove.Failed;
         }
 
         static bool ExitThrough(GameSimulation sim, BlockData b, GateSide side)

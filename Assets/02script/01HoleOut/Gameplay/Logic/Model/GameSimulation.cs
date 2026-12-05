@@ -52,8 +52,12 @@ namespace HoleOut.Core
         // Trạng thái kéo hiện tại.
         int _dragId = -1;
         double _dragX, _dragY;
+        int _dragOriginX, _dragOriginY;
+        /// <summary>Khối đã nằm khớp cổng cùng màu nhưng bị giữ lại vì khay đầy: lần chạm sau vẫn được hút ra dù không rời ô.</summary>
+        readonly HashSet<int> _heldAtGate = new HashSet<int>();
         bool _hasDragResult;
         DragResult _lastDrag;
+        DragResult _lastRelease;
 
         public GameSimulation(LevelData level, int seed = 1, IBoardLayout layout = null, MotionConfig motion = null)
         {
@@ -81,6 +85,8 @@ namespace HoleOut.Core
         public double DragX => _dragX;
         public double DragY => _dragY;
         public DragResult LastDrag => _lastDrag;
+        /// <summary>Kết quả lần thả gần nhất; Exit khác null khi khối bị hút ra cổng lúc thả.</summary>
+        public DragResult LastRelease => _lastRelease;
         /// <summary>Đã có ít nhất một lần DragTo trong lượt kéo hiện tại.</summary>
         public bool HasDragResult => _dragId >= 0 && _hasDragResult;
 
@@ -92,7 +98,10 @@ namespace HoleOut.Core
             _dragId = blockId;
             _dragX = b.gx;
             _dragY = b.gy;
+            _dragOriginX = b.gx;
+            _dragOriginY = b.gy;
             _hasDragResult = false;
+            _lastRelease = default;
             Emit(GameEventType.BlockSelected, blockId);
             return true;
         }
@@ -104,6 +113,8 @@ namespace HoleOut.Core
             if (b == null || Status != GameStatus.Playing) { CancelDrag(); return default; }
 
             var r = DragSolver.Drag(b, Board.Blocks, Board.Gates, _dragX, _dragY, targetX, targetY, Dock.IsFull, width: Board.Width, height: Board.Height, blocked: Board.BlockedCells);
+            if (r.Exit == null && Math.Abs(r.X - r.SnapX) <= DragSolver.GateSnapTolerance && Math.Abs(r.Y - r.SnapY) <= DragSolver.GateSnapTolerance)
+                SnapIntoGate(b, ref r);
             int prevSnapX = _hasDragResult ? _lastDrag.SnapX : b.gx, prevSnapY = _hasDragResult ? _lastDrag.SnapY : b.gy;
             bool wasDockFull = _hasDragResult && _lastDrag.DockFull;
             _dragX = r.X; _dragY = r.Y; _lastDrag = r; _hasDragResult = true;
@@ -125,11 +136,41 @@ namespace HoleOut.Core
             _dragId = -1;
             if (b == null || !_hasDragResult) return false;
             bool moved = b.gx != _lastDrag.SnapX || b.gy != _lastDrag.SnapY;
+            var release = _lastDrag;
+            release.X = release.VisualX = release.SnapX;
+            release.Y = release.VisualY = release.SnapY;
+            release.Exit = null;
             b.gx = _lastDrag.SnapX; b.gy = _lastDrag.SnapY;
             _hasDragResult = false;
             if (moved) Emit(GameEventType.BlockDropped, b.id);
+            // Thả khớp vào cổng cùng màu: khối bị hút ra như khi kéo tới đó.
+            SnapIntoGate(b, ref release);
+            if (release.Exit != null && !LaunchBlock(b, release.Exit.side)) release.Exit = null;
+            if (release.Exit == null)
+            {
+                bool held = Dock.IsFull && DragSolver.FlushGate(b, b.gx, b.gy, Board.Gates, Board.Blocks,
+                    width: Board.Width, height: Board.Height, blocked: Board.BlockedCells) != null;
+                if (held) _heldAtGate.Add(b.id); else _heldAtGate.Remove(b.id);
+            }
+            _lastRelease = release;
             RevealMysteries();
-            return moved;
+            return moved || release.Exit != null;
+        }
+
+        /// <summary>
+        /// Luật hút cổng: khối nằm khớp ô sát cổng cùng màu (khác ô bắt đầu kéo) thì thoát ngay, không cần đẩy qua cổng.
+        /// Khay đầy thì cổng chặn như tường và khối ở lại; khối bị giữ như vậy được hút ra ngay ở lần chạm sau khi khay có chỗ.
+        /// </summary>
+        void SnapIntoGate(BlockData b, ref DragResult r)
+        {
+            if (!_heldAtGate.Contains(b.id) && r.SnapX == _dragOriginX && r.SnapY == _dragOriginY) return;
+            var gate = DragSolver.FlushGate(b, r.SnapX, r.SnapY, Board.Gates, Board.Blocks, width: Board.Width, height: Board.Height, blocked: Board.BlockedCells);
+            if (gate == null) return;
+            if (Dock.IsFull) { r.DockFull = true; return; }
+            r.Exit = gate;
+            r.Blocked = false;
+            r.X = r.VisualX = r.SnapX;
+            r.Y = r.VisualY = r.SnapY;
         }
 
         public void CancelDrag()
@@ -144,6 +185,7 @@ namespace HoleOut.Core
             // Khối được nhấc bay phía trên vật cản cả khi đi qua cổng.
             var gate = DragSolver.FindGate(b, b.gx, b.gy, Board.Gates, side, lifted ? null : Board.Blocks, width: Board.Width, height: Board.Height, blocked: lifted ? null : Board.BlockedCells);
             if (gate == null) return false;
+            _heldAtGate.Remove(b.id);
             if (b.Layered) return PeelBlock(b, side, lifted);
             Board.Remove(b);
             Emit(GameEventType.BlockExited, b.id, (int)side);

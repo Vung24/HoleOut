@@ -27,6 +27,8 @@ namespace HoleOut.Core
         public const int BoardHeight = 6;
         public const double ExitThreshold = 0.52;
         public const double ExitExtension = 0.56;
+        /// <summary>Khối được kéo tới cách ô sát cổng cùng màu không quá chừng này (theo mỗi trục) thì bị hút ra ngay.</summary>
+        public const double GateSnapTolerance = 0.3;
 
         const double Step = 0.08;
         const int MaxIterations = 200;
@@ -116,6 +118,21 @@ namespace HoleOut.Core
                 // Khối nhỏ dùng được mọi làn hợp lệ của cổng rộng.
                 if (start >= d.start - eps && start + span <= d.start + d.len + eps)
                     return !checkSweep || ExitClear(b, x, y, side, blocks, width: width, height: height, blocked: blocked) ? d : null;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Cổng cùng màu mà khối đứng ở ô (x, y) nằm khớp vào (sát mép, đúng làn, đường ra thông).
+        /// Đây là luật "đặt khớp cổng thì bị hút ra": dùng chung cho lúc chơi và lúc máy tìm đường.
+        /// </summary>
+        public static GateData FlushGate(BlockData b, int x, int y, IReadOnlyList<GateData> gates, IReadOnlyList<BlockData> blocks,
+            int width = BoardWidth, int height = BoardHeight, IReadOnlyList<GridPoint> blocked = null)
+        {
+            for (int s = 0; s < 4; s++)
+            {
+                var g = FindGate(b, x, y, gates, (GateSide)s, blocks, width: width, height: height, blocked: blocked);
+                if (g != null) return g;
             }
             return null;
         }

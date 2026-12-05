@@ -114,6 +114,17 @@ namespace HoleOut.Core
                 if (cap != kv.Value) errors.Add($"Màu {kv.Key}: tranh có {kv.Value} nhân vật, tổng sức chứa {cap}.");
             }
 
+            for (int i = 0; i < level.gates.Count; i++)
+            {
+                var a = level.gates[i];
+                for (int j = 0; j < i; j++)
+                {
+                    var b = level.gates[j];
+                    if (a.side == b.side && a.start < b.start + b.len && b.start < a.start + a.len)
+                        errors.Add($"Cổng {a.color} và {b.color} trên cạnh {a.side} chồng nhau.");
+                }
+            }
+
             foreach (var g in level.gates)
             {
                 int limit = g.side == GateSide.Top || g.side == GateSide.Bottom ? level.boardWidth : level.boardHeight;

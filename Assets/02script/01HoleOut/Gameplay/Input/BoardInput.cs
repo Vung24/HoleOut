@@ -97,7 +97,14 @@ namespace HoleOut.Runtime
 
             if (_pressBlock >= 0 && pointer.press.wasReleasedThisFrame)
             {
-                if (_dragStarted) sim.EndDrag(); else sim.CancelDrag();
+                if (_dragStarted)
+                {
+                    var block = sim.Board.Find(_pressBlock);
+                    sim.EndDrag();
+                    // Thả khớp vào cổng cùng màu: khối bị hút ra.
+                    if (block != null && sim.LastRelease.Exit != null) view.NoteLaunch(block, sim.LastRelease);
+                }
+                else sim.CancelDrag();
                 Reset();
                 return true;
             }

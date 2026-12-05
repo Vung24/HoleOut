@@ -10,7 +10,8 @@ namespace HoleOut.Core
 
     /// <summary>
     /// Đường đi rời rạc trên bàn theo kích thước màn: khối dịch từng ô theo 4 hướng, khối một trục theo 2 hướng (dùng <see cref="DragSolver.Free"/>),
-    /// thoát khi đứng sát cổng cùng màu đủ rộng (<see cref="DragSolver.FindGate"/>).
+    /// thoát khi đứng sát cổng cùng màu đủ rộng (<see cref="DragSolver.FindGate"/>). Khối chắn không được dời vào ô khớp cổng
+    /// cùng màu vì sẽ bị hút ra (<see cref="DragSolver.FlushGate"/>).
     /// Danh sách khối được sửa vị trí tại chỗ trong lúc tìm và trả lại như cũ.
     /// </summary>
     public static class BoardReach
@@ -121,6 +122,8 @@ namespace HoleOut.Core
                         Apply(blocks, pos, width);
                         int nx = b.gx + Dx[d], ny = b.gy + Dy[d];
                         if (!b.MovesAlong(Dx[d], Dy[d]) || !DragSolver.Free(b, nx, ny, blocks, width: width, height: height, blocked: blocked)) continue;
+                        // Khối chắn đặt khớp vào cổng cùng màu sẽ bị hút ra: không dùng ô đó để dọn đường.
+                        if (DragSolver.FlushGate(b, nx, ny, gates, blocks, width: width, height: height, blocked: blocked) != null) continue;
                         int saved = pos[i];
                         pos[i] = nx + ny * width;
                         var nk = Pack(pos, radix, perPart);

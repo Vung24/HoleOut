@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using HoleOut.Core;
+using System.Linq;
 using NUnit.Framework;
 using static HoleOut.Tests.TestLevels;
 
@@ -464,6 +465,25 @@ namespace HoleOut.Tests
             // Cổng đặt ngay sát ô tường bị validator từ chối.
             level.gates.Add(Gate("R", GateSide.Top, 0));
             Assert.IsNotEmpty(LevelValidator.Validate(level));
+        }
+
+        [TestCase(GateSide.Top)]
+        [TestCase(GateSide.Bottom)]
+        [TestCase(GateSide.Left)]
+        [TestCase(GateSide.Right)]
+        public void Validator_RejectsOverlappingGateIntervals(GateSide side)
+        {
+            var level = Level(new[] { "R" }, 1, PictureDisplayMode.FullPicture, 3,
+                new List<GateData> { Gate("R", side, 0, 2), Gate("B", side, 1, 2) },
+                new List<BlockData> { Block(1, 2, 2, "R", 1) });
+            Assert.IsTrue(LevelValidator.Validate(level).Any(e => e.Contains("chồng nhau")));
+
+            level.gates[1].start = 2;
+            Assert.IsEmpty(LevelValidator.Validate(level), "Hai cổng được phép nằm sát nhau, không dùng chung ô.");
+
+            level.gates[1].start = 0;
+            level.gates[1].side = side == GateSide.Top ? GateSide.Bottom : GateSide.Top;
+            Assert.IsEmpty(LevelValidator.Validate(level), "Cổng trên các cạnh khác nhau có thể dùng cùng chỉ số ô.");
         }
 
         [Test]
