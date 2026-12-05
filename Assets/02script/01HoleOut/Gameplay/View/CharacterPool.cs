@@ -16,10 +16,13 @@ namespace HoleOut.Runtime
         readonly Stack<AgentRig> _agents = new Stack<AgentRig>();
         readonly Stack<MeshRenderer> _seated = new Stack<MeshRenderer>();
         readonly MaterialPropertyBlock _seatedBlock = new MaterialPropertyBlock();
+        static readonly int OutlineWidthId = Shader.PropertyToID("_OutlineWidth");
 
         /// <summary>Bề ngang và chiều cao mesh ngồi ở tỉ lệ 1, dùng để quy đổi theo cỡ ô.</summary>
         public float SeatedFootprint { get; }
         public float SeatedHeight { get; }
+        /// <summary>Mesh dùng chung của mọi ô ngồi (để vẽ gộp ô đứng yên bằng instancing).</summary>
+        public Mesh SeatedMesh { get; }
         public Transform PoolRoot => _poolRoot;
 
         public CharacterPool(Transform root, PictureVisuals visuals)
@@ -42,6 +45,7 @@ namespace HoleOut.Runtime
             child.GetComponent<MeshFilter>().sharedMesh = mesh;
             _seatedTemplate.body = child.GetComponent<MeshRenderer>();
             _seatedTemplate.body.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            SeatedMesh = mesh;
             SeatedFootprint = mesh.bounds.size.x * src.transform.localScale.x;
             SeatedHeight = mesh.bounds.size.z * src.transform.localScale.z;
         }
@@ -94,6 +98,14 @@ namespace HoleOut.Runtime
             // Ô tranh và nhân vật dùng cùng material để giữ màu khi đổi tư thế.
             var mat = _visuals.Palette.CharacterMaterial(color);
             if (r.sharedMaterial != mat) r.sharedMaterial = mat;
+            // Material ô tranh riêng không có các thông số toon dưới đây: bỏ property block để
+            // hàng trăm ô còn gộp được bằng SRP Batcher (renderer có property block sẽ bị tách lượt vẽ).
+            if (!mat || !mat.HasProperty(OutlineWidthId))
+            {
+                if (r.HasPropertyBlock()) r.SetPropertyBlock(null);
+                root.gameObject.SetActive(true);
+                return r;
+            }
             // Chỉ ghi đè trên renderer này (material dùng chung không đổi):
             // tắt viền (tạo đường đậm nhạt giữa các ô sát nhau), vùng tối cùng màu,
             // bỏ ánh sáng gián tiếp và fresnel để mặt phẳng tranh không bị nhạt màu.

@@ -23,11 +23,20 @@ namespace HoleOut.Runtime
                  "Đây là nửa bề rộng/chiều cao thân theo đơn vị prefab, nhân với tỉ lệ hiện tại, để vệt sáng mép trên đầu và bo cạnh rơi đúng chỗ.")]
         public float bodyHalfSize = 0.39f;
         public float bodyHeight = 0.9f;
-        float _appliedScale = -1;
+        [Tooltip("Nhân độ sáng thân so với ô tranh cùng màu; < 1 giúp nhân vật tách khỏi hàng tranh phía sau.")]
+        [Range(0.6f, 1.2f)] public float bodyShade = 1f;
+        [Tooltip("Xương đầu: tâm ngang và đỉnh khối đầu theo dáng animation hiện tại, để vệt sáng mép trên bám đúng đầu khi nghiêng/nhún.")]
+        public Transform head;
+        [Tooltip("Khoảng từ xương đầu tới mặt trên khối đầu, theo đơn vị prefab.")]
+        public float headTopOffset = 0.48f;
 
         static MaterialPropertyBlock _shapeBlock;
         static readonly int HalfSizeId = Shader.PropertyToID("_HalfSize");
         static readonly int HeightId = Shader.PropertyToID("_Height");
+        static readonly int BodyShadeId = Shader.PropertyToID("_BodyShade");
+        static readonly int AgentSizeId = Shader.PropertyToID("_AgentSize");
+        static readonly int AgentOriginId = Shader.PropertyToID("_AgentOrigin");
+        bool _shapeReady;
 
         static readonly int RunHash = Animator.StringToHash("Run");
         static readonly int RunStartHash = Animator.StringToHash("Run Start");
@@ -66,23 +75,39 @@ namespace HoleOut.Runtime
 
         void ApplyBodyShape()
         {
-            _appliedScale = -1;
+            var mat = body.sharedMaterial;
+            _shapeReady = mat && mat.HasProperty(AgentSizeId);
+            if (!_shapeReady) body.SetPropertyBlock(null);
             UpdateBodyShape();
         }
 
-        /// <summary>Đặt lại kích thước cho shader khi tỉ lệ nhân vật đổi (khởi tạo màn, nhảy vào hố).</summary>
+        /// <summary>
+        /// Gửi gốc chân, kích thước và độ sáng thân cho shader ô tranh mỗi frame:
+        /// thân skin trên GPU không giữ ma trận gốc chân nên shader không tự suy ra vị trí vệt sáng mép trên.
+        /// </summary>
         void UpdateBodyShape()
         {
-            if (!body) return;
+            if (!body || !_shapeReady) return;
             float s = transform.lossyScale.x;
-            if (Mathf.Abs(s - _appliedScale) < 1e-4f) return;
-            _appliedScale = s;
-            var mat = body.sharedMaterial;
-            if (!mat || !mat.HasProperty(HalfSizeId)) { body.SetPropertyBlock(null); return; }
+            var origin = transform.position;
+            float height = bodyHeight * s;
+            // Hướng mặt theo phương ngang: vệt sáng nằm ở mép trên phía trước đầu và quay theo đầu.
+            var facing = (head ? head.forward : transform.forward);
+            facing.y = 0;
+            facing = facing.sqrMagnitude > 1e-6f ? facing.normalized : Vector3.back;
+            if (head)
+            {
+                var top = head.position;
+                origin.x = top.x;
+                origin.z = top.z;
+                height = top.y - origin.y + headTopOffset * s;
+            }
             _shapeBlock ??= new MaterialPropertyBlock();
-            _shapeBlock.Clear();
             _shapeBlock.SetFloat(HalfSizeId, bodyHalfSize * s);
-            _shapeBlock.SetFloat(HeightId, bodyHeight * s);
+            _shapeBlock.SetFloat(HeightId, height);
+            _shapeBlock.SetFloat(BodyShadeId, bodyShade);
+            _shapeBlock.SetVector(AgentSizeId, new Vector4(bodyHalfSize * s, height, facing.x, facing.z));
+            _shapeBlock.SetVector(AgentOriginId, origin);
             body.SetPropertyBlock(_shapeBlock);
         }
 

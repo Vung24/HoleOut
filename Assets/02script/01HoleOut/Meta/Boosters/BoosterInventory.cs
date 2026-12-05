@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace HoleOut.Runtime
@@ -28,6 +29,12 @@ namespace HoleOut.Runtime
         static string Key(BoosterType type) => "HoleOut.Booster." + type;
         static string AnnouncedKey(BoosterType type) => "HoleOut.BoosterAnnounced." + type;
 
+        // HUD hỏi số lượt mỗi frame: giữ bản sao trong bộ nhớ, chỉ đọc PlayerPrefs lần đầu và ghi khi đổi.
+        static readonly Dictionary<BoosterType, int> _counts = new Dictionary<BoosterType, int>();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ClearCache() => _counts.Clear();
+
         /// <summary>Đã giới thiệu booster này cho người chơi (bảng mở khóa chỉ hiện một lần).</summary>
         // Giá trị 1 thuộc bảng thông báo cũ, chưa có bước dùng thử.
         const int IntroVersion = 2;
@@ -39,13 +46,24 @@ namespace HoleOut.Runtime
             PlayerPrefs.Save();
         }
 
-        public static int Count(BoosterSettings s) => PlayerPrefs.GetInt(Key(s.type), s.startCount);
+        public static int Count(BoosterSettings s)
+        {
+            if (!_counts.TryGetValue(s.type, out int count))
+            {
+                string key = Key(s.type);
+                // -1: chưa lưu, số mặc định đi theo cấu hình của lần hỏi.
+                count = PlayerPrefs.HasKey(key) ? PlayerPrefs.GetInt(key) : -1;
+                _counts[s.type] = count;
+            }
+            return count < 0 ? s.startCount : count;
+        }
 
         /// <summary>Xóa tiến độ giới thiệu và số lượt để chơi thử lại từ màn mở khóa.</summary>
         public static void ResetIntro(BoosterType type)
         {
             PlayerPrefs.DeleteKey(AnnouncedKey(type));
             PlayerPrefs.DeleteKey(Key(type));
+            _counts.Remove(type);
             PlayerPrefs.Save();
         }
 
@@ -59,7 +77,9 @@ namespace HoleOut.Runtime
 
         public static void Set(BoosterType type, int count)
         {
-            PlayerPrefs.SetInt(Key(type), Mathf.Max(0, count));
+            count = Mathf.Max(0, count);
+            PlayerPrefs.SetInt(Key(type), count);
+            _counts[type] = count;
             PlayerPrefs.Save();
         }
     }

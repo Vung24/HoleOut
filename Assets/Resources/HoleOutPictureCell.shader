@@ -31,6 +31,9 @@ Shader "HoleOut/Picture Cell"
         [HideInInspector] _GradientHeight ("Body Height", Float) = 1
         [HideInInspector] _FaceFrame ("Face Frame", Vector) = (0, 1, 2, 2)
         [HideInInspector] _ClipPlane ("Exit Clip Plane", Vector) = (0, 0, 0, 1)
+        [HideInInspector] _BodyShade ("Agent Body Shade", Float) = 1
+        [HideInInspector] _AgentSize ("Agent Size (half width, height) + Facing (xz)", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _AgentOrigin ("Agent World Feet Position", Vector) = (0, 0, 0, 0)
     }
     SubShader
     {
@@ -41,6 +44,8 @@ Shader "HoleOut/Picture Cell"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
+            // Ô tranh đứng yên được vẽ gộp bằng instancing (PictureView).
+            #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor, _HighlightColor, _EdgeColor, _FrontColor;
@@ -51,8 +56,10 @@ Shader "HoleOut/Picture Cell"
                 half _LowerCornerGlow, _HighlightTightness, _FaceReflection, _RecessLift;
                 float _BlockSurface, _BaseVertexGreen, _GradientHeight;
                 float4 _FaceFrame, _ClipPlane;
+                half _BodyShade;
+                float4 _AgentSize, _AgentOrigin;
             CBUFFER_END
-            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; half4 color : COLOR; };
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; half4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
@@ -66,6 +73,7 @@ Shader "HoleOut/Picture Cell"
             Varyings Vert(Attributes input)
             {
                 Varyings output;
+                UNITY_SETUP_INSTANCE_ID(input);
                 float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
                 output.positionCS = TransformWorldToHClip(positionWS);
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
@@ -88,6 +96,22 @@ Shader "HoleOut/Picture Cell"
                 float halfX = length(UNITY_MATRIX_M._m00_m10_m20) * _HalfSize;
                 float halfZ = length(UNITY_MATRIX_M._m01_m11_m21) * _HalfSize;
                 float height = length(UNITY_MATRIX_M._m02_m12_m22) * _Height;
+                // Thân nhân vật là mesh có xương: khi skin trên GPU, ma trận object không còn là gốc chân/tỉ lệ thật,
+                // nên AgentRig truyền thẳng gốc, kích thước và hướng đầu để vệt sáng mép trên khớp như ô tranh.
+                if (_AgentSize.x > 0)
+                {
+                    // Khung theo hướng đầu: mặt trước nhân vật nhận vai "mép trước" của ô tranh,
+                    // nên vệt sáng và mảng tường xoay theo khi nhân vật quay.
+                    float2 facing = _AgentSize.zw;
+                    float3 right = float3(-facing.y, 0, facing.x);
+                    float3 back = -float3(facing.x, 0, facing.y);
+                    float3 offset = positionWS - _AgentOrigin.xyz;
+                    float3 n = output.normalWS;
+                    output.normalWS = float3(dot(n, right), n.y, dot(n, back));
+                    output.cellPos = float3(dot(offset, right) / max(_AgentSize.x, 1e-4),
+                        offset.y / max(_AgentSize.y, 1e-4), dot(offset, back) / max(_AgentSize.x, 1e-4));
+                    return output;
+                }
                 float3 d = positionWS - origin;
                 output.cellPos = float3(d.x / max(halfX, 1e-4), d.y / max(height, 1e-4), d.z / max(halfZ, 1e-4));
                 return output;
@@ -165,7 +189,8 @@ Shader "HoleOut/Picture Cell"
                 color = lerp(color, _HighlightColor.rgb, glintBand * glintSpan * glintTop * _GlintStrength);
                 half3 wall = n.z < -0.4 ? lerp(_FrontColor.rgb, _EdgeColor.rgb, saturate(p.y)) : _EdgeColor.rgb;
                 half wallMask = 1 - smoothstep(0.35, 0.8, saturate(n.y));
-                return half4(lerp(color, wall, wallMask), 1);
+                // Thân nhân vật có thể tối hơn ô tranh cùng màu (AgentRig.bodyShade); ô tranh giữ 1.
+                return half4(lerp(color, wall, wallMask) * _BodyShade, 1);
             }
             ENDHLSL
         }

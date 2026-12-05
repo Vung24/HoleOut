@@ -7,6 +7,7 @@
         "Unity.ResourceManager",
         "Unity.InputSystem",
         "Unity.TextMeshPro",
+        "Unity.RenderPipelines.Universal.Runtime",
         "UnityEngine.UI"
     ],
     "includePlatforms": [],

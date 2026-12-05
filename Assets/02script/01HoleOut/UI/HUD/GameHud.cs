@@ -288,8 +288,8 @@ namespace HoleOut.Runtime
             if (_boosterBackground && Screen.height > 0)
             {
                 float scale = _boosterBackground.lossyScale.y;
-                if (scale > 0f)
-                    _boosterBackground.offsetMin = new Vector2(0, -Mathf.Clamp(Screen.safeArea.yMin, 0, Screen.height) / scale);
+                var offset = new Vector2(0, -Mathf.Clamp(Screen.safeArea.yMin, 0, Screen.height) / scale);
+                if (scale > 0f && _boosterBackground.offsetMin != offset) _boosterBackground.offsetMin = offset;
             }
         }
     }

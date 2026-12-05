@@ -43,6 +43,8 @@ namespace HoleOut.Runtime
         float _popAt = float.NegativeInfinity;
         Vector3 _faceScale;
         bool _faceScaleReady;
+        // Số đang hiện: HUD gọi Show mỗi frame, chỉ tạo chuỗi mới khi số đổi.
+        int _shownCount = int.MinValue, _shownUnlock = int.MinValue;
 
         /// <summary>Ẩn nút trong lúc icon booster mới đang bay về; hiện lại thì nảy một nhịp.</summary>
         public void SetHidden(bool hidden)
@@ -70,40 +72,48 @@ namespace HoleOut.Runtime
         public void Show(bool locked, int unlockLevel, int count, bool usable, bool selected, bool buyable = false)
         {
             if (!_faceScaleReady) { _faceScale = _face.localScale; _faceScaleReady = true; }
-            _lockBadge.SetActive(locked);
-            _countBadge.SetActive(!locked);
-            if (locked) SetText(_lockLevel, "Level " + unlockLevel);
+            if (_lockBadge.activeSelf != locked) _lockBadge.SetActive(locked);
+            if (_countBadge.activeSelf == locked) _countBadge.SetActive(!locked);
+            if (locked)
+            {
+                if (unlockLevel != _shownUnlock) { _shownUnlock = unlockLevel; SetText(_lockLevel, "Level " + unlockLevel); }
+            }
             else
             {
                 bool buy = count <= 0 && buyable;
-                SetText(_count, count.ToString());
+                if (count != _shownCount) { _shownCount = count; SetText(_count, count.ToString()); }
                 if (_count.enabled == buy) _count.enabled = !buy;
                 var sprite = buy ? _buySprite : _countSprite;
                 if (_countImage && sprite && _countImage.sprite != sprite) _countImage.sprite = sprite;
                 if (_countImage)
                 {
                     var badge = _countImage.rectTransform;
-                    badge.sizeDelta = buy ? _buyBadgeSize : _countBadgeSize;
-                    badge.anchoredPosition = _badgePosition + (buy ? Vector2.zero : _countBadgeOffset);
-                    _count.rectTransform.anchoredPosition = buy ? Vector2.zero : -_countBadgeOffset;
-                    _count.alignment = TextAlignmentOptions.MidlineGeoAligned;
+                    // Chỉ ghi khi đổi để canvas không phải dựng lại mỗi frame.
+                    SetSize(badge, buy ? _buyBadgeSize : _countBadgeSize);
+                    SetPosition(badge, _badgePosition + (buy ? Vector2.zero : _countBadgeOffset));
+                    SetPosition(_count.rectTransform, buy ? Vector2.zero : -_countBadgeOffset);
+                    if (_count.alignment != TextAlignmentOptions.MidlineGeoAligned) _count.alignment = TextAlignmentOptions.MidlineGeoAligned;
                 }
             }
-            button.interactable = true;
+            if (!button.interactable) button.interactable = true;
             // Nút khóa: mặt khóa che kín, không lộ ảnh booster phía sau và không làm mờ cả nút.
             if (!_faceImage) _faceImage = _face.GetComponent<Image>();
             if (_faceImage.enabled == locked) _faceImage.enabled = !locked;
             if (_iconImage && _iconImage.enabled == locked) _iconImage.enabled = !locked;
             // Nút luôn nhận chạm; controller kiểm tra điều kiện và báo lý do khi bấm liên tục.
-            _group.alpha = _hidden ? 0 : 1;
+            float alpha = _hidden ? 0 : 1;
+            if (_group.alpha != alpha) _group.alpha = alpha;
             if (_selected.activeSelf != selected) _selected.SetActive(selected);
             // Nút đang chọn nhún nhẹ để báo đang chờ chạm mục tiêu.
             float pulse = selected ? 1 + 0.05f * Mathf.Sin(Time.unscaledTime * 8) : 1;
             float pop = (Time.unscaledTime - _popAt) / _popTime;
             if (pop >= 0 && pop < 1) pulse *= 1 + Mathf.Min(_popAmount, 0.15f) * Mathf.Sin(pop * Mathf.PI);
-            _face.localScale = _faceScale * pulse;
+            var scale = _faceScale * pulse;
+            if (_face.localScale != scale) _face.localScale = scale;
         }
 
         static void SetText(TMP_Text t, string s) { if (t.text != s) t.text = s; }
+        static void SetSize(RectTransform r, Vector2 v) { if (r.sizeDelta != v) r.sizeDelta = v; }
+        static void SetPosition(RectTransform r, Vector2 v) { if (r.anchoredPosition != v) r.anchoredPosition = v; }
     }
 }

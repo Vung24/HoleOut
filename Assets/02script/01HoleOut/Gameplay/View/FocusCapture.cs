@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Unity.Profiling;
 using UnityEngine;
 
 namespace HoleOut.Runtime
@@ -22,8 +23,11 @@ namespace HoleOut.Runtime
             _layer = layer;
         }
 
+        static readonly ProfilerMarker CaptureMarker = new ProfilerMarker("HoleOut.FocusCapture");
+
         public Texture Render(List<Renderer> targets)
         {
+            using var _ = CaptureMarker.Auto();
             if (!_camera || _layer < 0 || targets.Count == 0) return null;
             int width = Mathf.Max(1, _camera.pixelWidth), height = Mathf.Max(1, _camera.pixelHeight);
             if (!_texture || _texture.width != width || _texture.height != height)
