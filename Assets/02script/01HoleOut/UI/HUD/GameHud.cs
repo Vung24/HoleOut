@@ -12,6 +12,7 @@ namespace HoleOut.Runtime
     {
         public Action OnPrev, OnRetry, OnNext, OnContinue, OnHome, OnExtendTime;
         public Action<BoosterType> OnBooster;
+        public Action<int> OnSelectLevel;
         public Action OnBoosterCancel;
         public Action<bool> OnClaim;
         public Action OnButtonClick;
@@ -60,7 +61,7 @@ namespace HoleOut.Runtime
 
         public void Init()
         {
-            _settingsView.Bind(Bind, () => OnPrev?.Invoke(), () => OnNext?.Invoke(), Retry, () => OnHome?.Invoke());
+            _settingsView.Bind(Bind, () => OnPrev?.Invoke(), () => OnNext?.Invoke(), Retry, () => OnHome?.Invoke(), index => OnSelectLevel?.Invoke(index));
             Bind(_retryButton, Retry);
             _boosterBar.Bind(Bind, type => OnBooster?.Invoke(type), () => OnBoosterCancel?.Invoke());
             _losePopup.Preload(_popupLayer, p => p.Bind(Bind));
@@ -80,9 +81,12 @@ namespace HoleOut.Runtime
 
         public void SetLevel(int levelNumber)
         {
+        /// <summary>Cấp khó của từng màn theo thứ tự chơi, cho tab chọn màn.</summary>
+        public void SetLevelTiers(System.Collections.Generic.IReadOnlyList<string> tiers) => _settingsView.SetLevelTiers(tiers);
+
             string label = "Level " + levelNumber;
             if (_level.text != label) _level.text = label;
-            _settingsView.SetLevel(label);
+            _settingsView.SetLevel(label, levelNumber - 1);
         }
 
         /// <summary>Hiện giờ còn lại dạng m:ss; <paramref name="visible"/> false thì ẩn ô giờ (màn không giới hạn).</summary>

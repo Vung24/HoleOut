@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 using TMPro;
 
@@ -9,11 +10,13 @@ namespace HoleOut.Runtime
     {
         [SerializeField] string gameplayScene;
         [Tooltip("Màu màn mờ khi chuyển sang màn chơi (nên trùng màu nền màn chơi).")]
-        [SerializeField] Color fadeColor = new Color(0.133f, 0.173f, 0.416f, 1f);
+        [SerializeField] Color fadeColor = new Color(0.14901961f, 0.13333334f, 0.34509805f, 1f);
         [SerializeField] SceneFade sceneFade;
         [SerializeField] Button playButton;
         [Tooltip("Chữ trên nút Chơi; hiện số màn sẽ vào.")]
         [SerializeField] TMP_Text playLabel;
+        [Tooltip("Ảnh nút Chơi đổi theo cấp khó của màn sắp vào.")]
+        [SerializeField] PlayButtonSkin playSkin = new PlayButtonSkin();
         [SerializeField] Button closeInstructionsButton;
         [SerializeField] CanvasGroup homeControls;
         [SerializeField] RectTransform safeArea;
@@ -24,10 +27,9 @@ namespace HoleOut.Runtime
         [SerializeField] GameObject instructions;
         [SerializeField] GameObject settings;
         [SerializeField] Button settingsButton;
-        [SerializeField] Button entranceAnimationButton;
-        [SerializeField] TMP_Text entranceAnimationValue;
-        [SerializeField] Color optionOnColor;
-        [SerializeField] Color optionOffColor;
+        [Tooltip("Nút được chọn sẵn khi mở Cài đặt (nút X).")]
+        [FormerlySerializedAs("entranceAnimationButton")]
+        [SerializeField] Button settingsFocus;
 
         [Header("Bộ sưu tập")]
         [Tooltip("Chiến dịch dùng chung với màn chơi; tranh đã thắng hiện đủ màu, còn lại là bóng tối.")]
@@ -63,7 +65,9 @@ namespace HoleOut.Runtime
         {
             SafeAreaLayout.Apply(safeArea);
             int index = campaign ? PlayerProgress.ResolveIndex(campaign.levels.ConvertAll(l => l ? l.name : "")) : PlayerProgress.LevelIndex;
-            if (playLabel) playLabel.text = $"Play Level {index + 1}";
+            if (playLabel) playLabel.text = $"Level {index + 1}";
+            var level = campaign && index >= 0 && index < campaign.levels.Count ? campaign.levels[index] : null;
+            playSkin.Apply(playButton, level ? level.targetTier : null);
         }
 
         void Update() => SafeAreaLayout.Apply(safeArea);
@@ -182,26 +186,10 @@ namespace HoleOut.Runtime
             SetDialog(instructions, false, settingsButton);
         }
 
-        public void ShowSettings()
-        {
-            UpdateEntranceAnimation();
-            SetDialog(settings, true, entranceAnimationButton);
-        }
+        /// <summary>Bật/tắt từng tùy chọn do <see cref="PreferenceToggle"/> trên các nút tròn trong bảng đảm nhận.</summary>
+        public void ShowSettings() => SetDialog(settings, true, settingsFocus);
 
         public void HideSettings() => SetDialog(settings, false, settingsButton);
-
-        public void ToggleEntranceAnimation()
-        {
-            Preferences.EntranceAnimation = !Preferences.EntranceAnimation;
-            UpdateEntranceAnimation();
-        }
-
-        void UpdateEntranceAnimation()
-        {
-            bool enabled = Preferences.EntranceAnimation;
-            entranceAnimationValue.text = enabled ? "On" : "Off";
-            entranceAnimationButton.image.color = enabled ? optionOnColor : optionOffColor;
-        }
 
         public void ShowAlbum()
         {

@@ -22,13 +22,15 @@ namespace HoleOut.Runtime
         [SerializeField] TMP_Text _settingsLevel;
         [Tooltip("Chỉ hiện trong Editor/bản dev (ví dụ bộ chọn màn trong bảng).")]
         [SerializeField] GameObject[] _devOnly = Array.Empty<GameObject>();
+        [Tooltip("Tab chọn màn (mở từ nhãn Level).")]
+        [SerializeField] LevelSelectView _levelSelect = new();
 
         float _timeScaleBeforePause = 1;
         bool _ownsPause;
 
         public bool Visible => _settingsPanel != null && _settingsPanel.activeSelf;
 
-        public void Bind(Action<Button, UnityAction> bind, UnityAction onPrev, UnityAction onNext, UnityAction onRetry, UnityAction onHome)
+        public void Bind(Action<Button, UnityAction> bind, UnityAction onPrev, UnityAction onNext, UnityAction onRetry, UnityAction onHome, Action<int> onSelectLevel)
         {
             if (!Debug.isDebugBuild)
             {
@@ -43,6 +45,7 @@ namespace HoleOut.Runtime
             bind(_next, () => { Hide(); onNext(); });
             bind(_retry, onRetry);
             bind(_home, () => { Hide(); onHome(); });
+            _levelSelect.Bind(bind, index => { Hide(); onSelectLevel(index); });
         }
 
         void Show()
@@ -56,14 +59,18 @@ namespace HoleOut.Runtime
 
         public void Hide()
         {
+            _levelSelect.Hide();
             if (Visible) _settingsPanel.SetActive(false);
             if (!_ownsPause) return;
             Time.timeScale = _timeScaleBeforePause;
             _ownsPause = false;
         }
 
-        public void SetLevel(string label)
+        public void SetLevelTiers(System.Collections.Generic.IReadOnlyList<string> tiers) => _levelSelect.SetTiers(tiers);
+
+        public void SetLevel(string label, int index)
         {
+            _levelSelect.SetCurrent(index);
             if (_settingsLevel != null && _settingsLevel.text != label)
                 _settingsLevel.text = label;
         }

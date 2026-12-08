@@ -100,6 +100,7 @@ namespace HoleOut.Runtime
         bool _wonShown;
         bool _skipWinDelay;
         bool _claiming;
+        bool _levelTiersSent;
         Coroutine _autoSolve;
         WinReward Reward => _outcome.Reward;
 
@@ -129,6 +130,7 @@ namespace HoleOut.Runtime
             _hud.Init();
             _hud.OnPrev = () => LoadLevel(_levelIndex - 1);
             _hud.OnNext = () => LoadLevel(_levelIndex + 1);
+            _hud.OnSelectLevel = LoadLevel;
             _hud.OnClaim = Claim;
             _boosters.Price = t => economy ? economy.Price(t) : 0;
             _hud.OnRetry = () => LoadLevel(_levelIndex);
@@ -221,6 +223,8 @@ namespace HoleOut.Runtime
             _levelIndex = ((index % levels.Count) + levels.Count) % levels.Count;
             StopAutoSolve();
             if (_mechanicIntroLevel.Count == 0) FindMechanicIntroLevels();
+            // Danh sách màn chỉ đổi trong Start trước lần nạp đầu tiên.
+            if (!_levelTiersSent) { _hud.SetLevelTiers(levels.ConvertAll(l => l ? l.targetTier : "")); _levelTiersSent = true; }
             _runId++;
             _input.Reset();
             var level = levels[_levelIndex];
