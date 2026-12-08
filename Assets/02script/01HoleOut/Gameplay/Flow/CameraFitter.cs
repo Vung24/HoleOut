@@ -20,6 +20,14 @@ namespace HoleOut.Runtime
         public float dockBoardGap;
         [Range(1, DefaultBoardLayout.FrameColumns), Tooltip("Cạnh tham chiếu của vùng tranh. Tranh ít ô được phóng ô để giữ tỷ lệ bố cục giữa các màn.")]
         public int pictureReferenceCells;
+        [Range(0.25f, 0.6f), Tooltip("Phần chiều cao vùng chơi (giữa HUD và thanh booster) dành cho tranh và chỗ đứng của đám đông (mặc định 40%); phần còn lại cho khay chờ và bàn khối. " +
+            "Bàn chạm giới hạn bề ngang trước khi đủ phần của mình thì tranh nhận phần dư; tranh rộng chạm lề hai bên thì bàn nhận phần dư.")]
+        public float pictureHeightFraction;
+        [Range(0f, 1f), Tooltip("Khay chờ căn mép theo tranh nhưng không hẹp hơn tỉ lệ này của bề ngang bàn (mặc định 80%), để tranh dọc hẹp không làm khay quá nhỏ.")]
+        public float dockMinBoardWidth;
+
+        /// <summary>Phần chiều cao cho tranh, an toàn với dữ liệu cũ chưa có trường này.</summary>
+        public float PictureShare => pictureHeightFraction > 0f ? Mathf.Clamp(pictureHeightFraction, 0.2f, 0.7f) : 0.4f;
 
         public static ScreenLayoutSettings Default => new ScreenLayoutSettings
         {
@@ -28,7 +36,9 @@ namespace HoleOut.Runtime
             dockWidthFraction = 0.63f,
             sectionGap = 0.016f,
             dockBoardGap = 0.04f,
-            pictureReferenceCells = 22
+            pictureReferenceCells = 22,
+            pictureHeightFraction = 0.4f,
+            dockMinBoardWidth = 0.8f
         };
 
         public DefaultBoardLayout CreatePictureLayout(LevelData level)
@@ -75,30 +85,55 @@ namespace HoleOut.Runtime
         }
 
         /// <summary>
-        /// Hệ số nhân cho cỡ bàn hiện tại để bàn chạm đúng giới hạn bề ngang và cả cụm vừa khít chiều cao:
-        /// &lt;1 khi màn dài (dư chiều cao, nhường cho tranh to hơn), &gt;1 khi màn ngắn.
+        /// Hệ số nhân cho cỡ bàn hiện tại để chia vùng chơi theo <see cref="ScreenLayoutSettings.pictureHeightFraction"/>:
+        /// phần trên là tranh và chỗ đứng đám đông (tới mép trên khay chờ), phần dưới là khay chờ và bàn khối.
         /// </summary>
-        public float FillHeightBoardFactor(GameView view, float pitch, ScreenLayoutSettings settings)
+        public float BoardScaleFactor(GameView view, float pitch, ScreenLayoutSettings settings)
         {
             if (_camera == null || view == null) return 1f;
             _camera.ResetAspect();
-            float aspect = Mathf.Max(0.1f, _camera.aspect);
             float topBar = _hud != null ? _hud.TopBarFraction() : 0.065f;
             float bottomBar = _hud != null ? _hud.BottomBarFraction() : 0.095f;
+            return BoardScaleFactor(view, pitch, settings, _camera.aspect, topBar, bottomBar);
+        }
+
+        /// <summary>
+        /// Tranh giữ cỡ thế giới, camera co cả cụm; chỉ tỉ lệ bàn/tranh là biến tự do. Thứ tự ưu tiên:
+        /// 1) bàn + khay chiếm đúng phần dưới; 2) nếu bàn chạm giới hạn bề ngang trước, bàn dừng ở đó và tranh nhận phần dư;
+        /// 3) nếu tranh rộng chạm lề hai bên (tranh chữ nhật nằm ngang), bàn lớn thêm để lấp phần chiều cao còn lại.
+        /// </summary>
+        public float BoardScaleFactor(GameView view, float pitch, ScreenLayoutSettings settings, float aspect, float topBarFraction, float bottomBarFraction)
+        {
+            if (view == null) return 1f;
+            aspect = Mathf.Max(0.1f, aspect);
             var inv = Quaternion.Inverse(Quaternion.Euler(pitch, 0, 0));
             BoardSpace.SetZOffset(0f);
             view.ApplyBoardPose();
-            ProjectBounds(inv, view.CollectPictureCorners, out _, out _, out _, out float picMaxY);
-            ProjectBounds(inv, view.CollectDockCorners, out _, out _, out float dockMinY, out _);
+            ProjectBounds(inv, view.CollectPictureCorners, out float picMinX, out float picMaxX, out _, out float picMaxY);
+            ProjectBounds(inv, view.CollectDockCorners, out _, out _, out float dockMinY, out float dockMaxY);
             ProjectBounds(inv, view.BoardCorners, out float bMinX, out float bMaxX, out float bMinY, out float bMaxY);
             float gapFrac = Mathf.Clamp(settings.sectionGap, 0f, 0.08f);
-            float avail = Mathf.Max(0.2f, 1f - topBar - bottomBar - 2f * gapFrac);
-            float boardW = bMaxX - bMinX, boardH = bMaxY - bMinY, upperH = picMaxY - dockMinY;
+            float avail = Mathf.Max(0.2f, 1f - topBarFraction - bottomBarFraction - 2f * gapFrac);
+            float boardW = bMaxX - bMinX;
+            float upperH = picMaxY - dockMaxY;
+            float dockH = dockMaxY - dockMinY;
+            float boardStack = boardW * Mathf.Clamp(settings.dockBoardGap, 0.01f, 0.08f) + (bMaxY - bMinY);
+            if (boardW <= 0f || boardStack <= 0f || upperH <= 0f) return 1f;
             float maxFrac = Mathf.Clamp(settings.maxBoardWidthFraction, 0.5f, 0.96f);
-            float boardStack = boardW * Mathf.Clamp(settings.dockBoardGap, 0.01f, 0.08f) + boardH;
-            // Cỡ camera theo bề ngang (k·boardW/maxFrac/2a) bằng cỡ theo chiều cao ((upperH + k·boardStack)/2·avail).
-            float denom = boardW * avail / (maxFrac * aspect) - boardStack;
-            return denom > 0.001f && upperH > 0f ? upperH / denom : float.MaxValue;
+            float share = settings.PictureShare;
+
+            // 1) Phần dưới (khay + k·bàn) bằng (1 - share)/share lần phần trên.
+            float factor = ((1f - share) / share * upperH - dockH) / boardStack;
+            // 2) Bàn chạm giới hạn bề ngang khi cả cụm vừa khít chiều cao: k·boardW/(maxFrac·a) = (upperH + dockH + k·boardStack)/avail.
+            float widthDenom = boardW * avail / (maxFrac * aspect) - boardStack;
+            if (widthDenom > 0.001f) factor = Mathf.Min(factor, (upperH + dockH) / widthDenom);
+            // 3) Tranh rộng quyết định cỡ camera: bàn lấp phần chiều cao còn dư trong giới hạn bề ngang.
+            float sizeForPicture = (picMaxX - picMinX) / (2f * aspect * (1f - 2f * SideMargin));
+            float sizeForHeight = (upperH + dockH + factor * boardStack) / (2f * avail);
+            if (sizeForPicture > sizeForHeight)
+                factor = Mathf.Min((2f * sizeForPicture * avail - upperH - dockH) / boardStack,
+                    2f * sizeForPicture * aspect * maxFrac / boardW);
+            return Mathf.Max(0.05f, factor);
         }
 
         /// <summary>
@@ -115,6 +150,8 @@ namespace HoleOut.Runtime
 
             BoardSpace.SetZOffset(0f);
             view.ApplyBoardPose();
+            // Đo bố cục với khay ở chỗ gốc; căn giữa hàng hố làm sau cùng.
+            view.SetDockCentering(0f);
 
             ProjectBounds(inv, view.CollectPictureCorners, out float picMinX, out float picMaxX, out _, out float picMaxY);
             ProjectBounds(inv, view.CollectDockCorners, out float dockMinX, out float dockMaxX, out float dockMinY, out _);
@@ -154,6 +191,9 @@ namespace HoleOut.Runtime
                 BoardSpace.SetZOffset((targetBoardMinY - boardMinY0) / sinPitch);
                 view.ApplyBoardPose();
             }
+
+            // Bàn đã đứng chỗ cuối: dời riêng khay để hàng hố nằm giữa nền tranh và mép trên bàn.
+            view.SetDockCentering(view.DockCenteringShift(pitch));
 
             var camLocal = new Vector3(cx, cy, -40f);
             _camera.transform.SetPositionAndRotation(rot * camLocal, rot);

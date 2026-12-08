@@ -214,7 +214,7 @@ namespace HoleOut.Runtime
             var landed = _sim.Dock.FindDocked(id);
             if (landed == null) return;
             // Khung bay cuối còn ở trên hốc: đặt ngay vào hốc để bụi và cú nén phát đúng chỗ.
-            rig.transform.position = BoardSpace.DockToWorld(_sim.Layout.DockSlot(landed.SlotIndex, _sim.Dock.SlotCount), 0.02f);
+            rig.transform.position = SeatPosition(landed.SlotIndex, _sim.Dock.SlotCount);
             if (_visuals.SlamNeighborPunch <= 0) return;
             foreach (var h in _sim.Dock.Docked)
                 if (h.State == HoleState.Docked && Mathf.Abs(h.SlotIndex - landed.SlotIndex) == 1) _hopAt[h.Id] = now;
@@ -242,10 +242,18 @@ namespace HoleOut.Runtime
             foreach (var h in _sim.Dock.Docked) Place(h, slots, viewRotation);
         }
 
+        /// <summary>
+        /// Chỗ hố đậu trên hốc <paramref name="slot"/>: dời nhẹ về phía tranh (giãn theo khay) để thân hố dày
+        /// không lòi khỏi mép gần của miệng hốc.
+        /// </summary>
+        Vector3 SeatPosition(int slot, int slots) =>
+            BoardSpace.DockToWorld(_sim.Layout.DockSlot(slot, slots), 0.02f - _visuals.HoleSink)
+            + Vector3.forward * (_visuals.HoleSeatZ * BoardSpace.DockStretch);
+
         void Place(Hole h, int slots, Quaternion viewRotation)
         {
             if (!_holes.TryGetValue(h.Id, out var rig)) return;
-            var slot = BoardSpace.DockToWorld(_sim.Layout.DockSlot(h.SlotIndex, slots), 0.02f);
+            var slot = SeatPosition(h.SlotIndex, slots);
             _exits.TryGetValue(h.Id, out var exit);
             float scale = 1;
             Vector3 pos = slot;

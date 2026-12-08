@@ -319,6 +319,8 @@ namespace HoleOut.EditorTools
                 // Chỉ thêm khi cổng khóa để dấu vân của màn cũ giữ nguyên.
                 if (g.lockCount > 0) sb.Append(",lock").Append(g.lockCount);
             }
+            if (l.pictureCovers != null)
+                foreach (var c in l.pictureCovers) sb.Append($"|cover:{c.x},{c.y},{c.width},{c.height},{c.color},{c.required}");
             unchecked
             {
                 int h = (int)2166136261;

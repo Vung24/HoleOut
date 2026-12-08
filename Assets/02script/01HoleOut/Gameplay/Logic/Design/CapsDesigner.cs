@@ -595,7 +595,8 @@ namespace HoleOut.Core
             {
                 levelId = picture.levelId, grid = picture.grid, displayMode = picture.displayMode,
                 visibleRows = picture.visibleRows, pictureScale = picture.pictureScale, dockSlots = picture.dockSlots,
-                boardWidth = picture.boardWidth, boardHeight = picture.boardHeight
+                boardWidth = picture.boardWidth, boardHeight = picture.boardHeight,
+                pictureCovers = picture.pictureCovers?.ConvertAll(c => c.Copy()) ?? new List<PictureCoverData>()
             };
             for (int w = 0; w < waves; w++) level.waves.Add(new WaveData());
             for (int i = 0; i < bs.Count; i++)

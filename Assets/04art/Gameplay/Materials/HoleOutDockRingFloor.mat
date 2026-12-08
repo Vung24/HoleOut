@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: HoleOutDockRingFloor
-  m_Shader: {fileID: 4800000, guid: a44fbd5a9f788ca46a02648511f680b3, type: 3}
+  m_Shader: {fileID: 4800000, guid: 6b1f3c2e9d4a4e7f8c5a2b9d0e3f7a61, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -24,9 +24,17 @@ Material:
     serializedVersion: 3
     m_TexEnvs: []
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _EdgeBand: 0.8
+    - _Falloff: 1.4
+    - _PitFloor: 0.004
+    - _PitRadius: 0.385
+    - _PitTop: 0.12
+    - _WallShare: 0.45
     m_Colors:
-    - _Ambient: {r: 0.62, g: 0.64, b: 0.68, a: 1}
-    - _BaseColor: {r: 0.05, g: 0.03, b: 0.125, a: 1}
+    - _BaseColor: {r: 0.063, g: 0.094, b: 0.192, a: 1}
+    - _DeepColor: {r: 0.055, g: 0.055, b: 0.18, a: 1}
+    - _HighlightColor: {r: 0.53, g: 0.46, b: 0.64, a: 0}
+    - _ShadowColor: {r: 0.04, g: 0.02, b: 0.08, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

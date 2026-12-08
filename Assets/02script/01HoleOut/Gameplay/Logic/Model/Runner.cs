@@ -13,7 +13,7 @@ namespace HoleOut.Core
         /// <summary>Nhịp khựng ở mép của con cuối vào hố trước khi nhảy.</summary>
         public double Tease = 0.36;
         /// <summary>Tỉ lệ con cuối diễn kiểu đứng khựng, ngó quanh rồi lộn một vòng xuống hố (còn lại là trượt chân ngã ngửa).</summary>
-        public double FinaleFlipChance = 0.75;
+        public double FinaleFlipChance = 1;
         /// <summary>Nhịp đứng khựng ngó quanh của kiểu lộn vòng.</summary>
         public double FlipTease = 0.75;
         /// <summary>Thời gian bay thêm cho cú lộn vòng.</summary>
@@ -31,6 +31,11 @@ namespace HoleOut.Core
         public double MagnetDropGap = 0.035;
         /// <summary>Nam châm: thời gian rơi từ nam châm xuống đáy hố.</summary>
         public double MagnetDrop = 0.2;
+        /// <summary>
+        /// Hệ số tốc độ nhân vật khi bàn đã hết khối và mọi hố đã lên khay.
+        /// Con cuối cùng của màn vẫn diễn đoạn khựng ở mép và cú nhảy ở tốc độ thường.
+        /// </summary>
+        public double FinishRushRate = 1.3;
 
         public const int EntryLanes = 8;
         public const double LaneGap = 0.04;

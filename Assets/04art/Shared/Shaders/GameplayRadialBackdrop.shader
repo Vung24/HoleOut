@@ -10,6 +10,11 @@ Shader "HoleOut/Gameplay Radial Backdrop"
         _GlowParams ("Glow Scale XY / Strength / Enabled", Vector) = (1.18, 1.06, 1.3, 0)
         [NoScaleOffset] _EdgeFadeTex ("Edge Fade", 2D) = "black" {}
         _EdgeFadeParams ("Top Height / Bottom Height / Strength / Enabled", Vector) = (0.23, 0.21, 1.0, 0)
+        _CheckerColor ("Checker Color (a = strength)", Color) = (1, 1, 1, 0)
+        _CheckerCells ("Checker Cells On Short Side", Float) = 9
+        [NoScaleOffset] _BgTex ("Background Image", 2D) = "white" {}
+        _BgTint ("Background Image Tint", Color) = (1, 1, 1, 1)
+        _BgParams ("Tiles On Short Side (0 = cover) / Enabled", Vector) = (0, 0, 0, 0)
     }
     SubShader
     {
@@ -31,7 +36,14 @@ Shader "HoleOut/Gameplay Radial Backdrop"
                 float4 _Gradient;
                 float4 _GlowParams;
                 float4 _EdgeFadeParams;
+                float4 _CheckerColor;
+                float _CheckerCells;
+                float4 _BgTint;
+                float4 _BgParams;
+                float4 _BgTex_TexelSize;
             CBUFFER_END
+            TEXTURE2D(_BgTex);
+            SAMPLER(sampler_BgTex);
             TEXTURE2D(_GlowTex);
             SAMPLER(sampler_GlowTex);
             TEXTURE2D(_EdgeFadeTex);
@@ -50,6 +62,29 @@ Shader "HoleOut/Gameplay Radial Backdrop"
 
             float4 Frag(Varyings input) : SV_Target
             {
+                // Ảnh nền của theme thay toàn bộ lớp màu: phủ kín màn giữ tỉ lệ, hoặc lặp theo cạnh ngắn màn hình.
+                if (_BgParams.y > 0.5)
+                {
+                    float2 uv;
+                    if (_BgParams.x > 0.001)
+                    {
+                        float cellPx = min(_ScaledScreenParams.x, _ScaledScreenParams.y) / _BgParams.x;
+                        uv = input.positionCS.xy / cellPx;
+                        uv.y = -uv.y;
+                    }
+                    else
+                    {
+                        float screenAspect = _ScaledScreenParams.x / max(_ScaledScreenParams.y, 1.0);
+                        float texAspect = _BgTex_TexelSize.z / max(_BgTex_TexelSize.w, 1.0);
+                        uv = input.uv - 0.5;
+                        if (screenAspect < texAspect) uv.x *= screenAspect / texAspect;
+                        else uv.y *= texAspect / screenAspect;
+                        uv += 0.5;
+                    }
+                    float3 image = SAMPLE_TEXTURE2D(_BgTex, sampler_BgTex, uv).rgb * _BgTint.rgb;
+                    return float4(image, 1);
+                }
+
                 float useGlow = step(0.5, _GlowParams.w);
                 float useEdge = step(0.5, _EdgeFadeParams.w);
                 float useLayers = saturate(useGlow + useEdge);
@@ -91,6 +126,15 @@ Shader "HoleOut/Gameplay Radial Backdrop"
                     float distance = length((input.uv - _Gradient.xy) * aspect);
                     float t = pow(saturate(distance / _Gradient.z), _Gradient.w);
                     color = lerp(_CenterColor.rgb, _EdgeColor.rgb, smoothstep(0, 1, t));
+                }
+
+                // Caro lớn mờ theo pixel màn hình, ô vuông theo cạnh ngắn.
+                if (_CheckerColor.a > 0.001)
+                {
+                    float cellPx = min(_ScaledScreenParams.x, _ScaledScreenParams.y) / max(_CheckerCells, 1.0);
+                    float2 cell = floor(input.positionCS.xy / cellPx);
+                    float odd = fmod(cell.x + cell.y, 2.0);
+                    color = lerp(color, _CheckerColor.rgb, odd * _CheckerColor.a);
                 }
 
                 // Nhiễu dưới một mức màu 8-bit để làm mượt dải chuyển sắc.

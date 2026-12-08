@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using HoleOut.Core;
 using TMPro;
@@ -40,6 +40,8 @@ namespace HoleOut.Runtime
 
         [Header("Prefab")]
         public AgentRig agentPrefab;
+        [Tooltip("Nắp màu che vùng tranh; reference bắt buộc khi level có nắp.")]
+        public PictureCoverRig pictureCoverPrefab;
         [Tooltip("Số nhân vật có xương tạo sẵn khi nạp màn (đủ cho lượng nhân vật đứng/chạy cùng lúc), tránh khựng khi spawn giữa trận.")]
         [Min(0)] public int agentPrewarm = 48;
         public HoleRig holePrefab;
@@ -84,6 +86,8 @@ namespace HoleOut.Runtime
         [Header("Khay chờ")]
         [Min(1), Tooltip("Chiều sâu khay chờ theo đơn vị thế giới.")]
         public float dockTrayDepth = 2.35f;
+        [Tooltip("Độ dời ban đầu của khay chờ về phía bàn (đơn vị thế giới). Lúc nạp màn khay tự dời thêm để hàng hố nằm giữa nền tranh và bàn khối.")]
+        public float dockShiftZ;
         [Range(0.4f, 1.5f), Tooltip("Khay chờ rộng bằng khung tranh. Đây là khoảng tối thiểu từ tâm hốc ngoài cùng tới mép khay "
             + "(theo khoảng cách giữa hai hốc), chỉ dùng để nới khay khi tranh quá hẹp so với số hốc.")]
         public float dockTrayEdgePad = 0.5f;
@@ -91,8 +95,27 @@ namespace HoleOut.Runtime
         public float dockHoleSize = 1.26f;
         [Range(0.4f, 0.95f), Tooltip("Đường kính hố so với khoảng cách giữa các vị trí chờ.")]
         public float dockHoleFill = 0.68f;
+        [Tooltip("Vật liệu chỉ ghi depth (shader HoleOut/Depth Mask) làm mặt khay vô hình quanh miệng hốc. Có thì miệng hốc hạ ngang mặt khay "
+            + "và hố đậu lún vào lòng hốc được (phần dưới mặt khay bị che). Trống = hố nằm trên miệng hốc.")]
+        public Material dockPitMask;
+        [Range(0f, 1f), Tooltip("Độ lún của hố vào lòng hốc khi đậu (đơn vị thế giới); chỉ có tác dụng khi có dockPitMask.")]
+        public float dockHoleSink = 0.2f;
+        [Range(-0.5f, 0.5f), Tooltip("Dời chỗ hố đậu trên hốc về phía tranh (đơn vị thế giới, trước khi giãn khay): bù độ dày hố để hố nằm giữa miệng hốc trên màn hình.")]
+        public float dockHoleSeatZ;
         [Range(0.4f, 0.95f), Tooltip("Đường kính hốc nền so với khoảng cách giữa các vị trí chờ.")]
         public float dockSocketFill = 0.72f;
+        [Range(0.5f, 5f), Tooltip("Độ sâu lòng hốc chờ (nhân chiều cao mesh hốc, giữ nguyên mặt miệng). Lớn hơn = thấy nhiều thành sau hơn.")]
+        public float dockPitDepth = 1f;
+        [Tooltip("Bóng tròn dưới hốc chờ; tắt khi hốc khoét thẳng xuống nền (gờ mềm đã làm nền).")]
+        public bool dockSocketShadow = true;
+        [Tooltip("Ô đứng riêng dưới mỗi hốc chờ (dùng lớp đáy + mặt của khay bo góc, không dựng viền). Trống = không có ô.")]
+        public TrayRig dockSlotTilePrefab;
+        [Range(0, 1), Tooltip("Cạnh ô đứng so với khoảng cách giữa các vị trí chờ. 0 = tắt.")]
+        public float dockSlotTileFill = 0.9f;
+        [Range(0.02f, 0.5f), Tooltip("Bán kính bo góc ô đứng so với cạnh ô.")]
+        public float dockSlotTileCorner = 0.16f;
+        [Range(0, 0.2f), Tooltip("Dải đáy lộ quanh mặt ô (so với cạnh ô), tạo mép tối nhẹ như ô trên bàn.")]
+        public float dockSlotTileEdge = 0.05f;
         [Min(0), Tooltip("Độ nhấc tối đa của hố trên đường bay vào khay chờ.")]
         public float dockFlightHeight = 0.9f;
         [Range(0, 60), Tooltip("Góc nghiêng tối đa của hố khi bay vòng như đĩa ném (độ). 0 = bay phẳng.")]
@@ -167,7 +190,7 @@ namespace HoleOut.Runtime
         [Tooltip("Độ bám khi khối trượt về ô sau khi thả (càng lớn càng nhanh, không phụ thuộc FPS).")]
         [Range(5, 60)] public float blockSettleSharpness = 28f;
         [Tooltip("Độ bám của khối theo vị trí kéo (làm mượt chỗ trượt dọc vật cản; càng lớn càng sát tay, không phụ thuộc FPS).")]
-        [Range(10, 80)] public float blockDragSharpness = 35f;
+        [Range(10, 80)] public float blockDragSharpness = 60f;
         [Tooltip("Khối mới lên bàn (đầu màn, đợt mới) rơi thẳng xuống, nối nhau như domino: thời gian rơi của mỗi khối (giây); 0 = hiện ngay.")]
         [Range(0, 2f)] public float blockDropDuration = 0.4f;
         [Tooltip("Độ cao bắt đầu rơi (đơn vị thế giới, theo hướng vuông góc mặt bàn).")]
@@ -231,6 +254,19 @@ namespace HoleOut.Runtime
         public float backgroundRadius = 1.15f;
         [Range(0.1f, 4f), Tooltip("Số mũ của khoảng cách: lớn hơn giữ vùng tâm đậm rộng hơn.")]
         public float backgroundFalloff = 1.2f;
+
+        [Header("Theme sáng")]
+        [Tooltip("Màu nền và màu vật liệu khi người chơi chọn theme sáng (Preferences.LightTheme). Theme tối dùng các màu nền ở trên và vật liệu gốc.")]
+        public ThemePalette lightTheme = new ThemePalette();
+
+        [Tooltip("Ảnh 2D của theme tối (board dưới tranh, hố khay chờ, ảnh nền); trống thì giữ cách dựng mặc định.")]
+        public ThemeArt darkArt = new ThemeArt();
+
+        /// <summary>Ảnh 2D theo theme.</summary>
+        public ThemeArt Art(bool light) => light ? lightTheme.art : darkArt;
+
+        /// <summary>Màu nền cơ sở theo theme.</summary>
+        public Color BackgroundColor(bool light) => light ? lightTheme.backgroundColor : backgroundColor;
 
         [Header("Màu")]
         public List<ColorVisual> colors = new List<ColorVisual>();

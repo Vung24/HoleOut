@@ -15,16 +15,65 @@ namespace HoleOut.Tests
                 new List<GateData> { Gate("R", GateSide.Right, 2) }, new List<BlockData>(blocks)));
 
         [Test]
-        public void DragIntoAlignedGateCell_ExitsWithoutPushing()
+        public void DragIntoAlignedGateCell_ExitsOnlyAfterRelease()
         {
             var sim = Sim(3, Block(1, Right - 2, 2, "R", 1), Block(2, 0, 0, "R", 3));
             Assert.IsTrue(sim.BeginDrag(1));
-            DragResult r = default;
-            for (int i = 0; i < 40 && sim.DraggingBlockId == 1; i++) r = sim.DragTo(Right, 2);
-            Assert.IsNotNull(r.Exit, "tới ô khớp cổng là bị hút ra");
-            Assert.AreEqual(GateSide.Right, r.Exit.side);
+            for (int i = 0; i < 40; i++) Assert.IsNull(sim.DragTo(Right, 2).Exit, "đang giữ tay thì chưa bị hút");
+            Assert.AreEqual(1, sim.DraggingBlockId);
+            Assert.IsNotNull(sim.Board.Find(1));
+            Assert.IsTrue(sim.EndDrag());
+            Assert.IsNotNull(sim.LastRelease.Exit, "thả tay ở ô khớp cổng thì bị hút ra");
+            Assert.AreEqual(GateSide.Right, sim.LastRelease.Exit.side);
             Assert.IsNull(sim.Board.Find(1));
             Assert.AreEqual(1, sim.Dock.Occupied);
+        }
+
+        [Test]
+        public void PushIntoGate_ExitsOnlyAfterRelease()
+        {
+            var sim = Sim(3, Block(1, Right, 2, "R", 1), Block(2, 0, 0, "R", 3));
+            Assert.IsTrue(sim.BeginDrag(1));
+            for (int i = 0; i < 5; i++) Assert.IsNull(sim.DragTo(Right + 1, 2).Exit, "đẩy vào cổng khi giữ tay chưa thoát");
+            Assert.AreEqual(1, sim.DraggingBlockId);
+            Assert.IsTrue(sim.EndDrag());
+            Assert.IsNotNull(sim.LastRelease.Exit);
+            Assert.IsNull(sim.Board.Find(1));
+        }
+
+        [Test]
+        public void ShallowPushIntoGate_ExitsOnRelease()
+        {
+            var sim = Sim(3, Block(1, Right, 2, "R", 1), Block(2, 0, 0, "R", 3));
+            Assert.IsTrue(sim.BeginDrag(1));
+            sim.DragTo(Right + 0.2, 2);
+            Assert.IsTrue(sim.EndDrag());
+            Assert.IsNotNull(sim.LastRelease.Exit, "thò vào cổng cùng màu dù chưa sâu, thả tay là thoát");
+            Assert.IsNull(sim.Board.Find(1));
+        }
+
+        [Test]
+        public void TapBlockAtSameColorGate_Exits()
+        {
+            var sim = Sim(3, Block(1, Right, 2, "R", 1), Block(2, Right, 0, "B", 1), Block(3, 0, 0, "R", 3));
+            Assert.IsTrue(sim.BeginDrag(2));
+            Assert.IsFalse(sim.ReleaseTap(), "khác màu cổng thì chạm không thoát");
+            Assert.IsNotNull(sim.Board.Find(2));
+            Assert.IsTrue(sim.BeginDrag(1));
+            Assert.IsTrue(sim.ReleaseTap(), "chạm rồi thả khối sát cổng cùng màu là thoát");
+            Assert.IsNull(sim.Board.Find(1));
+            Assert.AreEqual(-1, sim.DraggingBlockId);
+        }
+
+        [Test]
+        public void PushIntoGateThenPullBack_DoesNotExit()
+        {
+            var sim = Sim(3, Block(1, Right, 2, "R", 1), Block(2, 0, 0, "R", 3));
+            Assert.IsTrue(sim.BeginDrag(1));
+            sim.DragTo(Right + 1, 2);
+            for (int i = 0; i < 40; i++) sim.DragTo(Right - 1, 2);
+            sim.EndDrag();
+            Assert.IsNotNull(sim.Board.Find(1), "kéo lui khỏi cổng rồi thả thì không bị hút");
         }
 
         [Test]

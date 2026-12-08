@@ -87,10 +87,20 @@ MonoBehaviour:
     magnetSpread: 0.22
     magnetSpin: 1.6
   dockTrayDepth: 2.35
+  dockShiftZ: 0
   dockTrayEdgePad: 0.5
   dockHoleSize: 1.26
   dockHoleFill: 0.68
+  dockPitMask: {fileID: 0}
+  dockHoleSink: 0.2
+  dockHoleSeatZ: 0
   dockSocketFill: 0.72
+  dockPitDepth: 1
+  dockSocketShadow: 1
+  dockSlotTilePrefab: {fileID: 0}
+  dockSlotTileFill: 0.9
+  dockSlotTileCorner: 0.16
+  dockSlotTileEdge: 0.05
   dockFlightHeight: 0.9
   holeFlightTilt: 22
   holeFlightSpin: 1
@@ -135,7 +145,7 @@ MonoBehaviour:
   blockLiftDuration: 0.1
   blockLiftBounce: 1.6
   blockSettleSharpness: 28
-  blockDragSharpness: 35
+  blockDragSharpness: 60
   blockDropDuration: 0.4
   blockDropHeight: 4
   blockDropStagger: 0.035
@@ -245,6 +255,41 @@ MonoBehaviour:
   backgroundCenter: {x: 0.5, y: 0.5}
   backgroundRadius: 0.75
   backgroundFalloff: 0.85
+  lightTheme:
+    backgroundColor: {r: 0.96, g: 0.89, b: 0.8, a: 1}
+    backgroundCenterColor: {r: 0.99, g: 0.94, b: 0.87, a: 1}
+    backgroundEdgeColor: {r: 0.95, g: 0.84, b: 0.72, a: 1}
+    backgroundGlowStrength: 0
+    backgroundEdgeFadeStrength: 0
+    backgroundCheckerColor: {r: 1, g: 1, b: 1, a: 0}
+    backgroundCheckerCells: 9
+    picturePaper: 1
+    picturePaperColor: {r: 0.6, g: 0.57, b: 0.53, a: 1}
+    picturePaperCorner: 0.45
+    picturePaperEdge: 0.06
+    picturePaperMargin: 0.25
+    picturePaperDockGap: 0.12
+    art:
+      pictureBoard: {fileID: 0}
+      pictureBoardBorderScale: 0.25
+      pictureBoardMargin: {x: 0.3, y: 0.3, z: 0.3}
+      dockPit: {fileID: 0}
+      dockPitSize: 1.15
+      dockPitStretch: 1.2
+      background: {fileID: 0}
+      backgroundTiles: 0
+      backgroundTint: {r: 1, g: 1, b: 1, a: 1}
+    materials: []
+  darkArt:
+    pictureBoard: {fileID: 0}
+    pictureBoardBorderScale: 0.25
+    pictureBoardMargin: {x: 0.3, y: 0.3, z: 0.3}
+    dockPit: {fileID: 0}
+    dockPitSize: 1.15
+    dockPitStretch: 1.2
+    background: {fileID: 0}
+    backgroundTiles: 0
+    backgroundTint: {r: 1, g: 1, b: 1, a: 1}
   colors:
   - code: D
     color: {r: 0.2509804, g: 0.24705882, b: 0.2509804, a: 1}

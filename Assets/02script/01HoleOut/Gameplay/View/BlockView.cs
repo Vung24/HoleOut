@@ -325,7 +325,12 @@ namespace HoleOut.Runtime
             }
             if (!dragging && s.angle.sqrMagnitude < 1e-4f && s.speed.sqrMagnitude < 1e-3f) s.angle = s.speed = Vector2.zero;
             _tilt[id] = s;
-            rig.SetTilt(Quaternion.Euler(s.angle.x, 0, s.angle.y));
+            // Hình xoay quanh tâm đáy: mép thấp nhất chìm xuống nửa cạnh × sin góc, nhấc bù đúng chừng đó
+            // (tính cả độ phóng khi nhấc) để khối nghiêng mạnh vẫn nằm trên bàn.
+            var size = rig.size;
+            float scale = rig.visual ? rig.visual.localScale.y : 1f;
+            float lift = (Mathf.Abs(Mathf.Sin(s.angle.x * Mathf.Deg2Rad)) * size.y + Mathf.Abs(Mathf.Sin(s.angle.y * Mathf.Deg2Rad)) * size.x) * 0.5f * scale;
+            rig.SetTilt(Quaternion.Euler(s.angle.x, 0, s.angle.y), lift);
         }
 
         /// <summary>Nhịp nâng/hạ: trả về 0 (nằm) → 1 (nhấc), có nảy nhẹ ở cuối mỗi chiều.</summary>

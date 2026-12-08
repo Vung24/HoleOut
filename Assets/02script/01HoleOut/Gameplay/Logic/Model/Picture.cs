@@ -16,6 +16,8 @@ namespace HoleOut.Core
 
         readonly string[] _color;     // null = ô trống
         readonly bool[] _exposed;
+        public readonly PictureCovers Covers;
+        public bool IsCovered(int col, int w) => InGrid(col, w) && Covers.Mask != null && Covers.Mask[Index(col, w)];
         readonly int[] _readyHole;    // -1 = chưa giữ chỗ
         readonly double[] _stand;     // 0 = ngồi, 1 = đứng hẳn
 
@@ -37,6 +39,7 @@ namespace HoleOut.Core
             Columns = level.Columns;
             Mode = level.displayMode;
             VisibleRows = level.EffectiveVisibleRows;
+            Covers = new PictureCovers(level);
             int n = Rows * Columns;
             _color = new string[n];
             _exposed = new bool[n];
@@ -81,7 +84,8 @@ namespace HoleOut.Core
         public void Remove(int col, int w)
         {
             int i = Index(col, w);
-            if (_color[i] == null) return;
+            if (_color[i] == null || IsCovered(col, w)) return;
+            Covers.OnRemoved(_color[i]);
             _color[i] = null;
             _exposed[i] = false;
             _readyHole[i] = -1;
@@ -126,7 +130,7 @@ namespace HoleOut.Core
         /// Nhân vật ở hàng dưới cùng của cửa sổ lộ trực tiếp.
         /// </summary>
         public void UpdateExposure() =>
-            PictureRules.Flood(_color, Columns, Rows, WindowLow, WindowHigh, _exposed, _dist, _queue);
+            PictureRules.Flood(_color, Columns, Rows, WindowLow, WindowHigh, _exposed, _dist, _queue, Covers.Mask);
 
         /// <summary>
         /// Đường ngắn nhất qua ô trống trong cửa sổ từ nhân vật (col, w) ra mép dưới.

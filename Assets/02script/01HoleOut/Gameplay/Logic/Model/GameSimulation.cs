@@ -37,6 +37,14 @@ namespace HoleOut.Core
 
         public GameStatus Status { get; private set; } = GameStatus.Playing;
         public double Time { get; private set; }
+        /// <summary>Đồng hồ riêng của nhân vật: chạy nhanh hơn <see cref="Time"/> khi về đích (xem <see cref="RunnerRate"/>).</summary>
+        public double RunnerClock { get; private set; }
+        /// <summary>
+        /// Về đích: bàn đã hết khối, không còn đợt chờ và mọi hố đã lên khay thì nhân vật chạy nhanh
+        /// <see cref="MotionConfig.FinishRushRate"/> lần; còn lại chạy bình thường.
+        /// </summary>
+        public double RunnerRate => Board.Blocks.Count == 0 && Board.PendingWaves == 0 && Dock.Flying.Count == 0
+            ? Motion.FinishRushRate : 1;
         public int Cleared { get; private set; }
         public int ContinueCount { get; private set; }
 
@@ -57,6 +65,8 @@ namespace HoleOut.Core
         /// <summary>Khối đã nằm khớp cổng cùng màu nhưng bị giữ lại vì khay đầy: lần chạm sau vẫn được hút ra dù không rời ô.</summary>
         readonly HashSet<int> _heldAtGate = new HashSet<int>();
         bool _hasDragResult;
+        /// <summary>Cổng khối đang bị đẩy vào trong lượt kéo; thả tay thì khối thoát qua cổng này.</summary>
+        GateData _pushedExit;
         DragResult _lastDrag;
         DragResult _lastRelease;
 
@@ -102,31 +112,37 @@ namespace HoleOut.Core
             _dragOriginX = b.gx;
             _dragOriginY = b.gy;
             _hasDragResult = false;
+            _pushedExit = null;
             _lastRelease = default;
             Emit(GameEventType.BlockSelected, blockId);
             return true;
         }
 
-        /// <summary>Kéo khối đang chọn tới vị trí đích (đơn vị ô). Có thể làm khối thoát qua cổng.</summary>
+        /// <summary>
+        /// Kéo khối đang chọn tới vị trí đích (đơn vị ô). Đang giữ tay thì khối không thoát: đẩy vào cổng cùng màu
+        /// chỉ làm khối thò vào miệng cổng; khối được hút ra khi thả tay (<see cref="EndDrag"/>).
+        /// </summary>
         public DragResult DragTo(double targetX, double targetY)
         {
             var b = Board.Find(_dragId);
             if (b == null || Status != GameStatus.Playing) { CancelDrag(); return default; }
 
             var r = DragSolver.Drag(b, Board.Blocks, Board.Gates, _dragX, _dragY, targetX, targetY, Dock.IsFull, width: Board.Width, height: Board.Height, blocked: Board.BlockedCells);
-            if (r.Exit == null && Math.Abs(r.X - r.SnapX) <= DragSolver.GateSnapTolerance && Math.Abs(r.Y - r.SnapY) <= DragSolver.GateSnapTolerance)
-                SnapIntoGate(b, ref r);
+            // Khối đang thò vào cổng cùng màu (dù chưa sâu): ghi nhớ để thả tay thì thoát, lúc giữ tay chưa thoát.
+            _pushedExit = r.Exit ?? r.Entering;
+            r.Exit = null;
+            // Khay đầy mà khối khớp cổng cùng màu: báo chặn ngay lúc kéo (không hút).
+            if (_pushedExit == null && Math.Abs(r.X - r.SnapX) <= DragSolver.GateSnapTolerance && Math.Abs(r.Y - r.SnapY) <= DragSolver.GateSnapTolerance)
+            {
+                var probe = r;
+                SnapIntoGate(b, ref probe);
+                r.DockFull |= probe.DockFull;
+            }
             int prevSnapX = _hasDragResult ? _lastDrag.SnapX : b.gx, prevSnapY = _hasDragResult ? _lastDrag.SnapY : b.gy;
             bool wasDockFull = _hasDragResult && _lastDrag.DockFull;
             _dragX = r.X; _dragY = r.Y; _lastDrag = r; _hasDragResult = true;
             if (r.SnapX != prevSnapX || r.SnapY != prevSnapY) Emit(GameEventType.BlockMoved, b.id);
             if (r.DockFull && !wasDockFull) Emit(GameEventType.BlockBlocked, b.id);
-
-            if (r.Exit != null)
-            {
-                b.gx = r.SnapX; b.gy = r.SnapY;
-                if (LaunchBlock(b, r.Exit.side)) _dragId = -1;
-            }
             return r;
         }
 
@@ -134,18 +150,30 @@ namespace HoleOut.Core
         public bool EndDrag()
         {
             var b = Board.Find(_dragId);
+            var pushed = _pushedExit;
             _dragId = -1;
+            _pushedExit = null;
             if (b == null || !_hasDragResult) return false;
             bool moved = b.gx != _lastDrag.SnapX || b.gy != _lastDrag.SnapY;
             var release = _lastDrag;
-            release.X = release.VisualX = release.SnapX;
-            release.Y = release.VisualY = release.SnapY;
-            release.Exit = null;
+            if (pushed != null)
+            {
+                // Thả khi đang đẩy khối vào cổng: thoát từ đúng chỗ khối đang thò vào miệng cổng.
+                release.X = release.SnapX;
+                release.Y = release.SnapY;
+                release.Exit = pushed;
+            }
+            else
+            {
+                release.X = release.VisualX = release.SnapX;
+                release.Y = release.VisualY = release.SnapY;
+                release.Exit = null;
+            }
             b.gx = _lastDrag.SnapX; b.gy = _lastDrag.SnapY;
             _hasDragResult = false;
             if (moved) Emit(GameEventType.BlockDropped, b.id);
-            // Thả khớp vào cổng cùng màu: khối bị hút ra như khi kéo tới đó.
-            SnapIntoGate(b, ref release);
+            // Thả khớp vào cổng cùng màu: khối bị hút ra.
+            if (release.Exit == null) SnapIntoGate(b, ref release);
             if (release.Exit != null && !LaunchBlock(b, release.Exit.side)) release.Exit = null;
             if (release.Exit == null)
             {
@@ -156,6 +184,31 @@ namespace HoleOut.Core
             _lastRelease = release;
             RevealMysteries();
             return moved || release.Exit != null;
+        }
+
+        /// <summary>
+        /// Chạm rồi thả mà không kéo: khối đang nằm khớp ô sát cổng cùng màu thì được hút ra (khay đầy thì ở lại).
+        /// Trả về true nếu khối thoát.
+        /// </summary>
+        public bool ReleaseTap()
+        {
+            var b = Board.Find(_dragId);
+            CancelDrag();
+            _lastRelease = default;
+            if (b == null || Status != GameStatus.Playing) return false;
+            var gate = DragSolver.FlushGate(b, b.gx, b.gy, Board.Gates, Board.Blocks, width: Board.Width, height: Board.Height, blocked: Board.BlockedCells);
+            if (gate == null) return false;
+            var release = new DragResult { X = b.gx, Y = b.gy, VisualX = b.gx, VisualY = b.gy, SnapX = b.gx, SnapY = b.gy };
+            if (Dock.IsFull)
+            {
+                release.DockFull = true;
+                _heldAtGate.Add(b.id);
+                Emit(GameEventType.BlockBlocked, b.id);
+            }
+            else if (LaunchBlock(b, gate.side)) release.Exit = gate;
+            _lastRelease = release;
+            if (release.Exit != null) RevealMysteries();
+            return release.Exit != null;
         }
 
         /// <summary>
@@ -177,6 +230,7 @@ namespace HoleOut.Core
         public void CancelDrag()
         {
             _dragId = -1;
+            _pushedExit = null;
             _hasDragResult = false;
         }
 
@@ -378,7 +432,7 @@ namespace HoleOut.Core
             for (int w = 0; w < p.Rows && cells.Count < room; w++)
                 for (int c = 0; c < p.Columns && cells.Count < room; c++)
                 {
-                    if (!p.Occupied(c, w) || p.ColorAt(c, w) != h.Color || p.ReadyHole(c, w) >= 0 ||
+                    if (!p.Occupied(c, w) || p.IsCovered(c, w) || p.ColorAt(c, w) != h.Color || p.ReadyHole(c, w) >= 0 ||
                         _magnetCells.Contains(p.Index(c, w))) continue;
                     cells.Enqueue((c, w));
                     _magnetCells.Add(p.Index(c, w));
@@ -414,7 +468,7 @@ namespace HoleOut.Core
                 Picture.Remove(col, w);
                 h.Held--;
                 h.Incoming++;
-                runner.DispatchedAt = Time;
+                runner.DispatchedAt = RunnerClock;
                 Runners.Add(runner);
                 Emit(GameEventType.RunnerDispatched, runner.Id, h.Id);
             }
@@ -472,10 +526,15 @@ namespace HoleOut.Core
                 }
             }
 
+            double runDt = dt * RunnerRate;
+            RunnerClock += runDt;
+            int finalId = FinalRunnerId();
             for (int i = Runners.Count - 1; i >= 0; i--)
             {
                 var r = Runners[i];
-                r.Elapsed = Math.Min(r.Duration, r.Elapsed + dt);
+                // Con cuối cùng của màn: tới mép hố thì về tốc độ thường để đoạn khựng và cú nhảy cuối rõ ràng.
+                double step = r.Id == finalId && r.Elapsed >= ShowStart(r) ? dt : runDt;
+                r.Elapsed = Math.Min(r.Duration, r.Elapsed + step);
                 if (r.Elapsed < r.Duration) continue;
                 Runners.RemoveAt(i);
                 Cleared++;
@@ -491,6 +550,31 @@ namespace HoleOut.Core
             }
 
             if (Dock.Flying.Count == 0 && Runners.Count == 0) CheckEnd();
+        }
+
+        /// <summary>
+        /// Nhân vật sẽ vào hố sau cùng của màn: chỉ có khi tranh đã xuất phát hết, là con còn lâu nhất mới tới đáy hố.
+        /// Trả về -1 khi vẫn còn nhân vật chờ xuất phát.
+        /// </summary>
+        int FinalRunnerId()
+        {
+            if (Runners.Count == 0 || Cleared + Runners.Count < Picture.Total) return -1;
+            // Đã chọn thì giữ nguyên tới khi con đó vào hố, để không đổi qua lại giữa chừng.
+            foreach (var r in Runners) if (r.Id == _finalRunnerId) return _finalRunnerId;
+            Runner last = null;
+            foreach (var r in Runners)
+                if (last == null || r.Duration - r.Elapsed > last.Duration - last.Elapsed) last = r;
+            return _finalRunnerId = last.Id;
+        }
+
+        int _finalRunnerId = -1;
+
+        /// <summary>Lúc nhân vật tới mép hố (bắt đầu phanh), tính theo <see cref="Runner.Elapsed"/>.</summary>
+        double ShowStart(Runner r)
+        {
+            if (r.Lifted) return r.StartDelay + r.PreAir;
+            double tease = !r.Finale ? 0 : r.FinaleFlip ? Motion.FlipTease : Motion.Tease;
+            return r.StartDelay + r.PreAir - Motion.Brake - tease - Motion.Crouch;
         }
 
         void BeginClose(Hole h)
@@ -588,7 +672,7 @@ namespace HoleOut.Core
             p.Remove(bc, bw);
             p.UpdateExposure();
             hole.Incoming++;
-            runner.DispatchedAt = Time;
+            runner.DispatchedAt = RunnerClock;
             Runners.Add(runner);
             Emit(GameEventType.RunnerDispatched, runner.Id, hole.Id);
             return true;
@@ -610,7 +694,7 @@ namespace HoleOut.Core
                 Lifted = lifted
             };
             Prepare(r, r.Target, MotionConfig.PlanLedgeOffset);
-            r.AirStartAt = Time + r.PreAir;
+            r.AirStartAt = RunnerClock + r.PreAir;
             r.AirEndAt = r.AirStartAt + r.AirDuration;
             return r;
         }
@@ -632,10 +716,10 @@ namespace HoleOut.Core
             r.Route.Add(r.Target);
             r.RunDistance = RouteLength(r.Route);
             // Cả nhóm bay lên cùng lúc; lượt thả nối tiếp lượt thả trước của cùng hố.
-            double drop = Time + Motion.MagnetRise + Motion.MagnetHang;
+            double drop = RunnerClock + Motion.MagnetRise + Motion.MagnetHang;
             foreach (var o in Runners)
                 if (o.Lifted && o.HoleId == hole.Id) drop = Math.Max(drop, o.AirStartAt + Motion.MagnetDropGap);
-            r.PreAir = drop - Time;
+            r.PreAir = drop - RunnerClock;
             r.AirDuration = Motion.MagnetDrop;
             r.AirStartAt = drop;
             r.AirEndAt = drop + r.AirDuration;
@@ -667,7 +751,7 @@ namespace HoleOut.Core
             }
             Prepare(r, r.Entry, MotionConfig.LedgeOffset);
 
-            double actualNatural = Time + r.PreAir;
+            double actualNatural = RunnerClock + r.PreAir;
             r.AirStartAt = Math.Max(bestStart, actualNatural);
             double extra = r.AirStartAt - actualNatural;
             // Chờ làn đáp ở điểm xuất phát rồi chạy hết tốc; không giảm tốc chạy để kéo dài lịch.

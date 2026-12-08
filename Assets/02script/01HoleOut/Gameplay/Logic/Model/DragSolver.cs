@@ -12,6 +12,8 @@ namespace HoleOut.Core
         public int SnapX, SnapY;
         /// <summary>Cổng khối vừa vượt qua đủ 0,52 ô; null nếu chưa thoát.</summary>
         public GateData Exit;
+        /// <summary>Cổng cùng màu khối đang thò vào (chưa cần đủ 0,52 ô); null nếu không thò vào cổng nào.</summary>
+        public GateData Entering;
         public bool Blocked;
         /// <summary>Khối đã lọt cổng cùng màu nhưng khay chờ đầy nên bị chặn lại.</summary>
         public bool DockFull;
@@ -259,6 +261,7 @@ namespace HoleOut.Core
             }
             if (door == null || full) { r.Blocked = true; r.DockFull = door != null; return; }
             r.Blocked = false;
+            r.Entering = door;
             double ext = Math.Min(ExitExtension, over);
             switch (side)
             {

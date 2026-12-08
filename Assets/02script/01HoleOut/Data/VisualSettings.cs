@@ -1,4 +1,4 @@
-﻿using HoleOut.Core;
+using HoleOut.Core;
 using UnityEngine;
 
 namespace HoleOut.Runtime
@@ -75,6 +75,7 @@ namespace HoleOut.Runtime
 
         public ColorPalette Palette { get; }
         public AgentRig AgentPrefab => _source.agentPrefab;
+        public PictureCoverRig CoverPrefab => _source.pictureCoverPrefab;
         public int AgentPrewarm => _source.agentPrewarm;
         public TrayRig TrayPrefab => _source.pictureTrayPrefab;
         public bool ShowTrayFill => _source.showPictureTrayFill;
@@ -108,9 +109,19 @@ namespace HoleOut.Runtime
         public float HoleFill => _source.dockHoleFill;
         public float HoleSize => _source.dockHoleSize;
         public float SocketFill => _source.dockSocketFill;
+        public bool SocketShadow => _source.dockSocketShadow;
+        public float PitDepth => _source.dockPitDepth;
+        public TrayRig SlotTilePrefab => _source.dockSlotTilePrefab;
+        public float SlotTileFill => _source.dockSlotTileFill;
+        public float SlotTileCorner => _source.dockSlotTileCorner;
+        public float SlotTileEdge => _source.dockSlotTileEdge;
         public float TrayDepth => _source.dockTrayDepth;
         public float TrayEdgePad => _source.dockTrayEdgePad;
         public float FlightHeight => _source.dockFlightHeight;
+        public float HoleSeatZ => _source.dockHoleSeatZ;
+        public Material PitMask => _source.dockPitMask;
+        /// <summary>Độ lún của hố khi đậu; 0 khi không có mặt che (lún sẽ lòi thân hố ra ngoài miệng hốc).</summary>
+        public float HoleSink => _source.dockPitMask ? _source.dockHoleSink : 0f;
         public float FlightTilt => _source.holeFlightTilt;
         public int FlightSpin => _source.holeFlightSpin;
         public float SlamSquash => _source.holeSlamSquash;

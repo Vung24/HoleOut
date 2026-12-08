@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace HoleOut.Runtime
 {
-    public enum PreferenceKey { EntranceAnimation, Sound, Vibration, Music }
+    public enum PreferenceKey { EntranceAnimation, Sound, Vibration, Music, LightTheme }
 
     public static class Preferences
     {
@@ -32,6 +32,13 @@ namespace HoleOut.Runtime
         {
             get => Get(PreferenceKey.Vibration);
             set => Set(PreferenceKey.Vibration, value);
+        }
+
+        /// <summary>Theme màn chơi: bật = sáng (mặc định), tắt = tối. Nơi duy nhất giữ theme đang chọn.</summary>
+        public static bool LightTheme
+        {
+            get => Get(PreferenceKey.LightTheme);
+            set => Set(PreferenceKey.LightTheme, value);
         }
 
         public static bool Get(PreferenceKey p) => PlayerPrefs.GetInt(Key(p), 1) != 0;

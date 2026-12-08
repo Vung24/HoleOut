@@ -34,8 +34,10 @@ namespace HoleOut.Runtime
         float dockViewPitch = 55f;
         [Tooltip("Phóng to/thu nhỏ bàn khối so với tranh (quanh mép trên của bàn). 1 = kích thước dựng sẵn.")]
         [SerializeField, Range(0.6f, 1.6f)] float boardScale = 1.1f;
-        [Tooltip("Cỡ bàn nhỏ nhất khi màn dài tự thu bàn để tranh to ra, lấp phần trống trên/dưới.")]
+        [Tooltip("Cỡ bàn nhỏ nhất khi bố cục tự co bàn theo tỉ lệ tranh/bàn.")]
         [SerializeField, Range(0.6f, 1.6f)] float minBoardScale = 0.85f;
+        [Tooltip("Cỡ bàn lớn nhất khi bố cục tự phóng bàn để lấp phần chiều cao dành cho khay chờ và bàn.")]
+        [SerializeField, Range(0.6f, 2.5f)] float maxBoardScale = 2f;
         [Tooltip("Tỉ lệ bề ngang bàn, khay chờ và khe hở giữa các phần trên màn hình.")]
         [SerializeField] ScreenLayoutSettings screenLayout = ScreenLayoutSettings.Default;
         [SerializeField, Range(0, 1), Tooltip("Mức giãn hàng tranh bù góc nhìn chéo: 0 giữ nguyên, 1 để ô tranh hiện vuông trên màn hình.")]
@@ -134,7 +136,7 @@ namespace HoleOut.Runtime
             _hud.OnClaim = Claim;
             _boosters.Price = t => economy ? economy.Price(t) : 0;
             _hud.OnRetry = () => LoadLevel(_levelIndex);
-            _hud.OnHome = () => SceneLoader.Load(homeScene, sceneFade, visuals ? visuals.backgroundColor : Color.black);
+            _hud.OnHome = () => SceneLoader.Load(homeScene, sceneFade, visuals ? visuals.BackgroundColor(Preferences.LightTheme) : Color.black);
             _hud.OnContinue = () =>
             {
                 if (!_sim.TryContinueWithExtraSlot()) return;
@@ -145,7 +147,7 @@ namespace HoleOut.Runtime
             _hud.OnBooster = _boosters.Press;
             _hud.OnBoosterCancel = _boosters.CancelPending;
             if (_feedback) _hud.OnButtonClick = _feedback.PlayButtonClick;
-            viewCamera.backgroundColor = visuals.backgroundColor;
+            viewCamera.backgroundColor = visuals.BackgroundColor(Preferences.LightTheme);
             if (backdrop) backdrop.Apply(visuals);
         }
 
@@ -234,7 +236,7 @@ namespace HoleOut.Runtime
                 _view?.Dispose();
                 _activeVisuals = levelVisuals;
                 _view = new GameView(transform, _activeVisuals);
-                viewCamera.backgroundColor = _activeVisuals.backgroundColor;
+                viewCamera.backgroundColor = _activeVisuals.BackgroundColor(Preferences.LightTheme);
                 if (backdrop) backdrop.Apply(_activeVisuals);
             }
             // Đặt trước khi tạo mô phỏng: bố cục tranh đọc hệ số này lúc khởi tạo.
@@ -248,11 +250,14 @@ namespace HoleOut.Runtime
             _timer.Begin(level.timeLimit > 0 ? level.timeLimit : defaultTimeLimit);
             BoardSpace.SetLean(boardUpright * (90 - cameraPitch), cameraPitch, boardScale);
             float dockStretch = Mathf.Max(1, Mathf.Sin(dockViewPitch * Mathf.Deg2Rad) / Mathf.Max(0.01f, Mathf.Sin(cameraPitch * Mathf.Deg2Rad)));
-            BoardSpace.SetDockStretch(dockStretch, DockView.FarEdgeZ(_activeVisuals.dockTrayDepth));
+            float dockFarEdge = DockView.FarEdgeZ(_activeVisuals.dockTrayDepth);
+            float dockShift = _activeVisuals.dockShiftZ;
+            BoardSpace.SetDockStretch(dockStretch, dockFarEdge, dockShift);
             _view.SetDockWidthFraction(screenLayout.dockWidthFraction, screenLayout.boardWidthFraction);
+            _view.SetDockMinBoardWidth(screenLayout.dockMinBoardWidth);
             _view.Bind(_sim);
-            // Màn dài dư chiều cao khi bàn đã chạm lề vuốt: thu bàn lại để tranh to ra, không để trống trên/dưới.
-            float fitted = Mathf.Clamp(boardScale * _cameraFitter.FillHeightBoardFactor(_view, cameraPitch, screenLayout), minBoardScale, boardScale);
+            // Chia vùng chơi giữa tranh và khay + bàn theo screenLayout; bàn chạm lề vuốt thì tranh nhận phần dư.
+            float fitted = Mathf.Clamp(boardScale * _cameraFitter.BoardScaleFactor(_view, cameraPitch, screenLayout), minBoardScale, maxBoardScale);
             if (Mathf.Abs(fitted - BoardSpace.Scale) > 0.01f)
             {
                 BoardSpace.SetLean(boardUpright * (90 - cameraPitch), cameraPitch, fitted);

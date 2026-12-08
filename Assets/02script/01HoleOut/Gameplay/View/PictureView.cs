@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using HoleOut.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -16,6 +16,7 @@ namespace HoleOut.Runtime
         readonly CharacterPool _pool;
         readonly Transform _content;
         readonly float _cell;
+        readonly List<PictureCoverRig> _covers = new List<PictureCoverRig>();
         readonly float _agentScale;
         readonly Vector3 _seatedScale;
         // Unity mặc định nhận tối đa 511 ma trận trong mỗi lượt vẽ instancing.
@@ -81,6 +82,16 @@ namespace HoleOut.Runtime
             _agentScale = agentScale;
             _seatedScale = seatedScale;
             _introDone = !playIntro;
+            if (sim.Picture.Covers.Count > 0)
+            {
+                if (!visuals.CoverPrefab) throw new System.InvalidOperationException("Thiếu prefab nắp màu trong VisualsSO.");
+                foreach (var cover in sim.Level.pictureCovers)
+                {
+                    var rig = Object.Instantiate(visuals.CoverPrefab, content);
+                    rig.Init(cover, sim, cell, visuals.Palette.ColorOf(cover.color));
+                    _covers.Add(rig);
+                }
+            }
             int cells = sim.Picture.Columns * sim.Picture.Rows;
             _seated = new MeshRenderer[cells];
             _seatPoses = new SeatPose[cells];
@@ -184,6 +195,8 @@ namespace HoleOut.Runtime
                 ReleaseStanding(i);
                 ReleaseSeated(i);
             }
+            foreach (var cover in _covers) if (cover) Object.Destroy(cover.gameObject);
+            _covers.Clear();
             _reactions.Clear();
             ClearSeatInstances();
         }
@@ -221,6 +234,11 @@ namespace HoleOut.Runtime
             var faceCamera = BoardSpace.FaceCamera;
             float dt = _lastTime < 0 ? 0 : Mathf.Min(0.05f, time - _lastTime);
             _lastTime = time;
+            for (int i = 0; i < _covers.Count; i++)
+            {
+                _covers[i].gameObject.SetActive(!_introDone ? false : _sim.Picture.Covers.Remaining(i) > 0 || _covers[i].gameObject.activeSelf);
+                _covers[i].Render(_sim.Picture.Covers.Remaining(i), dt);
+            }
             PruneReactions(time);
             // Ô ngồi ngả về phía camera để lộ mặt trước khối, bàn kéo khối vẫn giữ góc nhìn dốc.
             float tilt = _visuals.CellTilt;
@@ -244,7 +262,7 @@ namespace HoleOut.Runtime
                 if (visualRow < -0.99 || visualRow > vis - 1 + 0.01) continue;
                 for (int c = 0; c < p.Columns; c++)
                 {
-                    if (!p.Occupied(c, w)) continue;
+                    if (!p.Occupied(c, w) || p.IsCovered(c, w)) continue;
                     var pos = BoardSpace.ToWorld(_sim.Layout.CellToWorld(c, (vis - 1) - w));
                     int idx = p.Index(c, w);
                     float stand = (float)p.Stand(c, w);

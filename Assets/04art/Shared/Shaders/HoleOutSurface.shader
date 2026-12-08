@@ -7,6 +7,8 @@ Shader "HoleOut/Surface"
     {
         _BaseColor ("Color", Color) = (1, 1, 1, 1)
         _Ambient ("Ambient", Color) = (0.62, 0.64, 0.68, 1)
+        // 1 = mọi mặt đánh sáng như mặt hướng lên: thành bên hoà vào mặt phẳng (mép hố chìm vào ô).
+        _FlatShade ("Flat Shade", Range(0, 1)) = 0
     }
     SubShader
     {
@@ -24,6 +26,7 @@ Shader "HoleOut/Surface"
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseColor;
                 float4 _Ambient;
+                float _FlatShade;
             CBUFFER_END
 
             struct Attributes
@@ -50,7 +53,7 @@ Shader "HoleOut/Surface"
 
             float4 Frag(Varyings input) : SV_Target
             {
-                float3 n = normalize(input.normalWS);
+                float3 n = normalize(lerp(normalize(input.normalWS), float3(0, 1, 0), _FlatShade));
                 float ndotl = saturate(dot(n, normalize(_MainLightPosition.xyz)));
                 float3 lighting = _Ambient.rgb + _MainLightColor.rgb * ndotl;
                 return float4(_BaseColor.rgb * lighting, 1);

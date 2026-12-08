@@ -155,6 +155,7 @@ namespace HoleOut.Core
                     }
                 }
             }
+            PictureCovers.Validate(level, errors);
             return errors;
         }
 

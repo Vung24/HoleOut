@@ -145,6 +145,7 @@ namespace HoleOut.Core
     {
         public string levelId;
         public string[] grid;
+        public List<PictureCoverData> pictureCovers = new List<PictureCoverData>();
         public PictureDisplayMode displayMode = PictureDisplayMode.WindowedScroll;
         public int visibleRows = 10;
         public float pictureScale = 1f;

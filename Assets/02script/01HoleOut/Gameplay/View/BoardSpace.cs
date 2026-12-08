@@ -77,17 +77,24 @@ namespace HoleOut.Runtime
 
         /// <summary>Hệ số giãn chiều sâu (trục Z) của nhóm khay chờ; 1 là không giãn.</summary>
         public static float DockStretch { get; private set; } = 1;
-        /// <summary>Vị trí nhóm khay chờ sau khi giãn quanh mép xa.</summary>
-        public static Vector3 DockPosition { get; private set; }
+        /// <summary>Vị trí nhóm khay chờ sau khi giãn quanh mép xa, cộng độ dời căn giữa (<see cref="SetDockCentering"/>).</summary>
+        public static Vector3 DockPosition => _dockBase + new Vector3(0, 0, -DockCentering);
+        static Vector3 _dockBase;
+        /// <summary>Độ dời thêm về phía bàn (đơn vị thế giới) để hàng hố nằm giữa nền tranh và bàn; camera đặt lại mỗi lần căn.</summary>
+        public static float DockCentering { get; private set; }
+
+        public static void SetDockCentering(float shiftZ) => DockCentering = shiftZ;
 
         /// <summary>
         /// Khay chờ nằm phẳng trên nền; giãn chiều sâu <paramref name="stretch"/> lần quanh mép xa (phía tranh, Z = <paramref name="farEdgeZ"/>)
         /// để bù góc camera thấp: khay và hố hiện tròn như ở góc nhìn cao hơn, mép sát tranh không đổi, phần dôi ra lấn về phía bàn.
         /// </summary>
-        public static void SetDockStretch(float stretch, float farEdgeZ)
+        /// <paramref name="shiftZ"/> dời cả khay về phía bàn (đơn vị thế giới) để miệng hố không lấn lên tranh.
+        public static void SetDockStretch(float stretch, float farEdgeZ, float shiftZ = 0)
         {
             DockStretch = Mathf.Max(0.1f, stretch);
-            DockPosition = new Vector3(0, 0, farEdgeZ * (1 - DockStretch));
+            _dockBase = new Vector3(0, 0, farEdgeZ * (1 - DockStretch) - shiftZ);
+            DockCentering = 0;
         }
 
         /// <summary>Điểm trên khay chờ (tọa độ mô phỏng, độ cao <paramref name="y"/>) sang thế giới.</summary>

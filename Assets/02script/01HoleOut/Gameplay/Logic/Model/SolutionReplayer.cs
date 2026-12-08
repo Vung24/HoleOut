@@ -143,8 +143,9 @@ namespace HoleOut.Core
                 default: x = sim.Board.Width - b.w + 1; break;
             }
             sim.DragTo(x, y);
-            if (sim.DraggingBlockId == b.id) { sim.CancelDrag(); return false; }
-            return true;
+            // Đẩy vào cổng rồi thả tay thì khối mới thoát.
+            sim.EndDrag();
+            return sim.LastRelease.Exit != null;
         }
 
         /// <summary>Lắng khi không còn hố bay/đóng, nhân vật chạy, tranh trượt hay nhân vật có thể xuất phát.</summary>

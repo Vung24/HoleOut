@@ -30,6 +30,8 @@ namespace HoleOut.Runtime
         readonly CharacterPool _characters;
         readonly HoleView _holes;
         readonly HoleEffects _holeEffects;
+        // Vật liệu bàn/khay theo theme sáng/tối; theme đang chọn nằm ở Preferences.LightTheme.
+        readonly ThemeMaterials _theme;
 
         // Vùng nhìn thấy trên mặt đất (x, z thế giới), cập nhật khi camera căn lại.
         Rect _viewArea;
@@ -38,7 +40,14 @@ namespace HoleOut.Runtime
         GameSimulation _sim;
         Transform _levelRoot;
         Transform _pictureGroup;
+        Transform _dockGroup;
         TrayRig _pictureTray;
+        TrayRig _picturePaper;
+        // Board sprite dưới tranh theo theme (ThemeArt.pictureBoard); vùng tranh lưu lại để đổi theme giữa màn.
+        SpriteRenderer _pictureBoard;
+        Rect _pictureRect, _pictureBoardRect, _picturePaperRect;
+        readonly ThemePalette _lightTheme;
+        readonly VisualsSO _visuals;
         BoardRig _board;
         DockView _dockView;
         PictureView _picture;
@@ -53,6 +62,11 @@ namespace HoleOut.Runtime
             _dockWidthFraction = dockWidthFraction;
             _boardWidthFraction = boardWidthFraction;
         }
+
+        float _dockMinBoardWidth;
+
+        /// <summary>Khay chờ căn theo tranh nhưng không hẹp hơn tỉ lệ này của bề ngang bàn (0 = chỉ căn theo tranh).</summary>
+        public void SetDockMinBoardWidth(float fraction) => _dockMinBoardWidth = Mathf.Clamp01(fraction);
 
         /// <summary>Đang chạy cảnh nhân vật vào tranh; controller khoá thao tác trong lúc này.</summary>
         public bool IntroPlaying => _sim != null && (_picture.IntroPlaying || _blocks.Dropping);
@@ -71,6 +85,88 @@ namespace HoleOut.Runtime
             _holeEffects = new HoleEffects(_dockVisuals, _characters.PoolRoot);
             _holes = new HoleView(_dockVisuals, _holeEffects, _characters.PoolRoot);
             _ground = CreateGround(_root, visuals);
+            _lightTheme = visuals.lightTheme;
+            _visuals = visuals;
+            _theme = new ThemeMaterials(visuals.lightTheme);
+            Preferences.Changed += OnPreferenceChanged;
+        }
+
+        void OnPreferenceChanged(PreferenceKey key)
+        {
+            if (key == PreferenceKey.LightTheme) ApplyTheme();
+        }
+
+        /// <summary>Áp theme đang chọn lên bàn và khay chờ của màn hiện tại (gọi lại được bất cứ lúc nào).</summary>
+        void ApplyTheme()
+        {
+            bool light = Preferences.LightTheme;
+            if (_board) _theme.Apply(_board.transform, light);
+            if (_dockGroup) _theme.Apply(_dockGroup, light);
+            var art = _visuals.Art(light);
+            bool board = _pictureBoard && art.pictureBoard;
+            if (_pictureBoard) _pictureBoard.gameObject.SetActive(board);
+            if (board) LayoutPictureBoard(art);
+            if (_picturePaper)
+            {
+                _picturePaper.gameObject.SetActive(!board);
+                if (!board) ApplyPaperTheme(light);
+            }
+            _dockView?.ApplyArt(art);
+        }
+
+        /// <summary>Trải sprite 9-slice của theme quanh tranh; viền thu theo pictureBoardBorderScale và bù góc nghiêng camera.</summary>
+        void LayoutPictureBoard(ThemeArt art)
+        {
+            var m = art.pictureBoardMargin;
+            float xMin = _pictureRect.xMin - m.x, xMax = _pictureRect.xMax + m.x;
+            float zMin = _pictureRect.yMin - m.z, zMax = _pictureRect.yMax + m.y;
+            _pictureBoardRect = Rect.MinMaxRect(xMin, zMin, xMax, zMax);
+            float scaleX = Mathf.Max(0.01f, art.pictureBoardBorderScale);
+            // Khung nằm phẳng dưới camera nghiêng nên giãn trục Z theo FlatViewStretch để viền dày đều và 4 góc bo tròn trên màn hình.
+            float scaleY = scaleX * BoardSpace.FlatViewStretch;
+            _pictureBoard.sprite = art.pictureBoard;
+            _pictureBoard.color = art.pictureBoardTint;
+            _pictureBoard.drawMode = SpriteDrawMode.Sliced;
+            _pictureBoard.size = new Vector2((xMax - xMin) / scaleX, (zMax - zMin) / scaleY);
+            var t = _pictureBoard.transform;
+            t.localPosition = new Vector3((xMin + xMax) / 2, 0.001f, (zMin + zMax) / 2);
+            t.localScale = new Vector3(scaleX, scaleY, 1f);
+        }
+
+        /// <summary>
+        /// Giấy hiện ở cả hai theme với cùng hình khối (bo góc, không gờ) để khay chờ nằm cùng chỗ:
+        /// theme sáng tô màu giấy riêng, theme tối giữ vật liệu gốc của khay tranh (nền tranh tối như trước).
+        /// </summary>
+        void ApplyPaperTheme(bool light)
+        {
+            _theme.Apply(_picturePaper.transform, light);
+            if (!_picturePaper.surfaceLayer || !_picturePaper.surfaceLayer.TryGetComponent<MeshRenderer>(out var surface)) return;
+            if (!light) { surface.SetPropertyBlock(null); return; }
+            var block = new MaterialPropertyBlock();
+            block.SetColor(PaperColorId, _lightTheme.picturePaperColor);
+            surface.SetPropertyBlock(block);
+        }
+
+        static readonly int PaperColorId = Shader.PropertyToID("_BaseColor");
+
+        /// <summary>Tờ giấy phẳng dưới tranh: dùng lại khay tranh, tắt gờ; màu theo theme (xem <see cref="ApplyPaperTheme"/>).</summary>
+        void CreatePicturePaper(Rect picture, float dockTop)
+        {
+            if (_lightTheme == null || !_lightTheme.picturePaper || !_pictureVisuals.TrayPrefab) return;
+            var paper = Object.Instantiate(_pictureVisuals.TrayPrefab, _pictureGroup);
+            paper.name = "Paper";
+            if (paper.rimLayer) paper.rimLayer.gameObject.SetActive(false);
+            if (paper.frameArt) paper.frameArt.gameObject.SetActive(false);
+            paper.cornerRadius = _lightTheme.picturePaperCorner;
+            paper.borderWidth = _lightTheme.picturePaperEdge;
+            // Giấy ôm trọn tranh với lề đều; khay chờ được dời xuống (dockShiftZ) để miệng hố không chạm giấy.
+            float margin = _lightTheme.picturePaperMargin;
+            float bottom = picture.yMin - margin;
+            if (dockTop + _lightTheme.picturePaperDockGap > bottom)
+                Debug.LogWarning($"[Dock] Miệng hố lấn lên tranh {dockTop + _lightTheme.picturePaperDockGap - bottom:0.00}: tăng dockShiftZ.");
+            paper.SetBounds(picture.xMin - margin, picture.xMax + margin, bottom, picture.yMax + margin);
+            _picturePaperRect = Rect.MinMaxRect(picture.xMin - margin, bottom, picture.xMax + margin, picture.yMax + margin);
+            _picturePaper = paper;
         }
 
         static Transform CreateGround(Transform parent, VisualsSO visuals)
@@ -126,6 +222,7 @@ namespace HoleOut.Runtime
             _levelRoot.SetParent(_root, false);
             _pictureGroup = Group("Picture", _levelRoot);
             var dockGroup = Group("Dock", _levelRoot);
+            _dockGroup = dockGroup;
             // Khay chờ giãn chiều sâu theo BoardSpace để bù góc camera; khay và hốc đặt theo tọa độ chưa giãn bên trong nhóm.
             dockGroup.localPosition = BoardSpace.DockPosition;
             dockGroup.localScale = new Vector3(1, 1, BoardSpace.DockStretch);
@@ -143,14 +240,25 @@ namespace HoleOut.Runtime
             }
             var content = Group("Content", _pictureGroup);
 
-            // Dock: khay chờ căn thẳng mép với khung tranh (DockView chỉ nới ra khi tranh quá hẹp so với số chỗ).
-            _dockView = new DockView(dockGroup, _dockVisuals, picture.xMin, picture.xMax);
+            // Dock: khay chờ căn thẳng mép với khung tranh, không hẹp hơn một phần bề ngang bàn (tranh dọc hẹp);
+            // DockView còn nới ra khi khay quá hẹp so với số chỗ. Bàn, tranh và khay cùng căn giữa trục X.
+            float dockHalf = (BoardSpace.Width * BoardSpace.BoardCell + 2f * BoardRig.Margin) * BoardSpace.Scale * _dockMinBoardWidth / 2f;
+            _dockView = new DockView(dockGroup, _dockVisuals, Mathf.Min(picture.xMin, -dockHalf), Mathf.Max(picture.xMax, dockHalf));
             _dockView.Render(sim);
             // Khung tranh kéo xuống bao cả hàng hốc chờ:nhân vật rời tranh đi thẳng xuống hốc trên cùng mặt khay.
             var dockCorners = new List<Vector3>(8);
             _dockView.Tray.CollectAreaCorners(dockCorners);
-            float dockBottom = float.MaxValue;
-            foreach (var c in dockCorners) dockBottom = Mathf.Min(dockBottom, _pictureGroup.InverseTransformPoint(c).z);
+            float dockBottom = float.MaxValue, dockTop = float.MinValue;
+            foreach (var c in dockCorners)
+            {
+                float z = _pictureGroup.InverseTransformPoint(c).z;
+                dockBottom = Mathf.Min(dockBottom, z);
+                dockTop = Mathf.Max(dockTop, z);
+            }
+            // Miệng hố có thể rộng hơn vùng khay: giấy dừng trên cả miệng hố.
+            CreatePicturePaper(picture, Mathf.Max(dockTop, _dockView.SocketTop(_pictureGroup)));
+            _pictureRect = picture;
+            _pictureBoard = FlatSprite.Create(_pictureGroup, "Board");
             // Viền dưới của khung chiếm một dải bên trong mép khung: kéo khung thêm đúng dải đó để hốc/hố không đè lên viền.
             bool rimShown = tray.rimLayer && tray.rimLayer.gameObject.activeSelf;
             dockBottom -= rimShown ? tray.BorderDepth : 0;
@@ -175,6 +283,7 @@ namespace HoleOut.Runtime
             if (_hasViewArea) _picture.SetViewArea(_viewArea);
             _runners = new RunnerView(sim, _characters, _picture, _holes, _pictureGroup, agentScale, _pictureVisuals.Run);
             _blocks = new BlockView(sim, _boardVisuals, _board);
+            ApplyTheme();
         }
 
         public void Clear()
@@ -191,14 +300,19 @@ namespace HoleOut.Runtime
             _dockView = null;
             _levelRoot = null;
             _pictureGroup = null;
+            _dockGroup = null;
             _pictureTray = null;
+            _picturePaper = null;
+            _pictureBoard = null;
             _board = null;
             _sim = null;
         }
 
         public void Dispose()
         {
+            Preferences.Changed -= OnPreferenceChanged;
             Clear();
+            _theme.Dispose();
             _root.gameObject.SetActive(false);
             DestroyObject(_root.gameObject);
         }
@@ -300,7 +414,17 @@ namespace HoleOut.Runtime
             BoardSpace.ApplyLean(_board.transform);
         }
 
-        public void CollectPictureCorners(List<Vector3> corners) => CollectRendererCorners(_pictureTray ? _pictureTray.transform : null, corners);
+        public void CollectPictureCorners(List<Vector3> corners)
+        {
+            // Tranh không khung (các lớp khay ẩn): đo theo vùng đã đặt cho khay để bố cục không mất mốc.
+            if (_pictureTray && !_pictureVisuals.ShowTrayFill)
+            {
+                corners.Clear();
+                _pictureTray.CollectAreaCorners(corners);
+                return;
+            }
+            CollectRendererCorners(_pictureTray ? _pictureTray.transform : null, corners);
+        }
 
         /// <summary>Vùng khay chờ theo kích thước đặt cho khay, không phụ thuộc lớp hiển thị (khay có thể ẩn nền, chỉ còn hốc).</summary>
         public void CollectDockCorners(List<Vector3> corners)
@@ -310,6 +434,62 @@ namespace HoleOut.Runtime
         }
 
         /// <summary>Các góc bàn khối kể cả viền và cổng (không tính khối đang rơi), theo hệ của mặt bàn đã dựng nghiêng.</summary>
+        /// <summary>Dời khay chờ thêm <paramref name="shiftZ"/> về phía bàn so với chỗ gốc (giữ nguyên độ giãn).</summary>
+        public void SetDockCentering(float shiftZ)
+        {
+            BoardSpace.SetDockCentering(shiftZ);
+            if (_dockGroup) _dockGroup.localPosition = BoardSpace.DockPosition;
+        }
+
+        /// <summary>
+        /// Độ dời khay chờ thêm so với chỗ gốc (đơn vị thế giới theo -Z, cùng chiều <see cref="VisualsSO.dockShiftZ"/>) để hàng hố nằm giữa
+        /// mép dưới nền tranh và mép trên bàn khối trên màn hình (camera nghiêng <paramref name="pitch"/> độ).
+        /// </summary>
+        public float DockCenteringShift(float pitch)
+        {
+            if (_sim == null || !_board || _dockView == null) return 0f;
+            var inv = Quaternion.Inverse(Quaternion.Euler(pitch, 0, 0));
+            var corners = new List<Vector3>(16);
+            CollectPictureBackCorners(corners);
+            ScreenSpan(inv, corners, out float picBottom, out _);
+            BoardCorners(corners);
+            ScreenSpan(inv, corners, out _, out float boardTop);
+            _dockView.CollectSlotCorners(corners);
+            ScreenSpan(inv, corners, out float pitBottom, out float pitTop);
+            if (corners.Count == 0 || picBottom <= boardTop) return 0f;
+            // Dời lên dy thì khe trên hẹp dy, khe dưới rộng dy: hai khe bằng nhau khi dy = (khe trên − khe dưới) / 2.
+            float dy = ((picBottom - pitTop) - (pitBottom - boardTop)) / 2f;
+            float perZ = (inv * Vector3.forward).y;
+            return BoardSpace.DockCentering + (Mathf.Abs(perZ) > 0.001f ? -dy / perZ : 0f);
+        }
+
+        /// <summary>
+        /// Nền đang hiện dưới tranh: board sprite của theme hoặc tờ giấy, theo vùng đã đặt (bounds của sprite 9-slice
+        /// chỉ cập nhật sau khi vẽ nên không đo qua renderer); không có nền thì lấy vùng khay tranh.
+        /// </summary>
+        void CollectPictureBackCorners(List<Vector3> corners)
+        {
+            corners.Clear();
+            bool board = _pictureBoard && _pictureBoard.gameObject.activeSelf;
+            bool paper = !board && _picturePaper && _picturePaper.gameObject.activeSelf;
+            if (!board && !paper) { CollectPictureCorners(corners); return; }
+            var back = board ? _pictureBoardRect : _picturePaperRect;
+            corners.Add(_pictureGroup.TransformPoint(new Vector3(back.xMin, 0, back.yMin)));
+            corners.Add(_pictureGroup.TransformPoint(new Vector3(back.xMax, 0, back.yMin)));
+            corners.Add(_pictureGroup.TransformPoint(new Vector3(back.xMin, 0, back.yMax)));
+            corners.Add(_pictureGroup.TransformPoint(new Vector3(back.xMax, 0, back.yMax)));
+        }
+
+        static void ScreenSpan(Quaternion inv, List<Vector3> corners, out float min, out float max)
+        {
+            min = float.MaxValue; max = float.MinValue;
+            foreach (var c in corners)
+            {
+                float y = (inv * c).y;
+                min = Mathf.Min(min, y); max = Mathf.Max(max, y);
+            }
+        }
+
         public void BoardCorners(List<Vector3> corners)
         {
             corners.Clear();

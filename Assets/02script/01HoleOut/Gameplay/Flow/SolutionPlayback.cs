@@ -47,7 +47,9 @@ namespace HoleOut.Runtime
                     default: x = sim.Board.Width - b.w + 1; break;
                 }
                 yield return Slide(sim, b.gx, b.gy, x, y, cellSeconds);
-                if (sim.DraggingBlockId == b.id) { sim.CancelDrag(); Fail(i, $"khối {b.id} không thoát qua cổng {step.door}"); yield break; }
+                // Đẩy vào cổng rồi thả tay thì khối mới thoát.
+                if (sim.DraggingBlockId == b.id) sim.EndDrag();
+                if (sim.LastRelease.Exit == null) { Fail(i, $"khối {b.id} không thoát qua cổng {step.door}"); yield break; }
             }
         }
 

@@ -14,6 +14,8 @@ namespace HoleOut.Runtime
         const float DragStartThreshold = 0.085f;
         /// <summary>Độ cao mặt phẳng chạm của bàn (mặt trên khối).</summary>
         const float BoardSurfaceY = 0.35f;
+        /// <summary>Khối cách điểm kéo quá chừng này (ô, theo mỗi trục) thì coi là bị vật cản giữ lại.</summary>
+        const float CatchUpGap = 0.05f;
 
         readonly Camera _camera;
         int _pressBlock = -1;
@@ -22,6 +24,7 @@ namespace HoleOut.Runtime
         Vector2 _blockOrigin;
         Vector2 _chase;
         bool _hasChase;
+        bool _catchingUp;
 
         readonly float _followSpeed;
         readonly float _pickRadius;
@@ -40,6 +43,7 @@ namespace HoleOut.Runtime
             _pressBlock = -1;
             _dragStarted = false;
             _hasChase = false;
+            _catchingUp = false;
         }
 
         /// <summary>Hủy lượt kéo đang dở (khối về chỗ cũ).</summary>
@@ -84,9 +88,15 @@ namespace HoleOut.Runtime
                         if ((current.x <= 0f && _chase.x < 0f && finger.x < 0f) || (current.x >= maxX && _chase.x > maxX && finger.x > maxX)) current.x = _chase.x;
                         if ((current.y <= 0f && _chase.y < 0f && finger.y < 0f) || (current.y >= maxY && _chase.y > maxY && finger.y > maxY)) current.y = _chase.y;
                     }
-                    var target = Vector2.MoveTowards(current, finger, _followSpeed * Time.deltaTime);
+                    // Bình thường khối bám thẳng điểm tay; chỉ đuổi với tốc độ giới hạn sau khi vừa bị vật cản giữ lại,
+                    // để khi hết vướng khối trượt tới tay thay vì nhảy. Đuổi kịp thì trở lại bám thẳng.
+                    var target = _catchingUp ? Vector2.MoveTowards(current, finger, _followSpeed * Time.deltaTime) : finger;
                     _chase = target; _hasChase = true;
                     var r = sim.DragTo(target.x, target.y);
+                    // Khối một trục không theo tay trên trục bị khóa: không tính là bị giữ lại.
+                    bool heldBack = (block == null || block.axis != BlockAxis.Vertical) && Mathf.Abs((float)r.X - target.x) > CatchUpGap
+                        || (block == null || block.axis != BlockAxis.Horizontal) && Mathf.Abs((float)r.Y - target.y) > CatchUpGap;
+                    _catchingUp = heldBack || (_catchingUp && target != finger);
                     if (sim.DraggingBlockId != _pressBlock)
                     {
                         // Khối đã thoát qua cổng.
@@ -106,7 +116,12 @@ namespace HoleOut.Runtime
                     // Thả khớp vào cổng cùng màu: khối bị hút ra.
                     if (block != null && sim.LastRelease.Exit != null) view.NoteLaunch(block, sim.LastRelease);
                 }
-                else sim.CancelDrag();
+                else
+                {
+                    // Chạm rồi thả: khối đang sát cổng cùng màu thì được hút ra.
+                    var block = sim.Board.Find(_pressBlock);
+                    if (sim.ReleaseTap() && block != null) view.NoteLaunch(block, sim.LastRelease);
+                }
                 Reset();
                 return true;
             }

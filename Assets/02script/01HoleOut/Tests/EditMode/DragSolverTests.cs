@@ -218,7 +218,10 @@ namespace HoleOut.Tests
             Assert.AreEqual(0, sim.Dock.Flying.Count);
 
             Assert.AreEqual(rightCol, sim.DragTo(rightCol, 1).SnapX);
-            Assert.IsNotNull(sim.DragTo(beyondRight, 0).Exit);
+            Assert.IsNull(sim.DragTo(beyondRight, 0).Exit, "đang giữ tay thì chưa thoát");
+            Assert.AreEqual(0, sim.Dock.Flying.Count);
+            sim.EndDrag();
+            Assert.IsNotNull(sim.LastRelease.Exit);
             Assert.AreEqual(1, sim.Dock.Flying.Count);
         }
 
@@ -392,8 +395,12 @@ namespace HoleOut.Tests
             Assert.IsNull(preview.Exit);
             Assert.AreEqual(1.5, preview.VisualX, 1e-6);
             Assert.AreEqual(-0.3, preview.VisualY, 1e-6);
-            var exit = sim.DragTo(1.5, -0.6);
-            Assert.IsNotNull(exit.Exit);
+            var pushed = sim.DragTo(1.5, -0.6);
+            Assert.IsNull(pushed.Exit, "đang giữ tay thì chưa thoát");
+            Assert.IsNotNull(sim.Board.Find(1));
+            sim.EndDrag();
+            var exit = sim.LastRelease;
+            Assert.IsNotNull(exit.Exit, "thả tay khi đang đẩy vào cổng thì thoát");
             Assert.AreEqual(1.5, exit.VisualX, 1e-6);
             Assert.IsNull(sim.Board.Find(1));
             Assert.AreEqual(-1, sim.DraggingBlockId);

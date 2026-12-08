@@ -18,6 +18,11 @@ namespace HoleOut.Runtime
         static readonly int GlowParamsId = Shader.PropertyToID("_GlowParams");
         static readonly int EdgeFadeTexId = Shader.PropertyToID("_EdgeFadeTex");
         static readonly int EdgeFadeParamsId = Shader.PropertyToID("_EdgeFadeParams");
+        static readonly int CheckerColorId = Shader.PropertyToID("_CheckerColor");
+        static readonly int CheckerCellsId = Shader.PropertyToID("_CheckerCells");
+        static readonly int BgTexId = Shader.PropertyToID("_BgTex");
+        static readonly int BgTintId = Shader.PropertyToID("_BgTint");
+        static readonly int BgParamsId = Shader.PropertyToID("_BgParams");
         const float Overscan = 1.02f;
         MaterialPropertyBlock _properties;
         VisualsSO _activeVisuals;
@@ -60,9 +65,12 @@ namespace HoleOut.Runtime
 
             if (_properties == null) _properties = new MaterialPropertyBlock();
             _properties.Clear();
-            _properties.SetColor(BaseColorId, settings.backgroundColor);
-            _properties.SetColor(CenterColorId, settings.backgroundCenterColor);
-            _properties.SetColor(EdgeColorId, settings.backgroundEdgeColor);
+            // Theme đọc từ Preferences mỗi lần vẽ nên đổi theme áp ngay, không cần nạp lại màn.
+            bool light = Preferences.LightTheme;
+            var theme = settings.lightTheme;
+            _properties.SetColor(BaseColorId, settings.BackgroundColor(light));
+            _properties.SetColor(CenterColorId, light ? theme.backgroundCenterColor : settings.backgroundCenterColor);
+            _properties.SetColor(EdgeColorId, light ? theme.backgroundEdgeColor : settings.backgroundEdgeColor);
             _properties.SetVector(GradientId, new Vector4(settings.backgroundCenter.x, settings.backgroundCenter.y,
                 Mathf.Max(0.01f, settings.backgroundRadius), Mathf.Max(0.1f, settings.backgroundFalloff)));
 
@@ -71,7 +79,7 @@ namespace HoleOut.Runtime
             _properties.SetVector(GlowParamsId, new Vector4(
                 Mathf.Max(0.01f, settings.backgroundGlowScale.x),
                 Mathf.Max(0.01f, settings.backgroundGlowScale.y),
-                Mathf.Max(0f, settings.backgroundGlowStrength),
+                Mathf.Max(0f, light ? theme.backgroundGlowStrength : settings.backgroundGlowStrength),
                 hasGlow ? 1f : 0f));
 
             bool hasEdgeFade = settings.backgroundEdgeFadeTexture != null;
@@ -79,8 +87,19 @@ namespace HoleOut.Runtime
             _properties.SetVector(EdgeFadeParamsId, new Vector4(
                 Mathf.Clamp01(settings.backgroundTopFadeHeight),
                 Mathf.Clamp01(settings.backgroundBottomFadeHeight),
-                Mathf.Max(0f, settings.backgroundEdgeFadeStrength),
+                Mathf.Max(0f, light ? theme.backgroundEdgeFadeStrength : settings.backgroundEdgeFadeStrength),
                 hasEdgeFade ? 1f : 0f));
+
+            // Caro lớn mờ chỉ có ở theme sáng; theme tối giữ alpha 0.
+            _properties.SetColor(CheckerColorId, light ? theme.backgroundCheckerColor : Color.clear);
+            _properties.SetFloat(CheckerCellsId, Mathf.Max(1f, theme.backgroundCheckerCells));
+
+            // Ảnh nền của theme (nếu có) thay các lớp màu ở trên.
+            var art = settings.Art(light);
+            bool hasImage = art.background != null;
+            if (hasImage) _properties.SetTexture(BgTexId, art.background);
+            _properties.SetColor(BgTintId, art.backgroundTint);
+            _properties.SetVector(BgParamsId, new Vector4(Mathf.Max(0f, art.backgroundTiles), hasImage ? 1f : 0f, 0, 0));
 
             surface.SetPropertyBlock(_properties);
         }

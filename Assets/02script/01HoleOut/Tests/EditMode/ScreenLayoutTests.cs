@@ -1,4 +1,4 @@
-using HoleOut.Core;
+﻿using HoleOut.Core;
 using HoleOut.Runtime;
 using NUnit.Framework;
 using UnityEditor;
@@ -8,13 +8,15 @@ namespace HoleOut.Tests
 {
     public class ScreenLayoutTests
     {
-        static LevelData SquareLevel(int side)
+        static LevelData SquareLevel(int side) => PictureLevel(side, side);
+
+        static LevelData PictureLevel(int columns, int rows)
         {
-            var grid = new string[side];
-            for (int i = 0; i < side; i++) grid[i] = new string('R', side);
+            var grid = new string[rows];
+            for (int i = 0; i < rows; i++) grid[i] = new string('R', columns);
             return new LevelData
             {
-                levelId = "layout-test", grid = grid, visibleRows = side,
+                levelId = "layout-test", grid = grid, visibleRows = rows,
                 displayMode = PictureDisplayMode.FullPicture, pictureScale = 1f, dockSlots = 3
             };
         }
@@ -54,12 +56,19 @@ namespace HoleOut.Tests
                 var sim = new GameSimulation(level, layout: settings.CreatePictureLayout(level));
                 view = new GameView(root.transform, visuals);
                 view.SetDockWidthFraction(settings.dockWidthFraction, settings.boardWidthFraction);
+                view.SetDockMinBoardWidth(settings.dockMinBoardWidth);
                 view.Bind(sim);
                 var fitter = new CameraFitter(camera, null);
                 float scale = Mathf.Sqrt(height / 1920f);
-                fitter.Fit(view, 45f, settings, 1080f / height, 125f * scale / height, 192f * scale / height);
+                float aspect = 1080f / height, top = 125f * scale / height, bottom = 192f * scale / height;
+                // Như GameController: chia vùng chơi giữa tranh và khay + bàn rồi dựng lại bàn ở cỡ mới.
+                BoardSpace.SetLean(27f, 45f, 0.9f * fitter.BoardScaleFactor(view, 45f, settings, aspect, top, bottom));
+                view.Bind(sim);
+                fitter.Fit(view, 45f, settings, aspect, top, bottom);
+                // Fit dời riêng khay sau cùng để hàng hố nằm giữa nền tranh và bàn: lần đo lại phải không còn lệch.
+                Assert.AreEqual(BoardSpace.DockCentering, view.DockCenteringShift(45f), 0.001f, "Dock row must sit centered after Fit");
                 var first = Rects(camera, view);
-                fitter.Fit(view, 45f, settings, 1080f / height, 125f * scale / height, 192f * scale / height);
+                fitter.Fit(view, 45f, settings, aspect, top, bottom);
                 fittedAgain = Rects(camera, view);
                 return first;
             }
@@ -74,7 +83,16 @@ namespace HoleOut.Tests
             }
         }
 
+        /// <summary>Các vùng bố cục do Fit chia (khay ở chỗ gốc, trước bước căn giữa hàng hố); trả khay về chỗ đã căn sau khi đo.</summary>
         static LayoutRects Rects(Camera camera, GameView view)
+        {
+            float centering = BoardSpace.DockCentering;
+            view.SetDockCentering(0f);
+            try { return MeasureRects(camera, view); }
+            finally { view.SetDockCentering(centering); }
+        }
+
+        static LayoutRects MeasureRects(Camera camera, GameView view)
         {
             var corners = new System.Collections.Generic.List<Vector3>();
             view.CollectPictureCorners(corners);
@@ -83,6 +101,19 @@ namespace HoleOut.Tests
             var dock = Project(camera, corners);
             view.BoardCorners(corners);
             return new LayoutRects { picture = picture, dock = dock, board = Project(camera, corners) };
+        }
+
+        /// <summary>Phần chiều cao cụm gameplay dành cho tranh (tới mép trên khay chờ).</summary>
+        static float PictureShare(LayoutRects r) => (r.picture.yMax - r.dock.yMax) / (r.picture.yMax - r.board.yMin);
+
+        /// <summary>Bàn chạm giới hạn bề ngang thì tranh nhận phần dư; ngược lại tranh giữ đúng phần đặt trong cấu hình.</summary>
+        static void AssertPictureShare(LayoutRects r, string message = null)
+        {
+            float share = ScreenLayoutSettings.Default.pictureHeightFraction;
+            bool boardWidthBound = r.board.width > ScreenLayoutSettings.Default.maxBoardWidthFraction - 0.01f;
+            bool pictureWidthBound = r.picture.width > 0.94f;
+            if (!boardWidthBound && !pictureWidthBound) Assert.AreEqual(share, PictureShare(r), 0.01f, message);
+            else if (boardWidthBound) Assert.GreaterOrEqual(PictureShare(r), share - 0.01f, message);
         }
 
         [TestCase(15, 1920)]
@@ -107,10 +138,11 @@ namespace HoleOut.Tests
             float pictureGapInBoardWidths = (rects.picture.yMin - rects.dock.yMax) * height / (rects.board.width * 1080f);
             Assert.Greater(pictureGapInBoardWidths, 0.02f);
             Assert.That(rects.dock.yMin - rects.board.yMax, Is.InRange(0.015f, 0.041f));
-            Assert.That(rects.board.width, Is.InRange(0.70f, 0.885f));
+            Assert.That(rects.board.width, Is.InRange(0.55f, 0.885f));
             Assert.GreaterOrEqual(rects.board.xMin, 0.059f, "Board keeps a small margin from the left screen edge");
             Assert.LessOrEqual(rects.board.xMax, 0.941f, "Board keeps a small margin from the right screen edge");
-            Assert.That(rects.picture.width, Is.InRange(0.56f, 0.95f));
+            Assert.That(rects.picture.width, Is.InRange(0.4f, 0.95f));
+            AssertPictureShare(rects);
             Assert.AreEqual(rects.board.yMin, again.board.yMin, 0.0001f, "Fitting twice must not accumulate board movement");
             Assert.AreEqual(rects.picture.width, again.picture.width, 0.0001f);
         }
@@ -128,8 +160,9 @@ namespace HoleOut.Tests
             float tallGap = (tall.dock.yMin - tall.board.yMax) * height / (tall.board.width * 1080);
             Assert.AreEqual(ScreenLayoutSettings.Default.dockBoardGap, standardGap, 0.0001f);
             Assert.AreEqual(standardGap, tallGap, 0.0001f, "Dock-to-board spacing must scale with the board, regardless of screen height");
-            float standardPictureGap = (standard.picture.yMin - standard.dock.yMax) * 1920 / (standard.board.width * 1080);
-            float tallPictureGap = (tall.picture.yMin - tall.dock.yMax) * height / (tall.board.width * 1080);
+            // Khoảng tranh–khay cố định theo tranh (bàn đổi cỡ theo tỉ lệ màn hình) nên đo theo bề ngang tranh.
+            float standardPictureGap = (standard.picture.yMin - standard.dock.yMax) * 1920 / (standard.picture.width * 1080);
+            float tallPictureGap = (tall.picture.yMin - tall.dock.yMax) * height / (tall.picture.width * 1080);
             Assert.AreEqual(standardPictureGap, tallPictureGap, 0.0001f);
         }
 
@@ -155,10 +188,10 @@ namespace HoleOut.Tests
             compact.boardWidth = compact.boardHeight = 5;
             var first = Measure(compact, height, out _);
             var next = Measure(SquareLevel(22), height, out _);
-            Assert.Less(first.board.width, next.board.width, "Fewer columns should produce a smaller board");
-            Assert.GreaterOrEqual(first.board.xMin, 0.079f);
-            Assert.LessOrEqual(first.board.xMax, 0.921f);
-            Assert.Greater(first.picture.width, next.picture.width, "A compact board must allow the picture to use more screen space");
+            Assert.Greater(first.board.width / 5, next.board.width / 8, "Fewer columns should produce bigger blocks");
+            Assert.GreaterOrEqual(first.board.xMin, 0.059f);
+            Assert.LessOrEqual(first.board.xMax, 0.941f);
+            AssertPictureShare(first);
             Assert.LessOrEqual(first.picture.xMax, 0.976f);
             Assert.GreaterOrEqual(first.picture.xMin, 0.024f);
         }
@@ -217,11 +250,38 @@ namespace HoleOut.Tests
             level.boardHeight = height;
             var rects = Measure(level, screenHeight, out var again);
             float scale = Mathf.Sqrt(screenHeight / 1920f);
-            Assert.GreaterOrEqual(rects.board.xMin, 0.079f);
-            Assert.LessOrEqual(rects.board.xMax, 0.921f);
+            Assert.GreaterOrEqual(rects.board.xMin, 0.059f);
+            Assert.LessOrEqual(rects.board.xMax, 0.941f);
+            AssertPictureShare(rects);
             Assert.GreaterOrEqual(rects.board.yMin, 192f * scale / screenHeight + 0.014f);
             Assert.LessOrEqual(rects.picture.yMax, 1 - 125f * scale / screenHeight - 0.014f);
             Assert.Greater(rects.dock.yMin, rects.board.yMax);
+            Assert.AreEqual(rects.board, again.board);
+        }
+
+        [TestCase(30, 15, 1920)]
+        [TestCase(30, 15, 2340)]
+        [TestCase(22, 14, 2340)]
+        [TestCase(14, 25, 1920)]
+        [TestCase(14, 25, 2340)]
+        public void Layout_RectangularPicturesFitTheirAreaAndKeepDockWide(int columns, int rows, int height)
+        {
+            var level = PictureLevel(columns, rows);
+            level.boardWidth = 8;
+            level.boardHeight = 6;
+            var rects = Measure(level, height, out var again);
+            float scale = Mathf.Sqrt(height / 1920f);
+            Assert.GreaterOrEqual(rects.picture.xMin, 0.024f);
+            Assert.LessOrEqual(rects.picture.xMax, 0.976f);
+            Assert.LessOrEqual(rects.picture.yMax, 1 - 125f * scale / height - 0.014f);
+            Assert.GreaterOrEqual(rects.board.yMin, 192f * scale / height + 0.014f);
+            Assert.GreaterOrEqual(rects.board.xMin, 0.059f);
+            Assert.LessOrEqual(rects.board.xMax, 0.941f);
+            Assert.Greater(rects.dock.yMin, rects.board.yMax);
+            Assert.AreEqual(0.5f, rects.picture.center.x, 0.01f, "Picture stays centered");
+            Assert.GreaterOrEqual(rects.dock.width, rects.board.width * ScreenLayoutSettings.Default.dockMinBoardWidth * 0.95f,
+                "A narrow picture must not shrink the waiting tray far below the board width");
+            AssertPictureShare(rects);
             Assert.AreEqual(rects.board, again.board);
         }
 

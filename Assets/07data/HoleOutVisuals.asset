@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: HoleOutVisuals
   m_EditorClassIdentifier: HoleOut.Runtime::HoleOut.Runtime.HoleOutVisualsSO
   agentPrefab: {fileID: 1927158323502159986, guid: 401432ef73f21974ba3a7020897041e9, type: 3}
+  pictureCoverPrefab: {fileID: 5565940452505556280, guid: 112d462d2d5286342aebc53965464fde, type: 3}
   agentPrewarm: 48
   holePrefab: {fileID: 1893836145920697725, guid: 0fdfb4d7570f76844bbd377b090e96dd, type: 3}
   dockSlotPrefab: {fileID: 2288715779534925432, guid: 34d25d9fd37953e428fc863648754a0c, type: 3}
@@ -87,11 +88,21 @@ MonoBehaviour:
     magnetHeight: 1.3
     magnetSpread: 0.22
     magnetSpin: 1.6
-  dockTrayDepth: 1.59
+  dockTrayDepth: 1
+  dockShiftZ: 1.3
   dockTrayEdgePad: 0.5
   dockHoleSize: 1.26
-  dockHoleFill: 0.7344
-  dockSocketFill: 0.51710397
+  dockHoleFill: 0.9
+  dockPitMask: {fileID: 2100000, guid: 9c4ff22f5c66df94a8d2064a8e70749a, type: 2}
+  dockHoleSink: 0.2
+  dockHoleSeatZ: 0.09
+  dockSocketFill: 0.93
+  dockPitDepth: 3
+  dockSocketShadow: 0
+  dockSlotTilePrefab: {fileID: 7390997624617061415, guid: 3a6b0ce238ae4264f880ad764bd27c3d, type: 3}
+  dockSlotTileFill: 0
+  dockSlotTileCorner: 0.16
+  dockSlotTileEdge: 0.05
   dockFlightHeight: 0.9
   holeFlightTilt: 22
   holeFlightSpin: 1
@@ -127,7 +138,7 @@ MonoBehaviour:
   numberFont: {fileID: 11400000, guid: 636747198b27db147bed70bbe5357855, type: 2}
   boardMaterial: {fileID: 2100000, guid: 0623f8f4c3dee814093b5e0ee5bc8d68, type: 2}
   pictureMaterial: {fileID: 2100000, guid: d7563697fd5efa04bab5cfcca2aa4f7c, type: 2}
-  showPictureTrayFill: 1
+  showPictureTrayFill: 0
   groundPrefab: {fileID: 0}
   groundTint: {r: 0.28, g: 0.28, b: 0.34, a: 1}
   trayMaterial: {fileID: 2100000, guid: 6839c5922db36664dae9966c528d4353, type: 2}
@@ -136,7 +147,7 @@ MonoBehaviour:
   blockLiftDuration: 0.1
   blockLiftBounce: 1.6
   blockSettleSharpness: 28
-  blockDragSharpness: 35
+  blockDragSharpness: 60
   blockDropDuration: 0.4
   blockDropHeight: 4
   blockDropStagger: 0.035
@@ -246,6 +257,148 @@ MonoBehaviour:
   backgroundCenter: {x: 0.5, y: 0.5}
   backgroundRadius: 0.75
   backgroundFalloff: 0.85
+  lightTheme:
+    backgroundColor: {r: 0.976, g: 0.737, b: 0.584, a: 1}
+    backgroundCenterColor: {r: 0.976, g: 0.737, b: 0.584, a: 1}
+    backgroundEdgeColor: {r: 0.965, g: 0.72, b: 0.565, a: 1}
+    backgroundGlowStrength: 0
+    backgroundEdgeFadeStrength: 0
+    backgroundCheckerColor: {r: 0.984, g: 0.761, b: 0.608, a: 1}
+    backgroundCheckerCells: 9
+    picturePaper: 1
+    picturePaperColor: {r: 0.61, g: 0.585, b: 0.545, a: 1}
+    picturePaperCorner: 0.45
+    picturePaperEdge: 0.06
+    picturePaperMargin: 0.25
+    picturePaperDockGap: 0.12
+    art:
+      pictureBoard: {fileID: 21300000, guid: 58432012022f377408b9406625c6cffe, type: 3}
+      pictureBoardTint: {r: 1, g: 1, b: 1, a: 1}
+      pictureBoardBorderScale: 1.32
+      pictureBoardMargin: {x: 0.58, y: 0.7, z: 0.84}
+      dockPit: {fileID: 0}
+      dockPitSize: 0.95
+      dockPitStretch: 1.2
+      background: {fileID: 2800000, guid: 16424753fd05ba04eb1c2d657ff8075c, type: 3}
+      backgroundTiles: 0
+      backgroundTint: {r: 1, g: 1, b: 1, a: 1}
+    materials:
+    - material: {fileID: 2100000, guid: 7bb4064fdbb9b6e4e88a3581ef46b01e, type: 2}
+      property: _BaseColor
+      color: {r: 0.595, g: 0.5, b: 0.465, a: 1}
+    - material: {fileID: 2100000, guid: 7bb4064fdbb9b6e4e88a3581ef46b01e, type: 2}
+      property: _Ambient
+      color: {r: 0.33, g: 0.31, b: 0.3, a: 1}
+    - material: {fileID: 2100000, guid: 7bb4064fdbb9b6e4e88a3581ef46b01e, type: 2}
+      property: _ShadowColor
+      color: {r: 0.53, g: 0.43, b: 0.4, a: 1}
+    - material: {fileID: 2100000, guid: 7bb4064fdbb9b6e4e88a3581ef46b01e, type: 2}
+      property: _MatCapColor
+      color: {r: 0.26, g: 0.22, b: 0.21, a: 1}
+    - material: {fileID: 2100000, guid: 7bb4064fdbb9b6e4e88a3581ef46b01e, type: 2}
+      property: _SpecColor
+      color: {r: 0.56, g: 0.49, b: 0.47, a: 1}
+    - material: {fileID: 2100000, guid: 7bb4064fdbb9b6e4e88a3581ef46b01e, type: 2}
+      property: _WallShadowColor
+      color: {r: 0.62, g: 0.47, b: 0.43, a: 0.6}
+    - material: {fileID: 2100000, guid: d61c27bfd44ee3f4d8d96d5ffdec0abc, type: 2}
+      property: _BaseColor
+      color: {r: 0.595, g: 0.5, b: 0.465, a: 1}
+    - material: {fileID: 2100000, guid: d61c27bfd44ee3f4d8d96d5ffdec0abc, type: 2}
+      property: _Ambient
+      color: {r: 0.33, g: 0.31, b: 0.3, a: 1}
+    - material: {fileID: 2100000, guid: d61c27bfd44ee3f4d8d96d5ffdec0abc, type: 2}
+      property: _ShadowColor
+      color: {r: 0.53, g: 0.43, b: 0.4, a: 1}
+    - material: {fileID: 2100000, guid: d61c27bfd44ee3f4d8d96d5ffdec0abc, type: 2}
+      property: _MatCapColor
+      color: {r: 0.26, g: 0.22, b: 0.21, a: 1}
+    - material: {fileID: 2100000, guid: d61c27bfd44ee3f4d8d96d5ffdec0abc, type: 2}
+      property: _SpecColor
+      color: {r: 0.56, g: 0.49, b: 0.47, a: 1}
+    - material: {fileID: 2100000, guid: d61c27bfd44ee3f4d8d96d5ffdec0abc, type: 2}
+      property: _WallShadowColor
+      color: {r: 0.62, g: 0.47, b: 0.43, a: 0.6}
+    - material: {fileID: 2100000, guid: b3638b4eed57f6747858f3afafafa863, type: 2}
+      property: _BaseColor
+      color: {r: 0.36, g: 0.275, b: 0.245, a: 1}
+    - material: {fileID: 2100000, guid: af95e370c339b804ab02018cfc9a02af, type: 2}
+      property: _BaseColor
+      color: {r: 0.58, g: 0.535, b: 0.48, a: 1}
+    - material: {fileID: 2100000, guid: 368c8da94d26e264383c979a89759fc2, type: 2}
+      property: _BaseColor
+      color: {r: 0.995, g: 0.93, b: 0.835, a: 1}
+    - material: {fileID: 2100000, guid: 368c8da94d26e264383c979a89759fc2, type: 2}
+      property: _Color
+      color: {r: 0.995, g: 0.93, b: 0.835, a: 1}
+    - material: {fileID: 2100000, guid: 368c8da94d26e264383c979a89759fc2, type: 2}
+      property: _TopColor
+      color: {r: 0.995, g: 0.93, b: 0.835, a: 1}
+    - material: {fileID: 2100000, guid: 368c8da94d26e264383c979a89759fc2, type: 2}
+      property: _TopShadeColor
+      color: {r: 0.98, g: 0.88, b: 0.77, a: 1}
+    - material: {fileID: 2100000, guid: 368c8da94d26e264383c979a89759fc2, type: 2}
+      property: _SideTopColor
+      color: {r: 0.97, g: 0.83, b: 0.71, a: 1}
+    - material: {fileID: 2100000, guid: 368c8da94d26e264383c979a89759fc2, type: 2}
+      property: _SideBottomColor
+      color: {r: 0.9, g: 0.7, b: 0.58, a: 1}
+    - material: {fileID: 2100000, guid: 368c8da94d26e264383c979a89759fc2, type: 2}
+      property: _RimColor
+      color: {r: 1, g: 0.97, b: 0.92, a: 1}
+    - material: {fileID: 2100000, guid: 368c8da94d26e264383c979a89759fc2, type: 2}
+      property: _GlintColor
+      color: {r: 1, g: 0.97, b: 0.94, a: 1}
+    - material: {fileID: 2100000, guid: 24eaee04094dbe24db0153aee384289a, type: 2}
+      property: _BaseColor
+      color: {r: 0.93, g: 0.86, b: 0.8, a: 1}
+    - material: {fileID: 2100000, guid: 0623f8f4c3dee814093b5e0ee5bc8d68, type: 2}
+      property: _BaseColor
+      color: {r: 0.64, g: 0.59, b: 0.52, a: 1}
+    - material: {fileID: 2100000, guid: 98bfb21ff597614469c872a8ae64863a, type: 2}
+      property: _BaseColor
+      color: {r: 0.56, g: 0.47, b: 0.4, a: 1}
+    - material: {fileID: 2100000, guid: 14a8dc369f27c564aa718297ff5a6fac, type: 2}
+      property: _BaseColor
+      color: {r: 0.84, g: 0.61, b: 0.39, a: 0.85}
+    - material: {fileID: 2100000, guid: 14a8dc369f27c564aa718297ff5a6fac, type: 2}
+      property: _ShadeColor
+      color: {r: 0.88, g: 0.55, b: 0.38, a: 0}
+    - material: {fileID: 2100000, guid: 9c1a0a27fff776b489f1111fd4d58ddc, type: 2}
+      property: _BaseColor
+      color: {r: 0.85, g: 0.59, b: 0.36, a: 1}
+    - material: {fileID: 2100000, guid: 9c1a0a27fff776b489f1111fd4d58ddc, type: 2}
+      property: _DeepColor
+      color: {r: 0.58, g: 0.35, b: 0.22, a: 1}
+    - material: {fileID: 2100000, guid: 9c1a0a27fff776b489f1111fd4d58ddc, type: 2}
+      property: _HighlightColor
+      color: {r: 0.85, g: 0.55, b: 0.3, a: 0}
+    - material: {fileID: 2100000, guid: 9c1a0a27fff776b489f1111fd4d58ddc, type: 2}
+      property: _ShadowColor
+      color: {r: 0.47, g: 0.2, b: 0.03, a: 0.25}
+    - material: {fileID: 2100000, guid: 2f308c162f9fa194d96b93421d09fa57, type: 2}
+      property: _BaseColor
+      color: {r: 0.35, g: 0.19, b: 0.12, a: 1}
+    - material: {fileID: 2100000, guid: 2f308c162f9fa194d96b93421d09fa57, type: 2}
+      property: _DeepColor
+      color: {r: 0.3, g: 0.16, b: 0.1, a: 1}
+    - material: {fileID: 2100000, guid: 2f308c162f9fa194d96b93421d09fa57, type: 2}
+      property: _HighlightColor
+      color: {r: 0.85, g: 0.55, b: 0.3, a: 0}
+    - material: {fileID: 2100000, guid: 2f308c162f9fa194d96b93421d09fa57, type: 2}
+      property: _ShadowColor
+      color: {r: 0.47, g: 0.2, b: 0.03, a: 0}
+  darkArt:
+    pictureBoard: {fileID: 21300000, guid: f74f968610f4da7439706cc0ba4346c6, type: 3}
+    pictureBoardTint: {r: 0.51, g: 0.72, b: 0.88, a: 1}
+    pictureBoardBorderScale: 1.32
+    pictureBoardMargin: {x: 0.58, y: 0.7, z: 0.84}
+    dockPit: {fileID: 0}
+    dockPitSize: 0.95
+    dockPitStretch: 1.2
+    background: {fileID: 0}
+    backgroundTiles: 0
+    backgroundTint: {r: 1, g: 1, b: 1, a: 1}
   colors:
   - code: L
     color: {r: 0.22128783, g: 0.61505574, b: 0.91850984, a: 1}

@@ -138,6 +138,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: HoleOut.Runtime::HoleOut.Runtime.DockSocket
   socket: {fileID: 2527117483211279513}
+  shadow: {fileID: 7951945558052864195}
 --- !u!1 &1774099854549133006
 GameObject:
   m_ObjectHideFlags: 0

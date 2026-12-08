@@ -53,6 +53,10 @@ namespace HoleOut.Runtime
         const float StartledHop = 0.09f;
         // Độ lệch ngang tối đa khi cả đám chạy tỏa ra trên đoạn cuối tới hố.
         const float SpreadWidth = 0.8f;
+        // Khoảng hở từ vành hố tới chỗ nhân vật đứng chờ nhảy (đơn vị thế giới).
+        const float RimClearance = 0.14f;
+        // Phần cuối quãng chạy dùng để dịch dần điểm đến ra ngoài vành hố.
+        const float RimShiftBlend = 0.35f;
 
         readonly GameSimulation _sim;
         readonly CharacterPool _pool;
@@ -152,9 +156,16 @@ namespace HoleOut.Runtime
                 var end = BoardSpace.ToWorld(r.Route[r.Route.Count - 1]);
                 var face = BoardSpace.ToWorld(r.Target) - end;
                 face.y = 0;
-                var faceRot = face.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(face) : faceCamera;
                 // Đường chạy vượt mép một đoạn để trượt phanh rồi lùi về mép.
                 var ledge = end - (face.sqrMagnitude > 1e-6f ? face.normalized : Vector3.zero) * (float)MotionConfig.RouteOvershoot;
+                // Hố vẽ trong khay đã giãn chiều sâu: đo chỗ đứng theo hình hố thật, lấn vào vành thì lùi ra và nhìn về tâm hố thật.
+                var holeCenter = BoardSpace.DockToWorld(r.Target);
+                var rimShift = RimShift(ledge, holeCenter);
+                ledge += rimShift;
+                end += rimShift;
+                face = holeCenter - ledge;
+                face.y = 0;
+                var faceRot = face.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(face) : faceCamera;
 
                 Vector3 pos;
                 Quaternion rot;
@@ -210,7 +221,9 @@ namespace HoleOut.Runtime
                         }
                     }
                     else d = dist * RunEase(Mathf.Clamp01(rt / run));
-                    var q = RouteAt(r, d) + SpreadOffset(r, d);
+                    // Dịch dần ra ngoài vành hố ở đoạn cuối quãng chạy để tới mép đúng chỗ đứng, không giật.
+                    float runK = dist > 1e-6 ? Mathf.Clamp01((float)(d / dist)) : 1;
+                    var q = RouteAt(r, d) + SpreadOffset(r, d) + rimShift * Smooth((runK - (1 - RimShiftBlend)) / RimShiftBlend);
                     var heading = RouteHeading(r, d, faceRot);
                     rig.Run();
                     if (tripK >= 0)
@@ -421,6 +434,24 @@ namespace HoleOut.Runtime
 
         static float Smooth(float x) => BoardSpace.Smooth(x);
 
+        /// <summary>
+        /// Độ dịch đưa chỗ đứng ra ngoài vành hố: hố là elip (khay giãn chiều sâu), cộng thêm khoảng hở cho thân nhân vật.
+        /// Trả về 0 khi chỗ đứng đã đủ xa.
+        /// </summary>
+        Vector3 RimShift(Vector3 ledge, Vector3 center)
+        {
+            float radius = 0.5f * _holes.Scale / Mathf.Max(0.01f, _holes.UnitScale);
+            float rx = radius, rz = radius * BoardSpace.DockStretch;
+            var offset = ledge - center;
+            offset.y = 0;
+            float dist = offset.magnitude;
+            if (dist < 1e-4f) return Vector3.zero;
+            var u = offset / dist;
+            float rim = 1f / Mathf.Sqrt(u.x * u.x / (rx * rx) + u.z * u.z / (rz * rz));
+            float need = rim + RimClearance;
+            return dist >= need ? Vector3.zero : u * (need - dist);
+        }
+
         void PoseRunning(AgentRig rig, Quaternion heading, float time, float progress,
             float personality, int style, Vector3 pos, out Quaternion rotation, out Vector3 scale)
         {
@@ -462,7 +493,8 @@ namespace HoleOut.Runtime
                     lean += 5 * glance * amount;
                     break;
             }
-            rig.SetRunCadence(Mathf.Lerp(1, cadence, _settings.expression));
+            // Nhịp chân chạy theo đồng hồ thật nên nhân thêm tốc độ nhân vật của mô phỏng (về đích chạy nhanh hơn).
+            rig.SetRunCadence(Mathf.Lerp(1, cadence, _settings.expression) * (float)_sim.RunnerRate);
             rotation = heading * Quaternion.Euler(lean, yaw, roll);
             float height = 1 + stretch;
             float width = 1 / Mathf.Sqrt(height);

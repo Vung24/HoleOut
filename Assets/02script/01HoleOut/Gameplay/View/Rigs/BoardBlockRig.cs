@@ -491,8 +491,11 @@ namespace HoleOut.Runtime
         AxisMark _axisMark;
         bool _axisShown;
 
+        Vector3 _visualBase;
+
         void Awake()
         {
+            _visualBase = visual.localPosition;
             CacheSolidBase();
             _baseOrders = new int[selectionRenderers.Length];
             for (int i = 0; i < selectionRenderers.Length; i++) _baseOrders[i] = selectionRenderers[i].sortingOrder;
@@ -511,7 +514,12 @@ namespace HoleOut.Runtime
         public void SetLiftScale(float amount) => visual.localScale = Vector3.one * (1 + (SelectedScale - 1) * amount);
 
         /// <summary>Nghiêng thân khối (chỉ phần hiển thị, không đổi vị trí logic).</summary>
-        public void SetTilt(Quaternion tilt) => visual.localRotation = tilt;
+        /// <param name="lift">Nhấc thêm phần hình (đơn vị ô) để mép đáy không chìm xuống bàn khi nghiêng.</param>
+        public void SetTilt(Quaternion tilt, float lift = 0f)
+        {
+            visual.localRotation = tilt;
+            visual.localPosition = _visualBase + Vector3.up * lift;
+        }
 
         /// <summary>Áp góc xoay bội số 90° quanh trục Y và khung kích thước của khối lúc tạo.</summary>
         public void ApplyOrientation(int quarterTurns, Vector2Int frameSize)

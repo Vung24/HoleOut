@@ -53,8 +53,8 @@ namespace HoleOut.Tests
                 default: x = sim.Board.Width - b.w + 1; break;
             }
             sim.DragTo(x, y);
-            if (sim.DraggingBlockId == blockId) { sim.EndDrag(); return false; }
-            return true;
+            sim.EndDrag();
+            return sim.LastRelease.Exit != null;
         }
 
         /// <summary>Chạy mô phỏng tới khi điều kiện đạt hoặc hết thời gian mô phỏng.</summary>

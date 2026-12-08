@@ -30,6 +30,7 @@ namespace HoleOut.Core
     public sealed class DrainState
     {
         internal string[] Cells;
+        internal PictureCovers Covers;
         internal ulong Hash1, Hash2;
         public int RowOffset;
         public readonly List<DockHole> Dock = new List<DockHole>();
@@ -43,7 +44,7 @@ namespace HoleOut.Core
         {
             var s = new DrainState
             {
-                Cells = (string[])Cells.Clone(), Hash1 = Hash1, Hash2 = Hash2, RowOffset = RowOffset,
+                Cells = (string[])Cells.Clone(), Covers = Covers.Clone(), Hash1 = Hash1, Hash2 = Hash2, RowOffset = RowOffset,
                 Launched = Launched, LaunchCount = LaunchCount, Remaining = Remaining, Status = Status
             };
             s.Dock.AddRange(Dock);
@@ -201,7 +202,7 @@ namespace HoleOut.Core
 
         public DrainState Initial()
         {
-            var s = new DrainState { Cells = (string[])_initial.Clone(), Remaining = _initial.Length };
+            var s = new DrainState { Cells = (string[])_initial.Clone(), Covers = new PictureCovers(Level), Remaining = _initial.Length };
             Settle(s);
             return s;
         }
@@ -290,7 +291,7 @@ namespace HoleOut.Core
         }
 
         void FloodState(DrainState s) =>
-            PictureRules.Flood(s.Cells, Columns, Rows, s.RowOffset, s.RowOffset + VisibleRows - 1, _exposed, _mark, _queue);
+            PictureRules.Flood(s.Cells, Columns, Rows, s.RowOffset, s.RowOffset + VisibleRows - 1, _exposed, _mark, _queue, s.Covers.Mask);
 
         /// <summary>
         /// Chạy tới khi lắng, giống vòng giữ chỗ/xuất phát của game: ô lộ được giữ chỗ cho hố cùng màu lên khay
@@ -361,6 +362,7 @@ namespace HoleOut.Core
                 else s.Dock[i] = h;
                 break;
             }
+            s.Covers.OnRemoved(s.Cells[k]);
             s.Cells[k] = null;
             s.Hash1 ^= _z1[k];
             s.Hash2 ^= _z2[k];

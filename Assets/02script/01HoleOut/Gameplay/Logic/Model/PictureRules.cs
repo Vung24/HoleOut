@@ -11,7 +11,7 @@ namespace HoleOut.Core
         /// Nhân vật ở hàng low lộ trực tiếp. <paramref name="mark"/> và <paramref name="queue"/> là bộ đệm cỡ ≥ số ô.
         /// </summary>
         public static void Flood(string[] color, int columns, int rows, int low, int high,
-            bool[] exposed, int[] mark, int[] queue)
+            bool[] exposed, int[] mark, int[] queue, bool[] covered = null)
         {
             System.Array.Clear(exposed, 0, exposed.Length);
             for (int i = 0; i < mark.Length; i++) mark[i] = -1;
@@ -26,6 +26,8 @@ namespace HoleOut.Core
                 Visit(color, columns, rows, low, high, c, w + 1, exposed, mark, queue, ref tail);
                 Visit(color, columns, rows, low, high, c, w - 1, exposed, mark, queue, ref tail);
             }
+            if (covered != null)
+                for (int i = 0; i < exposed.Length; i++) if (covered[i]) exposed[i] = false;
         }
 
         static void Visit(string[] color, int columns, int rows, int low, int high, int c, int w,
