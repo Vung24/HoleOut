@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: eb980268816921949b0e1908f7663b15, type: 3}
   m_Name: HoleOutVisuals
   m_EditorClassIdentifier: HoleOut.Runtime::HoleOut.Runtime.HoleOutVisualsSO
-  agentPrefab: {fileID: 6717283315118137911, guid: fe7f851daa7628d45a64202285b5cf71, type: 3}
+  agentPrefab: {fileID: 1927158323502159986, guid: 401432ef73f21974ba3a7020897041e9, type: 3}
   agentPrewarm: 48
   holePrefab: {fileID: 1893836145920697725, guid: 0fdfb4d7570f76844bbd377b090e96dd, type: 3}
   dockSlotPrefab: {fileID: 2288715779534925432, guid: 34d25d9fd37953e428fc863648754a0c, type: 3}
