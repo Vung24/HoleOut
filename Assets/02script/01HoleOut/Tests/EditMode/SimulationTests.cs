@@ -43,7 +43,8 @@ namespace HoleOut.Tests
         [TestCase(true)]
         public void Runner_UsesStraightRouteOnlyWhenClear(bool blocked)
         {
-            var level = Level(new[] { "BBBBBBR", "BBBBBBB", "BBBBBBB", "BBBBBBB" }, 4, PictureDisplayMode.FullPicture, 5,
+            // 3 chỗ chờ: hố nằm trong bề ngang tranh như trong game (khay căn theo khung tranh).
+            var level = Level(new[] { "BBBBBBR", "BBBBBBB", "BBBBBBB", "BBBBBBB" }, 4, PictureDisplayMode.FullPicture, 3,
                 new List<GateData> { Gate("R", GateSide.Top, 0) },
                 new List<BlockData> { Block(1, 0, 0, "R", 1) });
             var sim = new GameSimulation(level);

@@ -28,21 +28,32 @@ namespace HoleOut.EditorTools
 
         static readonly Entry[] Schedule =
         {
-            // Băng: giới thiệu màn 11, lặp lại 14, 16, 26.
-            new Entry("holeout-p12-frog", Mechanic.Ice, 1),
-            new Entry("holeout-p17-snail", Mechanic.Ice, 1),
-            new Entry("holeout-p07-ladybug", Mechanic.Ice, 1),
+            // Băng: giới thiệu màn 11, lặp lại 12, 13, 14, 15, 20, 25, 26, 30.
+            new Entry("holeout-p12-frog", Mechanic.Ice, 3),
+            new Entry("holeout-p14-fish", Mechanic.Ice, 2),
+            new Entry("holeout-p16-swan", Mechanic.Ice, 2),
+            new Entry("holeout-p17-snail", Mechanic.Ice, 2),
+            new Entry("holeout-hard-balloon", Mechanic.Ice, 3),
+            new Entry("holeout-hard-lighthouse", Mechanic.Ice, 2),
+            new Entry("holeout-hard-garden", Mechanic.Ice, 2),
             new Entry("holeout-p41-crab", Mechanic.Ice, 2),
-            // Khóa trục: giới thiệu màn 12, lặp lại 18, 19, 22, 29.
-            new Entry("holeout-p14-fish", Mechanic.Axis, 1),
-            new Entry("holeout-p19-ducklings", Mechanic.Axis, 1),
-            new Entry("holeout-p53-cactus", Mechanic.Axis, 1),
-            new Entry("holeout-p36-balloons", Mechanic.Axis, 1),
-            new Entry("holeout-p42-whale", Mechanic.Axis, 1),
-            // Bí ẩn: giới thiệu màn 21, lặp lại 24, 28.
+            new Entry("holeout-p40-candycane", Mechanic.Ice, 2),
+            // Khóa trục: giới thiệu màn 16, lặp lại 17, 18, 19, 20, 25, 27, 29, 30.
+            new Entry("holeout-p07-ladybug", Mechanic.Axis, 2),
+            new Entry("holeout-p33-snowman", Mechanic.Axis, 3),
+            new Entry("holeout-p19-ducklings", Mechanic.Axis, 2),
+            new Entry("holeout-p53-cactus", Mechanic.Axis, 3),
+            new Entry("holeout-hard-lighthouse", Mechanic.Axis, 2),
+            new Entry("holeout-hard-garden", Mechanic.Axis, 1),
+            new Entry("holeout-l18-full-25x25", Mechanic.Axis, 3),
+            new Entry("holeout-p42-whale", Mechanic.Axis, 2),
+            new Entry("holeout-p40-candycane", Mechanic.Axis, 3),
+            // Bí ẩn: giới thiệu màn 21, lặp lại 23, 24, 28, 30.
             new Entry("holeout-p52-mushroom", Mechanic.Mystery, 1),
-            new Entry("holeout-p31-pinetree", Mechanic.Mystery, 2),
-            new Entry("holeout-p44-sailboat", Mechanic.Mystery, 2),
+            new Entry("holeout-p38-pumpkin", Mechanic.Mystery, 1),
+            new Entry("holeout-p31-pinetree", Mechanic.Mystery, 1),
+            new Entry("holeout-p44-sailboat", Mechanic.Mystery, 1),
+            new Entry("holeout-p40-candycane", Mechanic.Mystery, 1),
         };
 
         static readonly (int seed, double dt)[] Checks = { (1, 1 / 30.0), (2, 1 / 60.0), (9, 1 / 20.0) };

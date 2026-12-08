@@ -53,6 +53,8 @@ MonoBehaviour:
         capacity: 50
         mystery: 0
         ice: 0
+        innerColor: 
+        innerCapacity: 0
         axis: 0
       - id: 1
         gx: 2
@@ -65,6 +67,8 @@ MonoBehaviour:
         capacity: 84
         mystery: 0
         ice: 0
+        innerColor: 
+        innerCapacity: 0
         axis: 0
       - id: 2
         gx: 0
@@ -77,6 +81,8 @@ MonoBehaviour:
         capacity: 34
         mystery: 0
         ice: 0
+        innerColor: 
+        innerCapacity: 0
         axis: 0
       - id: 3
         gx: 1
@@ -89,6 +95,8 @@ MonoBehaviour:
         capacity: 57
         mystery: 0
         ice: 0
+        innerColor: 
+        innerCapacity: 0
         axis: 0
     gates:
     - color: B
@@ -100,11 +108,11 @@ MonoBehaviour:
       start: 3
       len: 2
   charScale: 0
-  timeLimit: 60
+  timeLimit: 120
   tutorialFirstDrag: 1
   solution:
     levelId: holeout-c01-small-static
-    dataVersion: 250228538
+    dataVersion: 484104603
     verifiedMode: 1
     seed: 1
     steps:
@@ -134,10 +142,10 @@ MonoBehaviour:
       - x: 0
         y: 3
       door: 1
-  lastReplay: 4/4 replay checks passed (5x5)
+  lastReplay: "\u0110\u1EA1t: 4 b\u01B0\u1EDBc, 29.6s m\xF4 ph\u1ECFng"
   targetTier: "D\u1EC5"
   lastReport:
-    analysisVersion: 0
+    analysisVersion: 2
     solvable: 1
     robust: 1
     searchExhausted: 0
@@ -177,13 +185,13 @@ MonoBehaviour:
     multiMoveUnlockSteps: 0
     tightDockSteps: 0
     delayedTrapSteps: 0
-    pictureColors: 0
+    pictureColors: 2
     colorOrderSteps: 0
-    colorUnlockSteps: 0
+    colorUnlockSteps: 1
     longestBreather: 4
     openingUnlockMoves: 0
     openingBaitSteps: 0
-    initialUnlockMoves: -1
+    initialUnlockMoves: 0
     steps:
     - blockId: 0
       wave: 0
@@ -193,14 +201,14 @@ MonoBehaviour:
       losingChoices: 0
       delayedTraps: 0
       wrongColorChoices: 0
-      newExposedColors: 0
+      newExposedColors: 1
       choices: 4
-      directBlocks: 0
+      directBlocks: 1
       baitBlocks: 0
       wrongCapacityBait: 0
       unlockMoves: 0
       unlockBlockers: 0
-      freeSlotsAfter: 5
+      freeSlotsAfter: 4
       tightDockDecision: 0
     - blockId: 1
       wave: 0
@@ -212,12 +220,12 @@ MonoBehaviour:
       wrongColorChoices: 0
       newExposedColors: 0
       choices: 3
-      directBlocks: 0
+      directBlocks: 1
       baitBlocks: 0
       wrongCapacityBait: 0
       unlockMoves: 0
       unlockBlockers: 0
-      freeSlotsAfter: 5
+      freeSlotsAfter: 4
       tightDockDecision: 0
     - blockId: 2
       wave: 0
@@ -234,7 +242,7 @@ MonoBehaviour:
       wrongCapacityBait: 0
       unlockMoves: 0
       unlockBlockers: 0
-      freeSlotsAfter: 5
+      freeSlotsAfter: 4
       tightDockDecision: 0
     - blockId: 3
       wave: 0
@@ -251,7 +259,7 @@ MonoBehaviour:
       wrongCapacityBait: 0
       unlockMoves: 0
       unlockBlockers: 0
-      freeSlotsAfter: 5
+      freeSlotsAfter: 4
       tightDockDecision: 0
     notes: []
-  lastReportVersion: 0
+  lastReportVersion: 484104603

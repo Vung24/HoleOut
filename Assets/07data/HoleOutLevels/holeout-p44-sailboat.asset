@@ -48,113 +48,147 @@ MonoBehaviour:
     pictureScale: 1
     dockSlots: 4
     boardWidth: 6
-    boardHeight: 5
+    boardHeight: 6
     blockedCells:
     - x: 0
-      y: 4
+      y: 0
     - x: 5
-      y: 4
+      y: 0
+    - x: 0
+      y: 5
+    - x: 5
+      y: 5
     waves:
     - blocks:
       - id: 0
-        gx: 0
-        gy: 0
-        w: 2
-        h: 2
-        shape: 1
-        rotation: 2
-        color: Y
-        capacity: 34
-        mystery: 0
-        ice: 0
-        axis: 0
-      - id: 1
-        gx: 2
+        gx: 1
         gy: 2
-        w: 3
-        h: 2
-        shape: 2
-        rotation: 0
-        color: A
-        capacity: 155
-        mystery: 0
-        ice: 0
-        axis: 0
-      - id: 2
-        gx: 4
-        gy: 0
         w: 2
         h: 2
         shape: 1
         rotation: 1
-        color: L
-        capacity: 141
-        mystery: 0
-        ice: 0
-        axis: 0
-      - id: 3
-        gx: 2
-        gy: 2
-        w: 1
-        h: 1
-        shape: 0
-        rotation: 0
         color: R
-        capacity: 18
+        capacity: 12
         mystery: 0
         ice: 0
+        innerColor: T
+        innerCapacity: 32
         axis: 0
-      - id: 4
-        gx: 4
-        gy: 2
-        w: 1
-        h: 1
-        shape: 0
-        rotation: 0
-        color: W
-        capacity: 27
-        mystery: 0
-        ice: 0
-        axis: 0
-      - id: 5
-        gx: 0
-        gy: 2
-        w: 2
-        h: 2
-        shape: 0
-        rotation: 0
-        color: W
-        capacity: 27
-        mystery: 1
-        ice: 0
-        axis: 0
-      - id: 6
-        gx: 1
-        gy: 4
-        w: 1
-        h: 1
-        shape: 0
-        rotation: 0
-        color: R
-        capacity: 18
-        mystery: 0
-        ice: 0
-        axis: 0
-      - id: 7
-        gx: 2
+      - id: 1
+        gx: 3
         gy: 0
         w: 2
         h: 2
+        shape: 0
+        rotation: 0
+        color: R
+        capacity: 12
+        mystery: 0
+        ice: 0
+        innerColor: L
+        innerCapacity: 141
+        axis: 0
+      - id: 2
+        gx: 2
+        gy: 0
+        w: 1
+        h: 2
+        shape: 0
+        rotation: 0
+        color: W
+        capacity: 18
+        mystery: 0
+        ice: 0
+        innerColor:
+        innerCapacity: 0
+        axis: 0
+      - id: 3
+        gx: 2
+        gy: 3
+        w: 1
+        h: 3
+        shape: 0
+        rotation: 0
+        color: W
+        capacity: 18
+        mystery: 0
+        ice: 0
+        innerColor:
+        innerCapacity: 0
+        axis: 0
+      - id: 4
+        gx: 4
+        gy: 5
+        w: 1
+        h: 1
+        shape: 0
+        rotation: 0
+        color: W
+        capacity: 18
+        mystery: 0
+        ice: 0
+        innerColor:
+        innerCapacity: 0
+        axis: 0
+      - id: 5
+        gx: 4
+        gy: 2
+        w: 2
+        h: 2
         shape: 1
+        rotation: 1
+        color: A
+        capacity: 78
+        mystery: 0
+        ice: 0
+        innerColor:
+        innerCapacity: 0
+        axis: 0
+      - id: 6
+        gx: 1
+        gy: 0
+        w: 1
+        h: 2
+        shape: 0
         rotation: 0
         color: T
-        capacity: 65
-        mystery: 1
+        capacity: 33
+        mystery: 0
         ice: 0
+        innerColor:
+        innerCapacity: 0
+        axis: 0
+      - id: 7
+        gx: 1
+        gy: 4
+        w: 1
+        h: 2
+        shape: 0
+        rotation: 0
+        color: Y
+        capacity: 34
+        mystery: 0
+        ice: 0
+        innerColor:
+        innerCapacity: 0
         axis: 0
       - id: 8
-        gx: 3
-        gy: 4
+        gx: 5
+        gy: 3
+        w: 1
+        h: 1
+        shape: 0
+        rotation: 0
+        color: R
+        capacity: 12
+        mystery: 1
+        ice: 0
+        innerColor:
+        innerCapacity: 0
+        axis: 0
+      - id: 9
+        gx: 0
+        gy: 2
         w: 1
         h: 1
         shape: 0
@@ -163,402 +197,390 @@ MonoBehaviour:
         capacity: 140
         mystery: 0
         ice: 0
+        innerColor:
+        innerCapacity: 0
+        axis: 0
+      - id: 10
+        gx: 5
+        gy: 4
+        w: 1
+        h: 1
+        shape: 0
+        rotation: 0
+        color: A
+        capacity: 77
+        mystery: 0
+        ice: 0
+        innerColor:
+        innerCapacity: 0
         axis: 0
     gates:
-    - color: A
-      side: 2
-      start: 1
-      len: 3
-    - color: Y
+    - color: R
       side: 0
-      start: 2
-      len: 2
-    - color: W
-      side: 0
-      start: 4
+      start: 3
       len: 2
     - color: T
-      side: 3
-      start: 1
+      side: 1
+      start: 2
       len: 2
     - color: L
-      side: 1
+      side: 0
       start: 1
       len: 2
-    - color: R
+    - color: W
       side: 3
-      start: 0
-      len: 1
+      start: 2
+      len: 3
+    - color: A
+      side: 2
+      start: 3
+      len: 2
+    - color: Y
+      side: 2
+      start: 1
+      len: 2
   charScale: 0
-  timeLimit: 170
+  timeLimit: 165
   tutorialFirstDrag: 0
   solution:
     levelId: holeout-p44-sailboat
-    dataVersion: 1617672138
+    dataVersion: 1644775663
     verifiedMode: 1
     seed: 1
     steps:
     - kind: 0
-      block: 4
+      block: 5
+      path:
+      - x: 3
+        y: 2
+      door: 0
+    - kind: 0
+      block: 8
       path:
       - x: 5
         y: 2
       door: 0
-    - kind: 0
-      block: 1
-      path:
-      - x: 3
-        y: 2
-      door: 0
-    - kind: 0
-      block: 3
-      path:
-      - x: 3
-        y: 2
-      door: 0
-    - kind: 0
-      block: 5
-      path:
-      - x: 1
-        y: 2
-      door: 0
-    - kind: 0
-      block: 6
-      path:
-      - x: 2
-        y: 4
-      door: 0
-    - kind: 0
-      block: 8
-      path:
-      - x: 4
-        y: 4
-      door: 0
-    - kind: 0
-      block: 6
-      path:
-      - x: 3
-        y: 4
-      door: 0
-    - kind: 0
-      block: 5
-      path:
-      - x: 1
-        y: 3
-      door: 0
-    - kind: 0
-      block: 3
-      path:
-      - x: 2
-        y: 2
-      door: 0
-    - kind: 0
-      block: 3
-      path:
-      - x: 1
-        y: 2
-      door: 0
-    - kind: 0
-      block: 3
-      path:
-      - x: 0
-        y: 2
-      door: 0
-    - kind: 0
-      block: 3
-      path:
-      - x: 0
-        y: 1
-      door: 0
-    - kind: 0
-      block: 5
-      path:
-      - x: 1
-        y: 2
-      door: 0
-    - kind: 0
-      block: 5
-      path:
-      - x: 0
-        y: 2
-      door: 0
-    - kind: 0
-      block: 6
-      path:
-      - x: 2
-        y: 4
-      door: 0
-    - kind: 0
-      block: 6
-      path:
-      - x: 2
-        y: 3
-      door: 0
-    - kind: 0
-      block: 6
-      path:
-      - x: 2
-        y: 2
-      door: 0
-    - kind: 0
-      block: 1
-      path:
-      - x: 2
-        y: 2
-      door: 0
-    - kind: 0
-      block: 2
-      path:
-      - x: 4
-        y: 1
-      door: 0
-    - kind: 0
+    - kind: 1
       block: 4
       path:
+      - x: 4
+        y: 4
+      - x: 4
+        y: 3
       - x: 5
         y: 3
-      door: 0
+      door: 3
     - kind: 0
-      block: 8
+      block: 5
       path:
       - x: 3
-        y: 4
-      door: 0
-    - kind: 0
-      block: 8
-      path:
-      - x: 2
-        y: 4
-      door: 0
-    - kind: 0
-      block: 8
-      path:
-      - x: 1
-        y: 4
-      door: 0
-    - kind: 0
-      block: 1
-      path:
-      - x: 2
         y: 3
       door: 0
     - kind: 0
-      block: 2
+      block: 5
       path:
       - x: 4
+        y: 3
+      door: 0
+    - kind: 0
+      block: 3
+      path:
+      - x: 3
+        y: 3
+      door: 0
+    - kind: 0
+      block: 0
+      path:
+      - x: 2
         y: 2
       door: 0
     - kind: 0
+      block: 9
+      path:
+      - x: 1
+        y: 2
+      door: 0
+    - kind: 1
       block: 7
       path:
+      - x: 1
+        y: 3
+      - x: 0
+        y: 3
+      - x: 0
+        y: 2
+      - x: 0
+        y: 1
+      door: 2
+    - kind: 0
+      block: 8
+      path:
+      - x: 5
+        y: 1
+      door: 0
+    - kind: 0
+      block: 5
+      path:
+      - x: 4
+        y: 2
+      door: 0
+    - kind: 0
+      block: 9
+      path:
+      - x: 0
+        y: 2
+      door: 0
+    - kind: 0
+      block: 0
+      path:
+      - x: 1
+        y: 2
+      door: 0
+    - kind: 0
+      block: 3
+      path:
       - x: 3
+        y: 2
+      door: 0
+    - kind: 1
+      block: 10
+      path:
+      - x: 4
+        y: 4
+      - x: 4
+        y: 5
+      - x: 3
+        y: 5
+      - x: 2
+        y: 5
+      - x: 2
+        y: 4
+      - x: 1
+        y: 4
+      - x: 0
+        y: 4
+      door: 2
+    - kind: 0
+      block: 3
+      path:
+      - x: 3
+        y: 3
+      door: 0
+    - kind: 0
+      block: 3
+      path:
+      - x: 2
+        y: 3
+      door: 0
+    - kind: 0
+      block: 5
+      path:
+      - x: 3
+        y: 2
+      door: 0
+    - kind: 0
+      block: 9
+      path:
+      - x: 0
+        y: 1
+      door: 0
+    - kind: 0
+      block: 0
+      path:
+      - x: 0
+        y: 2
+      door: 0
+    - kind: 0
+      block: 3
+      path:
+      - x: 1
+        y: 3
+      door: 0
+    - kind: 1
+      block: 2
+      path:
+      - x: 2
+        y: 1
+      - x: 2
+        y: 2
+      - x: 2
+        y: 3
+      - x: 2
+        y: 4
+      - x: 3
+        y: 4
+      - x: 4
+        y: 4
+      - x: 4
+        y: 3
+      - x: 5
+        y: 3
+      door: 3
+    - kind: 0
+      block: 3
+      path:
+      - x: 2
+        y: 3
+      door: 0
+    - kind: 0
+      block: 0
+      path:
+      - x: 0
+        y: 3
+      door: 0
+    - kind: 0
+      block: 3
+      path:
+      - x: 2
+        y: 2
+      door: 0
+    - kind: 0
+      block: 3
+      path:
+      - x: 2
+        y: 1
+      door: 0
+    - kind: 0
+      block: 3
+      path:
+      - x: 2
         y: 0
       door: 0
     - kind: 0
-      block: 7
+      block: 0
+      path:
+      - x: 1
+        y: 3
+      door: 0
+    - kind: 0
+      block: 0
+      path:
+      - x: 1
+        y: 4
+      door: 0
+    - kind: 0
+      block: 0
+      path:
+      - x: 2
+        y: 4
+      door: 0
+    - kind: 0
+      block: 0
+      path:
+      - x: 3
+        y: 4
+      door: 0
+    - kind: 0
+      block: 0
       path:
       - x: 4
+        y: 4
+      door: 0
+    - kind: 1
+      block: 5
+      path:
+      - x: 3
+        y: 3
+      - x: 2
+        y: 3
+      - x: 1
+        y: 3
+      - x: 0
+        y: 3
+      door: 2
+    - kind: 1
+      block: 6
+      path:
+      - x: 1
+        y: 1
+      - x: 1
+        y: 2
+      - x: 1
+        y: 3
+      - x: 2
+        y: 3
+      - x: 2
+        y: 4
+      door: 1
+    - kind: 1
+      block: 9
+      path:
+      - x: 1
+        y: 1
+      - x: 1
+        y: 0
+      door: 0
+    - kind: 1
+      block: 1
+      path: []
+      door: 0
+    - kind: 0
+      block: 3
+      path:
+      - x: 2
+        y: 1
+      door: 0
+    - kind: 0
+      block: 3
+      path:
+      - x: 2
+        y: 2
+      door: 0
+    - kind: 1
+      block: 1
+      path:
+      - x: 2
+        y: 0
+      - x: 1
         y: 0
       door: 0
     - kind: 1
       block: 0
       path:
-      - x: 1
-        y: 0
-      - x: 2
-        y: 0
-      door: 0
-    - kind: 0
-      block: 6
-      path:
-      - x: 3
-        y: 2
-      door: 0
-    - kind: 0
-      block: 5
-      path:
-      - x: 1
-        y: 2
-      door: 0
-    - kind: 0
-      block: 5
-      path:
-      - x: 1
-        y: 1
-      door: 0
-    - kind: 0
-      block: 5
-      path:
-      - x: 1
-        y: 0
-      door: 0
-    - kind: 0
-      block: 5
-      path:
-      - x: 2
-        y: 0
-      door: 0
-    - kind: 0
-      block: 8
-      path:
-      - x: 1
-        y: 3
-      door: 0
-    - kind: 0
-      block: 8
-      path:
-      - x: 1
-        y: 2
-      door: 0
-    - kind: 0
-      block: 8
-      path:
-      - x: 1
-        y: 1
-      door: 0
-    - kind: 1
-      block: 1
-      path:
-      - x: 1
-        y: 3
-      - x: 1
-        y: 2
-      - x: 0
-        y: 2
-      door: 2
-    - kind: 0
-      block: 6
-      path:
-      - x: 2
-        y: 2
-      door: 0
-    - kind: 1
-      block: 2
-      path:
-      - x: 3
-        y: 2
-      - x: 3
-        y: 3
-      - x: 2
-        y: 3
-      - x: 1
-        y: 3
-      door: 1
-    - kind: 0
-      block: 6
-      path:
-      - x: 2
-        y: 3
-      door: 0
-    - kind: 0
-      block: 5
-      path:
-      - x: 2
-        y: 1
-      door: 0
-    - kind: 0
-      block: 7
-      path:
       - x: 4
+        y: 3
+      - x: 4
+        y: 2
+      - x: 3
+        y: 2
+      - x: 3
         y: 1
+      - x: 3
+        y: 0
       door: 0
     - kind: 1
       block: 3
       path:
-      - x: 0
-        y: 0
-      - x: 1
-        y: 0
-      - x: 2
-        y: 0
       - x: 3
-        y: 0
+        y: 2
       - x: 4
-        y: 0
+        y: 2
       - x: 5
-        y: 0
+        y: 2
       door: 3
     - kind: 1
-      block: 4
+      block: 0
       path:
-      - x: 4
+      - x: 3
+        y: 1
+      - x: 3
+        y: 2
+      - x: 3
         y: 3
-      - x: 4
-        y: 4
       - x: 3
         y: 4
       - x: 2
         y: 4
-      - x: 1
-        y: 4
-      - x: 1
-        y: 3
-      - x: 1
-        y: 2
-      - x: 0
-        y: 2
-      - x: 0
-        y: 1
-      - x: 0
-        y: 0
-      - x: 1
-        y: 0
-      - x: 2
-        y: 0
-      - x: 3
-        y: 0
-      - x: 4
-        y: 0
-      door: 0
-    - kind: 0
-      block: 7
-      path:
-      - x: 4
-        y: 2
-      door: 0
-    - kind: 1
-      block: 5
-      path:
-      - x: 2
-        y: 0
-      - x: 3
-        y: 0
-      - x: 4
-        y: 0
-      door: 0
-    - kind: 1
-      block: 6
-      path:
-      - x: 2
-        y: 2
-      - x: 2
-        y: 1
-      - x: 2
-        y: 0
-      - x: 3
-        y: 0
-      - x: 4
-        y: 0
-      - x: 5
-        y: 0
-      door: 3
-    - kind: 1
-      block: 7
-      path:
-      - x: 4
-        y: 1
-      door: 3
+      door: 1
     - kind: 1
       block: 8
       path:
-      - x: 1
-        y: 2
-      - x: 1
-        y: 3
-      - x: 1
-        y: 4
-      door: 1
-  lastReplay: 4/4 replay checks passed (mystery-2 (ids=7,5))
+      - x: 4
+        y: 1
+      - x: 4
+        y: 0
+      door: 0
+  lastReplay: 4/4 replay checks passed (gate snap rule, dense board)
   targetTier: "D\u1EC5"
   lastReport:
     analysisVersion: 2
@@ -566,53 +588,87 @@ MonoBehaviour:
     robust: 1
     searchExhausted: 0
     referenceSource: solution
-    referenceOrder: 000000000100000002000000030000000400000005000000060000000700000008000000
-    randomSamples: 300
-    randomWins: 124
+    referenceOrder: 06000000090000000c0000000400000007000000080000000b00000002000000030000000000000005000000010000000a000000
+    randomSamples: 600
+    randomWins: 57
     greedy:
     - policy: 0
       won: 1
-      launched: 9
-      peakDock: 0
+      launched: 13
+      peakDock: 2
       tightDockSteps: 0
     - policy: 1
       won: 1
-      launched: 9
-      peakDock: 1
+      launched: 13
+      peakDock: 2
       tightDockSteps: 0
     - policy: 2
       won: 1
-      launched: 9
-      peakDock: 0
+      launched: 13
+      peakDock: 1
       tightDockSteps: 0
     - policy: 3
       won: 1
-      launched: 9
-      peakDock: 1
+      launched: 13
+      peakDock: 2
       tightDockSteps: 0
     greedyLosses: 0
     wrongCapacityTraps: 0
     wrongCapacityTrapsWave1: 0
     boardAnalyzed: 1
-    boardError: 
-    baitSteps: 0
-    totalUnlockMoves: 40
-    unlockSteps: 5
-    multiMoveUnlockSteps: 3
-    tightDockSteps: 0
+    boardError:
+    baitSteps: 3
+    totalUnlockMoves: 30
+    unlockSteps: 6
+    multiMoveUnlockSteps: 6
+    tightDockSteps: 3
     delayedTrapSteps: 0
     pictureColors: 6
     colorOrderSteps: 0
     colorUnlockSteps: 2
-    longestBreather: 9
-    openingUnlockMoves: 36
+    longestBreather: 6
+    openingUnlockMoves: 12
     openingBaitSteps: 0
     initialUnlockMoves: 0
     steps:
-    - blockId: 0
+    - blockId: 4
+      wave: 0
+      color: W
+      capacity: 18
+      wrongCapacityTraps: 0
+      losingChoices: 0
+      delayedTraps: 0
+      wrongColorChoices: 0
+      newExposedColors: 0
+      choices: 11
+      directBlocks: 1
+      baitBlocks: 0
+      wrongCapacityBait: 0
+      unlockMoves: 2
+      unlockBlockers: 2
+      freeSlotsAfter: 3
+      tightDockDecision: 0
+    - blockId: 7
       wave: 0
       color: Y
       capacity: 34
+      wrongCapacityTraps: 0
+      losingChoices: 0
+      delayedTraps: 0
+      wrongColorChoices: 0
+      newExposedColors: 0
+      choices: 10
+      directBlocks: 1
+      baitBlocks: 0
+      wrongCapacityBait: 0
+      unlockMoves: 5
+      unlockBlockers: 4
+      freeSlotsAfter: 2
+      tightDockDecision: 0
+    - blockId: 10
+      wave: 0
+      color: A
+      capacity: 77
       wrongCapacityTraps: 0
       losingChoices: 0
       delayedTraps: 0
@@ -622,28 +678,96 @@ MonoBehaviour:
       directBlocks: 1
       baitBlocks: 0
       wrongCapacityBait: 0
-      unlockMoves: 27
-      unlockBlockers: 8
-      freeSlotsAfter: 3
+      unlockMoves: 5
+      unlockBlockers: 5
+      freeSlotsAfter: 2
       tightDockDecision: 0
-    - blockId: 1
+    - blockId: 2
       wave: 0
-      color: A
-      capacity: 155
+      color: W
+      capacity: 18
       wrongCapacityTraps: 0
       losingChoices: 0
       delayedTraps: 0
       wrongColorChoices: 0
-      newExposedColors: 2
+      newExposedColors: 0
       choices: 8
       directBlocks: 1
       baitBlocks: 0
       wrongCapacityBait: 0
-      unlockMoves: 8
-      unlockBlockers: 3
-      freeSlotsAfter: 3
+      unlockMoves: 6
+      unlockBlockers: 4
+      freeSlotsAfter: 1
       tightDockDecision: 0
-    - blockId: 2
+    - blockId: 5
+      wave: 0
+      color: A
+      capacity: 78
+      wrongCapacityTraps: 0
+      losingChoices: 6
+      delayedTraps: 0
+      wrongColorChoices: 0
+      newExposedColors: 2
+      choices: 7
+      directBlocks: 2
+      baitBlocks: 2
+      wrongCapacityBait: 0
+      unlockMoves: 10
+      unlockBlockers: 2
+      freeSlotsAfter: 1
+      tightDockDecision: 1
+    - blockId: 6
+      wave: 0
+      color: T
+      capacity: 33
+      wrongCapacityTraps: 0
+      losingChoices: 4
+      delayedTraps: 0
+      wrongColorChoices: 0
+      newExposedColors: 0
+      choices: 6
+      directBlocks: 1
+      baitBlocks: 1
+      wrongCapacityBait: 0
+      unlockMoves: 0
+      unlockBlockers: 0
+      freeSlotsAfter: 1
+      tightDockDecision: 1
+    - blockId: 9
+      wave: 0
+      color: L
+      capacity: 140
+      wrongCapacityTraps: 0
+      losingChoices: 4
+      delayedTraps: 0
+      wrongColorChoices: 0
+      newExposedColors: 2
+      choices: 5
+      directBlocks: 1
+      baitBlocks: 1
+      wrongCapacityBait: 0
+      unlockMoves: 0
+      unlockBlockers: 0
+      freeSlotsAfter: 4
+      tightDockDecision: 1
+    - blockId: 1
+      wave: 0
+      color: R
+      capacity: 12
+      wrongCapacityTraps: 0
+      losingChoices: 0
+      delayedTraps: 0
+      wrongColorChoices: 0
+      newExposedColors: 0
+      choices: 4
+      directBlocks: 0
+      baitBlocks: 0
+      wrongCapacityBait: 0
+      unlockMoves: 0
+      unlockBlockers: 0
+      freeSlotsAfter: 4
+      tightDockDecision: 0
+    - blockId: 1
       wave: 0
       color: L
       capacity: 141
@@ -651,69 +775,35 @@ MonoBehaviour:
       losingChoices: 0
       delayedTraps: 0
       wrongColorChoices: 0
-      newExposedColors: 1
-      choices: 7
-      directBlocks: 1
+      newExposedColors: 0
+      choices: 4
+      directBlocks: 0
       baitBlocks: 0
       wrongCapacityBait: 0
-      unlockMoves: 1
+      unlockMoves: 2
       unlockBlockers: 1
-      freeSlotsAfter: 3
+      freeSlotsAfter: 4
       tightDockDecision: 0
-    - blockId: 3
+    - blockId: 0
       wave: 0
       color: R
-      capacity: 18
+      capacity: 12
       wrongCapacityTraps: 0
       losingChoices: 0
       delayedTraps: 0
       wrongColorChoices: 0
       newExposedColors: 0
-      choices: 6
-      directBlocks: 2
-      baitBlocks: 0
-      wrongCapacityBait: 0
-      unlockMoves: 3
-      unlockBlockers: 3
-      freeSlotsAfter: 3
-      tightDockDecision: 0
-    - blockId: 4
-      wave: 0
-      color: W
-      capacity: 27
-      wrongCapacityTraps: 0
-      losingChoices: 0
-      delayedTraps: 0
-      wrongColorChoices: 0
-      newExposedColors: 0
-      choices: 5
-      directBlocks: 3
+      choices: 3
+      directBlocks: 1
       baitBlocks: 0
       wrongCapacityBait: 0
       unlockMoves: 0
       unlockBlockers: 0
-      freeSlotsAfter: 3
+      freeSlotsAfter: 4
       tightDockDecision: 0
-    - blockId: 5
+    - blockId: 3
       wave: 0
       color: W
-      capacity: 27
-      wrongCapacityTraps: 0
-      losingChoices: 0
-      delayedTraps: 0
-      wrongColorChoices: 0
-      newExposedColors: 0
-      choices: 4
-      directBlocks: 3
-      baitBlocks: 0
-      wrongCapacityBait: 0
-      unlockMoves: 1
-      unlockBlockers: 1
-      freeSlotsAfter: 3
-      tightDockDecision: 0
-    - blockId: 6
-      wave: 0
-      color: R
       capacity: 18
       wrongCapacityTraps: 0
       losingChoices: 0
@@ -721,24 +811,24 @@ MonoBehaviour:
       wrongColorChoices: 0
       newExposedColors: 0
       choices: 3
-      directBlocks: 2
+      directBlocks: 0
       baitBlocks: 0
       wrongCapacityBait: 0
       unlockMoves: 0
       unlockBlockers: 0
-      freeSlotsAfter: 3
+      freeSlotsAfter: 4
       tightDockDecision: 0
-    - blockId: 7
+    - blockId: 0
       wave: 0
       color: T
-      capacity: 65
+      capacity: 32
       wrongCapacityTraps: 0
       losingChoices: 0
       delayedTraps: 0
       wrongColorChoices: 0
       newExposedColors: 0
       choices: 2
-      directBlocks: 1
+      directBlocks: 0
       baitBlocks: 0
       wrongCapacityBait: 0
       unlockMoves: 0
@@ -747,8 +837,8 @@ MonoBehaviour:
       tightDockDecision: 0
     - blockId: 8
       wave: 0
-      color: L
-      capacity: 140
+      color: R
+      capacity: 12
       wrongCapacityTraps: 0
       losingChoices: 0
       delayedTraps: 0
@@ -764,4 +854,4 @@ MonoBehaviour:
       tightDockDecision: 0
     notes:
     - "C\xF3 kh\u1ED1i b\xED \u1EA9n: ph\u1EA7n b\xE0n coi m\u1ECDi kh\u1ED1i \u0111\xE3 l\u1ED9 m\xE0u."
-  lastReportVersion: 1617672138
+  lastReportVersion: 1644775663
