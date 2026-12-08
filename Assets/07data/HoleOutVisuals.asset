@@ -103,6 +103,7 @@ MonoBehaviour:
   dockWarnColor: {r: 0.55, g: 0.14, b: 0.2, a: 1}
   dockWarnStrength: 0.7
   dockFullAlertDuration: 0.4
+  dockJamPulsePeriod: 0.9
   dockFullShake: 0.1
   holeCatchPunch: 0.1
   holeCatchSparks: 5

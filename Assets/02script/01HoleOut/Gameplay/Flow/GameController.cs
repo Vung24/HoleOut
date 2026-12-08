@@ -334,7 +334,7 @@ namespace HoleOut.Runtime
                 }
             }
             else if (_sim.Status == GameStatus.Jammed && !_hud.PanelVisible && _outcome.TryRecordJam())
-                _hud.ShowJammed(_sim.Dock.CanAddSlot);
+                _hud.ShowJammed(_sim.Dock.CanAddSlot, DockColors());
             else if (_timer.Expired && _sim.Status == GameStatus.Playing && !_hud.PanelVisible && _outcome.TryRecordJam())
                 _hud.ShowTimeUp(Mathf.RoundToInt(extraTimeSeconds), _timer.CanExtend);
         }
@@ -376,6 +376,25 @@ namespace HoleOut.Runtime
             _mechanicIntro.End();
             _boosterIntro.End();
             _idleHint.End();
+        /// <summary>Màu hố đang chiếm từng chỗ trên khay (gồm hố đang bay tới); chỗ trống là <see cref="Color.clear"/>.</summary>
+        Color[] DockColors()
+        {
+            var dock = _sim.Dock;
+            var colors = new Color[dock.SlotCount];
+            void Fill(System.Collections.Generic.List<Hole> holes)
+            {
+                foreach (var hole in holes)
+                {
+                    if (hole.SlotIndex < 0 || hole.SlotIndex >= colors.Length) continue;
+                    var visual = _activeVisuals ? _activeVisuals.Get(hole.Color) : null;
+                    colors[hole.SlotIndex] = visual != null ? visual.color : Color.white;
+                }
+            }
+            Fill(dock.Docked);
+            Fill(dock.Flying);
+            return colors;
+        }
+
             _hud.HidePanel();
         }
 

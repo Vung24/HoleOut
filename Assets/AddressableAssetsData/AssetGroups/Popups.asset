@@ -16,7 +16,7 @@ MonoBehaviour:
   m_GUID: 0475234fdf18c0b448c93b981c601b20
   m_SerializeEntries:
   - m_GUID: 5a7df07a7c8b0ce4b92a94ff1ec01309
-    m_Address: Popups/GameplayPopup
+    m_Address: Popups/LosePopup
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

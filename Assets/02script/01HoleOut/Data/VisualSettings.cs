@@ -121,6 +121,7 @@ namespace HoleOut.Runtime
         public Color WarnColor => _source.dockWarnColor;
         public float WarnStrength => _source.dockWarnStrength;
         public float FullAlertDuration => _source.dockFullAlertDuration;
+        public float JamPulsePeriod => _source.dockJamPulsePeriod;
         public float CatchPunch => _source.holeCatchPunch;
         public int CatchSparks => _source.holeCatchSparks;
         public float CatchSparkSpeed => _source.holeCatchSparkSpeed;

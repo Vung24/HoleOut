@@ -115,6 +115,8 @@ namespace HoleOut.Runtime
         public float dockWarnStrength = 0.7f;
         [Min(0), Tooltip("Thời gian báo khay đầy khi khối chạm cổng: khối lắc ngang, viền khay chớp màu cảnh báo.")]
         public float dockFullAlertDuration = 0.4f;
+        [Min(0.1f), Tooltip("Chu kỳ nhịp đỏ của các hốc khi khay đã kẹt (giây).")]
+        public float dockJamPulsePeriod = 0.9f;
         [Range(0, 0.3f), Tooltip("Biên độ lắc ngang của khối khi khay đầy. 0 = không lắc.")]
         public float dockFullShake = 0.1f;
         [Range(0, 0.4f), Tooltip("Biên độ nảy của hố mỗi khi nhận một nhân vật.")]

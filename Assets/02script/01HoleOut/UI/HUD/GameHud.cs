@@ -3,6 +3,7 @@ using HoleOut.Core;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 
 namespace HoleOut.Runtime
@@ -31,8 +32,8 @@ namespace HoleOut.Runtime
         [SerializeField] BoosterBar _boosterBar = new();
         [Tooltip("Lớp UI chứa các popup nạp từ Addressables (đặt dưới lớp coin bay).")]
         [SerializeField] RectTransform _popupLayer;
-        [Tooltip("Prefab popup hết chỗ.")]
-        [SerializeField] AddressablePopup<GameplayPopup> _gameplayPopup = new();
+        [Tooltip("Prefab popup thua giữa màn: hết chỗ trên khay, hết giờ.")]
+        [SerializeField, FormerlySerializedAs("_gameplayPopup")] AddressablePopup<LosePopup> _losePopup = new();
         [Tooltip("Lớp hướng dẫn: phủ tối, ngón tay, lời nhắn (tùy chọn).")]
         [SerializeField] TutorialOverlay _tutorial;
         [Tooltip("Pháo giấy/pháo hoa phát khi hiện bảng thắng (tùy chọn).")]
@@ -54,7 +55,7 @@ namespace HoleOut.Runtime
         Color _timeColor;
         bool _timeColorCached;
 
-        public bool PanelVisible => IsVisible(_gameplayPopup.Instance) || IsVisible(_boosterPurchase.Instance) || IsVisible(_showcase.Instance);
+        public bool PanelVisible => IsVisible(_losePopup.Instance) || IsVisible(_boosterPurchase.Instance) || IsVisible(_showcase.Instance);
         public bool BlocksBoardInput => PanelVisible || _settingsView.Visible;
 
         public void Init()
@@ -62,7 +63,7 @@ namespace HoleOut.Runtime
             _settingsView.Bind(Bind, () => OnPrev?.Invoke(), () => OnNext?.Invoke(), Retry, () => OnHome?.Invoke());
             Bind(_retryButton, Retry);
             _boosterBar.Bind(Bind, type => OnBooster?.Invoke(type), () => OnBoosterCancel?.Invoke());
-            _gameplayPopup.Preload(_popupLayer, p => p.Bind(Bind));
+            _losePopup.Preload(_popupLayer, p => p.Bind(Bind));
             _boosterPurchase.Preload(_popupLayer, p => p.Bind(Bind));
             _showcase.Preload(_popupLayer, p => p.Bind(Bind));
             ShowCoins(false);
@@ -202,25 +203,26 @@ namespace HoleOut.Runtime
         public void ShowBoosterPurchase(BoosterType type, int price, bool affordable, Action onPurchase)
         {
             _settingsView.Hide();
-            if (_gameplayPopup.Instance) _gameplayPopup.Instance.Hide();
+            if (_losePopup.Instance) _losePopup.Instance.Hide();
             _boosterPurchase.Use(p => p.Show(type, price, affordable, onPurchase));
         }
 
-        public void ShowJammed(bool canContinue)
+        /// <param name="slotColors">Màu hố theo từng chỗ trên khay; <see cref="Color.clear"/> = chỗ trống.</param>
+        public void ShowJammed(bool canContinue, System.Collections.Generic.IReadOnlyList<Color> slotColors)
         {
             _settingsView.Hide();
-            _gameplayPopup.Use(p => p.ShowJammed(canContinue, () => OnContinue?.Invoke(), () => OnRetry?.Invoke()));
+            _losePopup.Use(p => p.ShowJammed(canContinue, slotColors, () => OnContinue?.Invoke(), () => OnRetry?.Invoke()));
         }
 
         public void ShowTimeUp(int extraSeconds, bool canExtend)
         {
             _settingsView.Hide();
-            _gameplayPopup.Use(p => p.ShowTimeUp(extraSeconds, canExtend, () => OnExtendTime?.Invoke(), () => OnRetry?.Invoke()));
+            _losePopup.Use(p => p.ShowTimeUp(extraSeconds, canExtend, () => OnExtendTime?.Invoke(), () => OnRetry?.Invoke()));
         }
 
         public void HidePanel()
         {
-            if (_gameplayPopup.Instance) _gameplayPopup.Instance.Hide();
+            if (_losePopup.Instance) _losePopup.Instance.Hide();
             if (_boosterPurchase.Instance) _boosterPurchase.Instance.Hide();
             if (_showcase.Instance) _showcase.Instance.Hide();
             if (_winCelebration) _winCelebration.Stop();
@@ -229,12 +231,12 @@ namespace HoleOut.Runtime
 
         void OnDestroy()
         {
-            _gameplayPopup.Release();
+            _losePopup.Release();
             _boosterPurchase.Release();
             _showcase.Release();
         }
 
-        static bool IsVisible(GameplayPopup p) => p && p.Visible;
+        static bool IsVisible(LosePopup p) => p && p.Visible;
         static bool IsVisible(BoosterPurchasePopup p) => p && p.Visible;
         static bool IsVisible(ShowcasePopup p) => p && p.Visible;
 

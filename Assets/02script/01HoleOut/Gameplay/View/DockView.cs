@@ -12,6 +12,8 @@ namespace HoleOut.Runtime
         /// <summary>Mép xa (phía tranh) của khay chờ theo trục Z thế giới, trước khi giãn.</summary>
         public static float FarEdgeZ(float trayDepth) => -(float)DefaultBoardLayout.DockZ + TrayOffsetZ + trayDepth / 2;
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        // Viền khay dùng vật liệu thành bàn (không có _BaseColor): chớp cảnh báo qua màu mặt trên.
+        static readonly int TopColorId = Shader.PropertyToID("_TopColor");
         readonly float _socketFill;
         readonly DockVisuals _visuals;
         readonly Renderer[] _socketRenderers = new Renderer[Dock.MaxSlotsLimit];
@@ -21,6 +23,7 @@ namespace HoleOut.Runtime
         readonly Renderer _rim;
         readonly MaterialPropertyBlock _rimProps = new MaterialPropertyBlock();
         Color _rimColor;
+        int _rimColorId;
         float _fullStart = -999f;
         bool _rimTinted;
 
@@ -52,9 +55,11 @@ namespace HoleOut.Runtime
             tray.name = "Tray";
             _trayZ = z + TrayOffsetZ;
             _tray = tray;
-            _rim = tray.rimLayer ? tray.rimLayer.GetComponent<MeshRenderer>() : null;
+            // Khay chỉ còn hốc (các lớp nền/viền tắt trên prefab): cảnh báo khay đầy chớp trên các hốc thay cho viền.
+            _rim = tray.rimLayer && tray.rimLayer.gameObject.activeInHierarchy ? tray.rimLayer.GetComponent<MeshRenderer>() : null;
             var rimMaterial = _rim ? _rim.sharedMaterial : null;
-            if (rimMaterial && rimMaterial.HasProperty(BaseColorId)) _rimColor = rimMaterial.GetColor(BaseColorId);
+            _rimColorId = rimMaterial && rimMaterial.HasProperty(BaseColorId) ? BaseColorId : TopColorId;
+            if (rimMaterial && rimMaterial.HasProperty(_rimColorId)) _rimColor = rimMaterial.GetColor(_rimColorId);
             else _rim = null;
 
             var probe = visuals.SlotPrefab.Socket;
@@ -89,33 +94,65 @@ namespace HoleOut.Runtime
             SetSocketColor(slot, Color.Lerp(_socketColor, _visuals.WarnColor, pulse * _visuals.WarnStrength));
         }
 
-        /// <summary>Khối bị chặn vì khay đầy: viền khay chớp màu cảnh báo hai nhịp.</summary>
+        /// <summary>Khối bị chặn vì khay đầy: viền khay (hoặc các hốc khi khay không có viền) chớp màu cảnh báo hai nhịp.</summary>
         public void PlayFull(float time) => _fullStart = time;
 
         public void RenderFullAlert(float time)
         {
-            if (!_rim) return;
             float d = _visuals.FullAlertDuration;
             float k = d > 0 ? (time - _fullStart) / d : 1;
             if (k >= 1)
             {
-                if (_rimTinted) { _rim.SetPropertyBlock(null); _rimTinted = false; }
+                if (_rimTinted)
+                {
+                    if (_rim) _rim.SetPropertyBlock(null);
+                    else for (int i = 0; i < _shownCount; i++) SetSocketColor(i, _socketColor);
+                    _rimTinted = false;
+                }
                 return;
             }
             float flash = Mathf.Abs(Mathf.Sin(k * Mathf.PI * 2)) * (1 - 0.4f * k);
-            _rim.GetPropertyBlock(_rimProps);
-            _rimProps.SetColor(BaseColorId, Color.Lerp(_rimColor, _visuals.WarnColor, flash));
-            _rim.SetPropertyBlock(_rimProps);
             _rimTinted = true;
+            if (!_rim)
+            {
+                var tint = Color.Lerp(_socketColor, _visuals.WarnColor, flash);
+                for (int i = 0; i < _shownCount; i++) SetSocketColor(i, tint);
+                return;
+            }
+            _rim.GetPropertyBlock(_rimProps);
+            _rimProps.SetColor(_rimColorId, Color.Lerp(_rimColor, _visuals.WarnColor, flash));
+            _rim.SetPropertyBlock(_rimProps);
         }
 
+        bool _jamTinted;
+
+        /// <summary>
+        /// Khay đã kẹt: mọi hốc nhịp đỏ liên tục để người chơi thấy chỗ hết slot (cả khi đang giữ xem bàn sau popup).
+        /// Hết kẹt thì trả màu gốc.
+        /// </summary>
+        public void RenderJammed(bool jammed, float time)
+        {
+            if (!jammed)
+            {
+                if (!_jamTinted) return;
+                for (int i = 0; i < _shownCount; i++) SetSocketColor(i, _socketColor);
+                _jamTinted = false;
+                return;
+            }
+            _jamTinted = true;
+            float pulse = 0.5f - 0.5f * Mathf.Cos(time * Mathf.PI * 2 / _visuals.JamPulsePeriod);
+            var tint = Color.Lerp(_socketColor, _visuals.WarnColor, Mathf.Lerp(0.45f, 1f, pulse));
+            for (int i = 0; i < _shownCount; i++) SetSocketColor(i, tint);
+        }
+
+        /// <summary>Tô màu vành hốc (material đầu); thành trong và đáy hốc giữ màu riêng.</summary>
         void SetSocketColor(int slot, Color color)
         {
             var r = _socketRenderers[slot];
             if (!r) return;
-            r.GetPropertyBlock(_warnProps);
+            r.GetPropertyBlock(_warnProps, 0);
             _warnProps.SetColor(BaseColorId, color);
-            r.SetPropertyBlock(_warnProps);
+            r.SetPropertyBlock(_warnProps, 0);
         }
 
         // Đổi số chỗ giữa màn (booster thêm chỗ): các hốc cũ trượt sang chỗ mới, hốc mới phồng ra.
@@ -171,7 +208,14 @@ namespace HoleOut.Runtime
 
         // Hố đập xuống: hốc lún xuống rồi bật lên quá một chút trước khi về chỗ.
         const float PressDuration = 0.32f;
-        readonly float[] _pressStart = { -999f, -999f, -999f, -999f };
+        readonly float[] _pressStart = NewPressTimes();
+
+        static float[] NewPressTimes()
+        {
+            var times = new float[Dock.MaxSlotsLimit];
+            for (int i = 0; i < times.Length; i++) times[i] = -999f;
+            return times;
+        }
 
         /// <summary>Hố vừa đập xuống hốc <paramref name="slot"/>.</summary>
         public void PlayLand(int slot, float time)

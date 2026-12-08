@@ -422,7 +422,8 @@ namespace HoleOut.Runtime
             {
                 _dockView.Render(_sim);
                 _dockView.RenderWarning(_sim, time);
-                _dockView.RenderFullAlert(Time.time);
+                _dockView.RenderFullAlert(time);
+                _dockView.RenderJammed(_sim.Status == GameStatus.Jammed, time);
             }
             using (BlocksMarker.Auto())
             {
