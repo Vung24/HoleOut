@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: HoleOutGateLockIce
+  m_Shader: {fileID: 4800000, guid: 53b4ebf82e73fd149b25646793580f0e, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _Crack: 0
+    - _CrackScale: 2.6
+    - _CrackWidth: 0.032
+    - _DoorHalfT: 0.21
+    - _DoorTop: 0.52
+    - _Flash: 0
+    - _FrostEdge: 0.05
+    - _FrostSpeckle: 0.18
+    - _GateTint: 0
+    - _SheenPeriod: 3.4
+    - _SheenSpeed: 0.32
+    - _SheenStrength: 0.32
+    - _SheenWidth: 0.12
+    m_Colors:
+    - _BaseColor: {r: 0.82, g: 0.94, b: 0.99, a: 1}
+    - _CrownMidColor: {r: 0.56, g: 0.85, b: 0.98, a: 1}
+    - _CrownTopColor: {r: 0.97, g: 0.99, b: 1, a: 1}
+    - _DripDeepColor: {r: 0.06, g: 0.38, b: 0.78, a: 1}
+    - _DripMidColor: {r: 0.2, g: 0.62, b: 0.92, a: 1}
+    - _LightDir: {r: -0.3, g: 0.95, b: 0, a: 0}
+    - _RimCyanColor: {r: 0.32, g: 0.73, b: 0.96, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

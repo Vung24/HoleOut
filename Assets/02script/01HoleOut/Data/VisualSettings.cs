@@ -51,6 +51,7 @@ namespace HoleOut.Runtime
         public float DockFullShake => _source.dockFullShake;
         public IceSettings Ice => _source.ice;
         public AxisMarkSettings AxisMark => _source.axisMark;
+        public GateLockSettings GateLock => _source.gateLock;
         public SelectionHighlightSettings SelectionHighlight => _source.selectionHighlight;
         public LayerSettings Layer => _source.layer;
         public GameObject MysteryRevealEffect => _source.mysteryRevealEffect;

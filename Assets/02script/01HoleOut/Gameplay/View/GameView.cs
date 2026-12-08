@@ -158,7 +158,7 @@ namespace HoleOut.Runtime
             _board.SetSize(sim.Board.Width, sim.Board.Height);
             _board.ApplyBlockedCells(sim.Board.BlockedCells);
             ApplyBoardPose();
-            _board.ApplyGates(sim.Board.Gates, _boardVisuals.Palette);
+            _board.ApplyGates(sim.Board.Gates, _boardVisuals.Palette, _boardVisuals.GateLock);
 
             _holes.Bind(sim, dockGroup, holeScale);
             // Tạo sẵn object dùng trong trận lúc nạp màn (pool giữ qua các màn nên chỉ tạo phần còn thiếu).
@@ -397,6 +397,8 @@ namespace HoleOut.Runtime
                     case GameEventType.BlockBlocked: _blocks.PlayDockFull(e.Id); _dockView.PlayFull(Time.time); break;
                     case GameEventType.BlockRevealed: _blocks.PlayReveal(e.Id); break;
                     case GameEventType.BlockPeeled: _blocks.PlayPeel(e.Id); break;
+                    case GameEventType.GateLockTicked:
+                    case GameEventType.GateUnlocked: _board.SetGateLock(e.Id, e.Value); break;
                 }
             }
         }
@@ -433,7 +435,11 @@ namespace HoleOut.Runtime
                 _dockView.RenderWarning(_sim, time);
                 _dockView.RenderFullAlert(Time.time);
             }
-            using (BlocksMarker.Auto()) _blocks.Render(viewRotation);
+            using (BlocksMarker.Auto())
+            {
+                _blocks.Render(viewRotation);
+                _board.RenderGateLocks(viewRotation);
+            }
             using (HolesMarker.Auto()) _holes.Render();
             using (PictureMarker.Auto()) _picture.Render(time, _blocks.DraggedColor);
             using (RunnersMarker.Auto()) _runners.Render();

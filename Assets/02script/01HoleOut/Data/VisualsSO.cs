@@ -142,6 +142,8 @@ namespace HoleOut.Runtime
         public Material pictureMaterial;
         [Tooltip("Hiện khay lõm (đáy, mặt và viền) phía sau tranh.")]
         public bool showPictureTrayFill = true;
+        [Tooltip("Font số trên khối (sức chứa, lớp băng). Để trống thì dùng font chung.")]
+        public TMP_FontAsset numberFont;
         [Tooltip("Mặt đất toon phía dưới toàn cảnh (Assets/03prefab/Gameplay/Ground). Trống = không có mặt đất, chỉ dùng nền gradient.")]
         public MeshRenderer groundPrefab;
         [Tooltip("Màu nhân riêng cho mặt nền.")]
@@ -200,6 +202,8 @@ namespace HoleOut.Runtime
         [Header("UI")]
         [Tooltip("Sprite bo góc 9-slice cho panel và nút.")]
         public Sprite roundedSprite;
+        [Tooltip("Cổng khóa: ổ khóa đếm số khối còn phải rời bàn, bệ cổng tối màu tới khi mở.")]
+        public GateLockSettings gateLock = new GateLockSettings();
         [Tooltip("Màu nền dự phòng của camera và màu chuyển scene; cùng tông với mép gradient.")]
         public Color backgroundColor = new Color(0.43f, 0.34f, 0.66f);
 

@@ -50,8 +50,24 @@ namespace HoleOut.Runtime
         Vector3[] _pos;
         MaterialPropertyBlock _gateProperties;
         MaterialPropertyBlock _cellShadowProperties;
-        // Cổng đang hiện: renderer, mã màu và màu gốc, để làm sáng cổng cùng màu khi kéo khối.
-        readonly List<(MeshRenderer renderer, string code, Color color)> _shownGates = new List<(MeshRenderer, string, Color)>();
+        /// <summary>Cổng đang hiện: renderer, mã màu, màu gốc, chỉ số trong danh sách cổng và trạng thái khóa.</summary>
+        sealed class ShownGate
+        {
+            public MeshRenderer Renderer;
+            public string Code;
+            public Color Color;
+            public int Index;
+            public Transform Head;
+            public bool Locked;
+            public GateLock Lock;
+            /// <summary>Thời điểm vừa mở khóa (Time.time); âm = không chuyển màu.</summary>
+            public float UnlockedAt = -1;
+        }
+        readonly List<ShownGate> _shownGates = new List<ShownGate>();
+        // Ổ khóa đang bật mở vẫn được quay theo camera tới khi tự hủy.
+        readonly List<GateLock> _openingLocks = new List<GateLock>();
+        GateLockSettings _lockSettings;
+        bool _restoringColors;
         string _litCode;
         float _litAmount;
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
@@ -202,7 +218,8 @@ namespace HoleOut.Runtime
                     }
                 }
             }
-            RebuildRimWall(_lastGates);
+            // Thành bàn dựng cùng cổng trong ApplyGates; ở đây chỉ dựng lại khi cổng đã có.
+            if (_lastGates != null) RebuildRimWall(_lastGates);
         }
 
         // Thành bàn lấy từ cùng mặt nạ ô khuyết và danh sách cổng, giữ phần hiển thị khớp vùng đi được.
@@ -309,11 +326,15 @@ namespace HoleOut.Runtime
         }
 
         /// <summary>Hiển thị một bệ có ký hiệu cho mỗi cổng và dựng lại thành viền 3D mở đúng khoảng trống cho các cổng.</summary>
-        public void ApplyGates(IReadOnlyList<GateData> gates, ColorPalette palette)
+        /// <param name="lockSettings">Hình ảnh cổng khóa; null thì cổng khóa hiện như cổng thường.</param>
+        public void ApplyGates(IReadOnlyList<GateData> gates, ColorPalette palette, GateLockSettings lockSettings = null)
         {
             Cache();
             _lastGates = gates;
+            foreach (var shown in _shownGates)
+                if (shown.Lock) DestroyLock(shown.Lock);
             _shownGates.Clear();
+            _lockSettings = lockSettings;
             _litCode = null;
             int sideStart = 0;
             for (int side = 0; side < 4; side++)
@@ -324,7 +345,12 @@ namespace HoleOut.Runtime
                 {
                     int k = sideStart + i;
                     GateData gate = null;
-                    foreach (var g in gates) if (g.side == gs && i >= g.start && i < g.start + g.len) gate = g;
+                    int gateIndex = -1;
+                    for (int gi = 0; gi < gates.Count; gi++)
+                    {
+                        var g = gates[gi];
+                        if (g.side == gs && i >= g.start && i < g.start + g.len) { gate = g; gateIndex = gi; }
+                    }
                     walls[k].SetActive(false);
                     bool head = gate != null && i == gate.start;
                     rim[k].gameObject.SetActive(head);
@@ -334,15 +360,87 @@ namespace HoleOut.Runtime
                     var r = rim[k];
                     r.sharedMesh = gateMeshes[len - 1];
                     r.transform.localPosition = (_pos[k] + _pos[k + len - 1]) / 2;
-                    _gateProperties ??= new MaterialPropertyBlock();
-                    var gateColor = palette.ColorOf(gate.color);
-                    _gateProperties.SetColor(BaseColorId, gateColor);
-                    gateRenderers[k].SetPropertyBlock(_gateProperties, 1);
-                    _shownGates.Add((gateRenderers[k], gate.color, gateColor));
+                    var shown = new ShownGate
+                    {
+                        Renderer = gateRenderers[k], Code = gate.color, Color = palette.ColorOf(gate.color),
+                        Index = gateIndex, Head = r.transform, Locked = gate.Locked && lockSettings != null,
+                    };
+                    if (shown.Locked && lockSettings.prefab)
+                    {
+                        shown.Lock = Instantiate(lockSettings.prefab, r.transform.parent);
+                        shown.Lock.Show(gate.lockCount, len, gs, r.transform.localPosition, lockSettings);
+                    }
+                    PaintGate(shown, 0);
+                    _shownGates.Add(shown);
                 }
                 sideStart += count;
             }
             RebuildRimWall(gates);
+        }
+
+        static void DestroyLock(GateLock gateLock)
+        {
+            if (Application.isPlaying) Destroy(gateLock.gameObject); else DestroyImmediate(gateLock.gameObject);
+        }
+
+        /// <summary>Tô bệ cổng: màu gốc, pha màu khóa khi còn khóa, chuyển dần về màu gốc khi vừa mở, rồi pha trắng theo <paramref name="light"/>.</summary>
+        void PaintGate(ShownGate g, float light)
+        {
+            var color = g.Color;
+            if (g.Locked) color = Color.Lerp(color, _lockSettings.lockedTint, _lockSettings.lockedDim);
+            else if (g.UnlockedAt >= 0)
+            {
+                float t = Mathf.Clamp01((Time.time - g.UnlockedAt) / _lockSettings.colorRestoreDuration);
+                var locked = Color.Lerp(g.Color, _lockSettings.lockedTint, _lockSettings.lockedDim);
+                color = Color.Lerp(locked, g.Color, Mathf.SmoothStep(0, 1, t));
+                light = Mathf.Max(light, _lockSettings.unlockFlash * Mathf.Sin(t * Mathf.PI));
+                if (t >= 1) g.UnlockedAt = -1;
+            }
+            _gateProperties ??= new MaterialPropertyBlock();
+            _gateProperties.SetColor(BaseColorId, Color.Lerp(color, Color.white, light));
+            g.Renderer.SetPropertyBlock(_gateProperties, 1);
+        }
+
+        /// <summary>
+        /// Phản ánh số khóa còn lại của cổng thứ <paramref name="gateIndex"/> (theo danh sách cổng của bàn):
+        /// còn khóa thì ổ khóa nảy và đổi số, về 0 thì ổ khóa bật mở và bệ cổng chuyển về màu gốc.
+        /// </summary>
+        public void SetGateLock(int gateIndex, int left)
+        {
+            foreach (var g in _shownGates)
+            {
+                if (g.Index != gateIndex || !g.Locked) continue;
+                if (left > 0) { if (g.Lock) g.Lock.Tick(left); continue; }
+                g.Locked = false;
+                g.UnlockedAt = Time.time;
+                _restoringColors = true;
+                if (g.Lock) { g.Lock.Open(); _openingLocks.Add(g.Lock); }
+                g.Lock = null;
+                if (_lockSettings.unlockEffect)
+                {
+                    var fxPos = g.Head.position + g.Head.up * (_lockSettings.doorHeight * BoardSpace.Scale);
+                    OneShotEffect.Play(_lockSettings.unlockEffect, g.Head.parent, fxPos, Quaternion.identity, _lockSettings.effectScale * BoardSpace.BoardCell);
+                }
+            }
+        }
+
+        /// <summary>Quay ổ khóa theo camera và chạy chuyển màu bệ cổng vừa mở; view gọi mỗi frame.</summary>
+        public void RenderGateLocks(Quaternion viewRotation)
+        {
+            bool restoring = false;
+            foreach (var g in _shownGates)
+            {
+                if (g.Lock) g.Lock.Face(viewRotation);
+                if (!_restoringColors || g.UnlockedAt < 0) continue;
+                PaintGate(g, g.Code == _litCode ? _litAmount : 0);
+                restoring |= g.UnlockedAt >= 0;
+            }
+            _restoringColors = restoring;
+            for (int i = _openingLocks.Count - 1; i >= 0; i--)
+            {
+                if (!_openingLocks[i]) { _openingLocks.RemoveAt(i); continue; }
+                _openingLocks[i].Face(viewRotation);
+            }
         }
 
         /// <summary>
@@ -356,21 +454,19 @@ namespace HoleOut.Runtime
             string previous = _litCode;
             _litCode = amount > 0 ? code : null;
             _litAmount = amount;
-            _gateProperties ??= new MaterialPropertyBlock();
-            foreach (var (renderer, gateCode, color) in _shownGates)
+            foreach (var g in _shownGates)
             {
-                if (gateCode != code && gateCode != previous) continue;
-                float k = gateCode == _litCode ? amount : 0;
-                _gateProperties.SetColor(BaseColorId, Color.Lerp(color, Color.white, k));
-                renderer.SetPropertyBlock(_gateProperties, 1);
+                if (g.Code != code && g.Code != previous) continue;
+                // Cổng còn khóa không nhận khối nên không sáng theo khối đang kéo.
+                PaintGate(g, g.Code == _litCode && !g.Locked ? amount : 0);
             }
         }
 
         /// <summary>Thêm renderer của các cổng mã <paramref name="code"/> vào danh sách.</summary>
         public void CollectGateRenderers(string code, List<Renderer> into)
         {
-            foreach (var (renderer, gateCode, _) in _shownGates)
-                if (gateCode == code) into.Add(renderer);
+            foreach (var g in _shownGates)
+                if (g.Code == code && !g.Locked) into.Add(g.Renderer);
         }
     }
 }
