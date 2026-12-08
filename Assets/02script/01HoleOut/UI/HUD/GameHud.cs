@@ -29,6 +29,8 @@ namespace HoleOut.Runtime
         [SerializeField] RectTransform _topBarBottom, _bottomBar, _safe;
         [Tooltip("Nền thanh booster: kéo dài qua vùng an toàn phía dưới để phủ tới đáy màn hình.")]
         [SerializeField] RectTransform _boosterBackground;
+        [Tooltip("Khoảng tối thiểu (đơn vị canvas) từ đáy màn hình tới thanh booster. Máy có vùng an toàn dưới lớn hơn thì dùng vùng an toàn.")]
+        [SerializeField, Min(0)] float _minBottomGap = 40f;
         [SerializeField] SettingsView _settingsView = new();
         [SerializeField] BoosterBar _boosterBar = new();
         [Tooltip("Lớp UI chứa các popup nạp từ Addressables (đặt dưới lớp coin bay).")]
@@ -79,11 +81,11 @@ namespace HoleOut.Runtime
             if (visible) _coinCounter.SetRaised(true);
         }
 
-        public void SetLevel(int levelNumber)
-        {
         /// <summary>Cấp khó của từng màn theo thứ tự chơi, cho tab chọn màn.</summary>
         public void SetLevelTiers(System.Collections.Generic.IReadOnlyList<string> tiers) => _settingsView.SetLevelTiers(tiers);
 
+        public void SetLevel(int levelNumber)
+        {
             string label = "Level " + levelNumber;
             if (_level.text != label) _level.text = label;
             _settingsView.SetLevel(label, levelNumber - 1);
@@ -301,12 +303,17 @@ namespace HoleOut.Runtime
         void ApplySafeArea()
         {
             SafeAreaLayout.Apply(_safe);
-            if (_boosterBackground && Screen.height > 0)
-            {
-                float scale = _boosterBackground.lossyScale.y;
-                var offset = new Vector2(0, -Mathf.Clamp(Screen.safeArea.yMin, 0, Screen.height) / scale);
-                if (scale > 0f && _boosterBackground.offsetMin != offset) _boosterBackground.offsetMin = offset;
-            }
+            if (!_bottomBar || Screen.height <= 0) return;
+            float scale = _bottomBar.lossyScale.y;
+            if (scale <= 0f) return;
+            // Máy không có vùng an toàn dưới (Game View, Android, iPhone có nút Home) vẫn chừa một khoảng ở đáy.
+            float inset = Mathf.Clamp(Screen.safeArea.yMin, 0, Screen.height) / scale;
+            float lift = Mathf.Max(0f, _minBottomGap - inset);
+            var position = new Vector2(_bottomBar.anchoredPosition.x, lift);
+            if (_bottomBar.anchoredPosition != position) _bottomBar.anchoredPosition = position;
+            if (!_boosterBackground) return;
+            var offset = new Vector2(0, -(inset + lift));
+            if (_boosterBackground.offsetMin != offset) _boosterBackground.offsetMin = offset;
         }
     }
 
