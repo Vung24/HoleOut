@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using HoleOut.Core;
 using UnityEngine;
@@ -28,12 +27,10 @@ namespace HoleOut.Runtime
         {
             public readonly List<Vector2> Points;
             public readonly bool IsHole;
-            public readonly float Area;
 
             public Contour(List<Vector2> points, float signedArea)
             {
                 Points = points;
-                Area = Mathf.Abs(signedArea);
                 IsHole = signedArea < 0f;
             }
         }
@@ -191,8 +188,9 @@ namespace HoleOut.Runtime
         /// Dựng thành viền 3D dày vát tròn quanh mọi biên ngoài và lỗ khoét của bàn, tự chừa đúng khoảng trống tại các bệ cổng
         /// trong <paramref name="gates"/> để bệ cổng màu gắn liền mạch cùng tiết diện với thành tường.
         /// </summary>
+        /// <param name="convexRadius">Bán kính bo góc lồi tính tại mép ô chơi được (cùng đơn vị với <paramref name="cellSize"/>); khay dùng để bo tròn cả mép trong.</param>
         public static Mesh BuildRimWall(IReadOnlyList<Contour> contours, IReadOnlyList<GateData> gates,
-            int boardWidth, int boardHeight, float cellSize, string name = "ShapedBoardWall")
+            int boardWidth, int boardHeight, float cellSize, string name = "ShapedBoardWall", float convexRadius = ConvexCornerRadius)
         {
             BuildWallProfile(out var profile, out var profileNormals);
             int stride = profile.Length;
@@ -209,7 +207,7 @@ namespace HoleOut.Runtime
                 var corners = contours[c].Points;
                 int n = corners.Count;
                 if (n < 4) continue;
-                ComputeCornerGeometry(corners, out var dirs, out var lengths, out var convex, out var radii);
+                ComputeCornerGeometry(corners, out var dirs, out var lengths, out var convex, out var radii, convexRadius);
 
                 for (int i = 0; i < n; i++)
                 {
@@ -408,7 +406,7 @@ namespace HoleOut.Runtime
         // ───────────── Lấy mẫu đường bo góc đồng tâm ─────────────
 
         static void ComputeCornerGeometry(IReadOnlyList<Vector2> corners, out Vector2[] dirs, out float[] lengths,
-            out bool[] convex, out float[] radii)
+            out bool[] convex, out float[] radii, float convexRadius = ConvexCornerRadius)
         {
             int n = corners.Count;
             dirs = new Vector2[n];
@@ -427,7 +425,7 @@ namespace HoleOut.Runtime
                 var dPrev = dirs[(i + n - 1) % n];
                 var dNext = dirs[i];
                 convex[i] = dPrev.x * dNext.y - dPrev.y * dNext.x > 0f;
-                radii[i] = convex[i] ? ConvexCornerRadius : ConcaveCornerRadius;
+                radii[i] = convex[i] ? convexRadius : ConcaveCornerRadius;
             }
             // Kẹp bán kính nếu hai góc cạnh nhau trên cùng một đoạn ngắn vượt chiều dài đoạn.
             for (int i = 0; i < n; i++)

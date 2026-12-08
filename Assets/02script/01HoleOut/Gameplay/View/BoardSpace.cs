@@ -28,19 +28,23 @@ namespace HoleOut.Runtime
         public static float Scale { get; private set; } = 1;
         /// <summary>Độ dịch thêm của bàn theo trục Z thế giới để neo sát thanh booster trên màn hình dài.</summary>
         public static float ZOffset { get; private set; }
+        /// <summary>
+        /// Hệ số giãn trục Z để hình tròn nằm phẳng trên nền vẫn tròn trên màn hình dưới camera nghiêng (1 / sin góc nhìn).
+        /// </summary>
+        public static float FlatViewStretch => _cameraPitch > 5f ? 1f / Mathf.Sin(_cameraPitch * Mathf.Deg2Rad) : 1f;
 
         /// <summary>
         /// Xoay bàn khối quanh mép trên (phía khay) để mặt bàn hướng về camera, rồi đẩy theo hướng nhìn
         /// để mép dưới không chìm dưới nền; camera trực giao nên vị trí trên màn hình không đổi.
         /// </summary>
         /// <param name="scale">Phóng to/thu nhỏ bàn khối quanh mép trên so với kích thước dựng sẵn.</param>
-        public static void SetLean(float angle, float cameraPitch, float scale = 1, float zOffset = 0)
+        public static void SetLean(float angle, float cameraPitch, float scale = 1)
         {
             _leanAngle = angle;
             _cameraPitch = cameraPitch;
             LeanRotation = Quaternion.Euler(-angle, 0, 0);
             Scale = Mathf.Max(0.1f, scale);
-            ZOffset = zOffset;
+            ZOffset = 0;
             RebuildMatrix();
         }
 

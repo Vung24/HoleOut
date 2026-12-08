@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using HoleOut.Core;
 using Unity.Profiling;
 using UnityEngine;
@@ -17,7 +17,6 @@ namespace HoleOut.Runtime
     /// </summary>
     public sealed class GameView
     {
-        const float TrayMargin = 0.28f;
         const float GroundY = -0.12f;
         const float GroundMeshSize = 10f;
         const float GroundViewportPadding = 0.01f;
@@ -48,10 +47,6 @@ namespace HoleOut.Runtime
         float _cell = 0.76f;
         float _dockWidthFraction = 0.63f;
         float _boardWidthFraction = 0.83f;
-
-        public TrayRig PictureTray => _pictureTray;
-        public TrayRig DockTray => _dockView?.Tray;
-        public Transform BoardRoot => _board ? _board.transform : null;
 
         public void SetDockWidthFraction(float dockWidthFraction, float boardWidthFraction)
         {
@@ -151,6 +146,15 @@ namespace HoleOut.Runtime
             // Dock: khay chờ căn thẳng mép với khung tranh (DockView chỉ nới ra khi tranh quá hẹp so với số chỗ).
             _dockView = new DockView(dockGroup, _dockVisuals, picture.xMin, picture.xMax);
             _dockView.Render(sim);
+            // Khung tranh kéo xuống bao cả hàng hốc chờ:nhân vật rời tranh đi thẳng xuống hốc trên cùng mặt khay.
+            var dockCorners = new List<Vector3>(8);
+            _dockView.Tray.CollectAreaCorners(dockCorners);
+            float dockBottom = float.MaxValue;
+            foreach (var c in dockCorners) dockBottom = Mathf.Min(dockBottom, _pictureGroup.InverseTransformPoint(c).z);
+            // Viền dưới của khung chiếm một dải bên trong mép khung: kéo khung thêm đúng dải đó để hốc/hố không đè lên viền.
+            bool rimShown = tray.rimLayer && tray.rimLayer.gameObject.activeSelf;
+            dockBottom -= rimShown ? tray.BorderDepth : 0;
+            if (dockBottom < picture.yMin) tray.SetBounds(picture.xMin, picture.xMax, dockBottom, picture.yMax);
 
             // Board: dùng art prefab và bố trí số ô, viền, cổng theo màn.
             _board = Object.Instantiate(_boardVisuals.BoardPrefab, _levelRoot);
@@ -296,9 +300,14 @@ namespace HoleOut.Runtime
             BoardSpace.ApplyLean(_board.transform);
         }
 
-        public void CollectPictureCorners(List<Vector3> corners) => CollectRendererCorners(_pictureTray ? _pictureTray.transform : null, null, corners);
+        public void CollectPictureCorners(List<Vector3> corners) => CollectRendererCorners(_pictureTray ? _pictureTray.transform : null, corners);
 
-        public void CollectDockCorners(List<Vector3> corners) => CollectRendererCorners(_dockView?.Tray ? _dockView.Tray.transform : null, null, corners);
+        /// <summary>Vùng khay chờ theo kích thước đặt cho khay, không phụ thuộc lớp hiển thị (khay có thể ẩn nền, chỉ còn hốc).</summary>
+        public void CollectDockCorners(List<Vector3> corners)
+        {
+            corners.Clear();
+            if (_dockView?.Tray) _dockView.Tray.CollectAreaCorners(corners);
+        }
 
         /// <summary>Các góc bàn khối kể cả viền và cổng (không tính khối đang rơi), theo hệ của mặt bàn đã dựng nghiêng.</summary>
         public void BoardCorners(List<Vector3> corners)
@@ -314,8 +323,7 @@ namespace HoleOut.Runtime
                 var lb = r.localBounds;
                 for (int i = 0; i < 8; i++)
                 {
-                    var c = lb.center + Vector3.Scale(lb.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
-                    var flat = inv * (r.transform.TransformPoint(c) - root);
+                    var flat = inv * (r.transform.TransformPoint(BoxCorner(lb, i)) - root);
                     min = Vector3.Min(min, flat); max = Vector3.Max(max, flat);
                 }
             }
@@ -324,42 +332,21 @@ namespace HoleOut.Runtime
                 corners.Add(root + BoardSpace.LeanRotation * new Vector3((i & 1) == 0 ? min.x : max.x, (i & 2) == 0 ? min.y : max.y, (i & 4) == 0 ? min.z : max.z));
         }
 
-        static void CollectRendererCorners(Transform root, Transform ignoreSubtree, List<Vector3> corners)
+        static void CollectRendererCorners(Transform root, List<Vector3> corners)
         {
             corners.Clear();
             if (!root) return;
             foreach (var r in root.GetComponentsInChildren<Renderer>())
             {
-                if (!r.enabled || r is ParticleSystemRenderer || (ignoreSubtree && r.transform.IsChildOf(ignoreSubtree))) continue;
+                if (!r.enabled || r is ParticleSystemRenderer) continue;
                 var lb = r.localBounds;
-                for (int i = 0; i < 8; i++)
-                {
-                    var c = lb.center + Vector3.Scale(lb.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
-                    corners.Add(r.transform.TransformPoint(c));
-                }
+                for (int i = 0; i < 8; i++) corners.Add(r.transform.TransformPoint(BoxCorner(lb, i)));
             }
         }
 
-        /// <summary>
-        /// Khung 3D thật của khay tranh, khay chờ và bàn khối (không gồm mặt đất),
-        /// cộng chiều cao nhân vật ở hàng xa nhất để camera căn sát.
-        /// </summary>
-        public Bounds ContentWorldBounds()
-        {
-            var picture = PictureTrayBounds();
-            var b = new Bounds(_pictureGroup.TransformPoint(new Vector3(picture.center.x, 0, picture.center.y)), Vector3.zero);
-            b.Encapsulate(_pictureGroup.TransformPoint(new Vector3(picture.xMin, 0, picture.yMin)));
-            b.Encapsulate(_pictureGroup.TransformPoint(new Vector3(picture.xMax, 0, picture.yMax)));
-            foreach (var r in _levelRoot.GetComponentsInChildren<Renderer>())
-            {
-                // Bàn dựng nghiêng làm hộp bao trục thế giới phình to; góc bàn được tính riêng ở BoardCorners.
-                if (r is ParticleSystemRenderer || (_board && r.transform.IsChildOf(_board.transform))) continue;
-                b.Encapsulate(r.bounds);
-            }
-            // Nhân vật đứng cao khoảng một ô.
-            b.Encapsulate(b.max + Vector3.up * _cell * 1.1f);
-            return b;
-        }
+        /// <summary>Góc thứ <paramref name="i"/> (0–7) của hộp bao cục bộ.</summary>
+        static Vector3 BoxCorner(Bounds lb, int i) =>
+            lb.center + Vector3.Scale(lb.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
 
         Rect PictureTrayBounds()
         {
@@ -368,8 +355,9 @@ namespace HoleOut.Runtime
             var c1 = BoardSpace.ToWorld(frameMax);
             // Camera nhìn chéo: đỉnh ô hàng xa nhô lên che mép trên, nên mép xa chừa thêm đúng chiều cao ô.
             float farExtra = _cell * _pictureVisuals.CellHeight;
-            return Rect.MinMaxRect(Mathf.Min(c0.x, c1.x) - TrayMargin, Mathf.Min(c0.z, c1.z) - TrayMargin,
-                Mathf.Max(c0.x, c1.x) + TrayMargin, Mathf.Max(c0.z, c1.z) + TrayMargin + farExtra);
+            float margin = _pictureVisuals.TrayMargin;
+            return Rect.MinMaxRect(Mathf.Min(c0.x, c1.x) - margin, Mathf.Min(c0.z, c1.z) - margin,
+                Mathf.Max(c0.x, c1.x) + margin, Mathf.Max(c0.z, c1.z) + margin + farExtra);
         }
 
         static Transform Group(string name, Transform parent)
@@ -384,8 +372,9 @@ namespace HoleOut.Runtime
         public void ProcessEvents(IReadOnlyList<GameEvent> events)
         {
             if (_sim == null) return;
-            foreach (var e in events)
+            for (int i = 0; i < events.Count; i++)
             {
+                var e = events[i];
                 switch (e.Type)
                 {
                     case GameEventType.HoleLaunched: _holes.OnLaunched(e.Id); break;

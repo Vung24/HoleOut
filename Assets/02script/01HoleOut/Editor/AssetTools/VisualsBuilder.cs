@@ -48,7 +48,11 @@ namespace HoleOut.EditorTools
             visuals.font = BuildFont();
             visuals.holePrefab = BuildHole(visuals.numberFont ? visuals.numberFont : visuals.font);
             visuals.dockSlotPrefab = BuildClean("Assets/03prefab/Gameplay/Source/Slot.prefab", "HoleOutDockSlot", new string[0],
-                go => go.AddComponent<DockSocket>().EditorSetSocket(go.GetComponentInChildren<MeshRenderer>(true)))
+                go =>
+                {
+                    go.AddComponent<DockSocket>().EditorSetSocket(go.GetComponentInChildren<MeshRenderer>(true));
+                    DockRingBuilder.Apply(go);
+                })
                 .GetComponent<DockSocket>();
             visuals.holeCompleteEffect = BuildClean("Assets/03prefab/Gameplay/Source/HoleComplete.prefab", "HoleOutHoleComplete", new string[0], null);
             visuals.boardMaterial = LitMaterial("HoleOutBoard", new Color(0.42f, 0.5f, 0.62f));

@@ -48,7 +48,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1145140429752520112}
-  m_Enabled: 0
+  m_Enabled: 1
   m_CastShadows: 0
   m_ReceiveShadows: 0
   m_DynamicOccludee: 1
@@ -66,7 +66,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a9d53f469da3e494b8bc0adfc006e20b, type: 2}
+  - {fileID: 2100000, guid: 368c8da94d26e264383c979a89759fc2, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -141,9 +141,11 @@ MonoBehaviour:
   baseLayer: {fileID: 8056427126201536260}
   rimLayer: {fileID: 3812502945895042010}
   surfaceLayer: {fileID: 5890596512758427179}
-  frameArt: {fileID: 4086719898572636491}
-  cornerRadius: 0.22
-  borderWidth: 0.11
+  frameArt: {fileID: 0}
+  cornerRadius: 0.5
+  borderWidth: 0.2
+  wallHeight: 0.6
+  openBottom: 0
 --- !u!1 &3138655166070948324
 GameObject:
   m_ObjectHideFlags: 0
@@ -160,7 +162,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &4723310360450813882
 Transform:
   m_ObjectHideFlags: 0

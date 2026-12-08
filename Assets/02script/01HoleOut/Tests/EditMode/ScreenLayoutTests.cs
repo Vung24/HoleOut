@@ -107,9 +107,9 @@ namespace HoleOut.Tests
             float pictureGapInBoardWidths = (rects.picture.yMin - rects.dock.yMax) * height / (rects.board.width * 1080f);
             Assert.Greater(pictureGapInBoardWidths, 0.02f);
             Assert.That(rects.dock.yMin - rects.board.yMax, Is.InRange(0.015f, 0.041f));
-            Assert.That(rects.board.width, Is.InRange(0.70f, 0.845f));
-            Assert.GreaterOrEqual(rects.board.xMin, 0.079f, "Left edge must leave room to swipe through a gate");
-            Assert.LessOrEqual(rects.board.xMax, 0.921f, "Right edge must leave room to swipe through a gate");
+            Assert.That(rects.board.width, Is.InRange(0.70f, 0.885f));
+            Assert.GreaterOrEqual(rects.board.xMin, 0.059f, "Board keeps a small margin from the left screen edge");
+            Assert.LessOrEqual(rects.board.xMax, 0.941f, "Board keeps a small margin from the right screen edge");
             Assert.That(rects.picture.width, Is.InRange(0.56f, 0.95f));
             Assert.AreEqual(rects.board.yMin, again.board.yMin, 0.0001f, "Fitting twice must not accumulate board movement");
             Assert.AreEqual(rects.picture.width, again.picture.width, 0.0001f);
@@ -239,8 +239,8 @@ namespace HoleOut.Tests
             var level = AssetDatabase.LoadAssetAtPath<LevelSO>(path).data;
             var rects = Measure(level, height, out var again);
             float scale = Mathf.Sqrt(height / 1920f);
-            Assert.GreaterOrEqual(rects.board.xMin, 0.079f, path);
-            Assert.LessOrEqual(rects.board.xMax, 0.921f, path);
+            Assert.GreaterOrEqual(rects.board.xMin, 0.059f, path);
+            Assert.LessOrEqual(rects.board.xMax, 0.941f, path);
             Assert.GreaterOrEqual(rects.board.yMin, 192f * scale / height + 0.014f, path);
             Assert.LessOrEqual(rects.picture.yMax, 1 - 125f * scale / height - 0.014f, path);
             Assert.GreaterOrEqual(rects.picture.xMin, 0.024f, path);

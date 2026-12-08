@@ -33,7 +33,7 @@ namespace HoleOut.Core
         /// <summary>Số ô tối đa mỗi chiều; khung ôm theo đúng cỡ tranh nên tranh to thì khung to.</summary>
         public const int FrameColumns = 40;
         public const int FrameRows = 40;
-        public const double GridBottomZ = -1.9;
+        public const double GridBottomZ = -1.1;
         public const double DockZ = -0.3;
 
         /// <summary>
