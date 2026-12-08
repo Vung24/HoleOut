@@ -125,6 +125,12 @@ namespace HoleOut.Core
         public int start;
         public int len = 1;
     }
+        /// <summary>Cổng khóa: số khối còn phải rời bàn (qua bất kỳ cổng nào) trước khi cổng mở. 0 = cổng mở.</summary>
+        public int lockCount;
+
+        public bool Locked => lockCount > 0;
+
+        public GateData Copy() => (GateData)MemberwiseClone();
 
     [Serializable]
     public class WaveData

@@ -43,6 +43,7 @@ namespace HoleOut.Core
         readonly List<GameEvent> _events = new List<GameEvent>();
         readonly List<int> _revealBuffer = new List<int>();
         readonly List<int> _thawBuffer = new List<int>();
+        readonly List<int> _gateBuffer = new List<int>();
         readonly SeededRandom _rng;
         readonly DiveBag _dives;
         int _runnerSerial;
@@ -190,6 +191,7 @@ namespace HoleOut.Core
             Board.Remove(b);
             Emit(GameEventType.BlockExited, b.id, (int)side);
             ThawAfterExit();
+            UnlockGatesAfterExit();
             if (Board.Blocks.Count == 0 && Board.PendingWaves > 0)
             {
                 if (WaveDelay > 0)
@@ -246,6 +248,17 @@ namespace HoleOut.Core
             {
                 int left = Board.Find(id).ice;
                 Emit(left > 0 ? GameEventType.BlockIceCracked : GameEventType.BlockThawed, id, left);
+            }
+        }
+
+        void UnlockGatesAfterExit()
+        {
+            _gateBuffer.Clear();
+            BlockBoard.UnlockGatesAfterExit(Board.Gates, _gateBuffer);
+            foreach (var index in _gateBuffer)
+            {
+                int left = Board.Gates[index].lockCount;
+                Emit(left > 0 ? GameEventType.GateLockTicked : GameEventType.GateUnlocked, index, left);
             }
         }
 

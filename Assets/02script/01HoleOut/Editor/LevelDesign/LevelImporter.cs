@@ -233,6 +233,7 @@ namespace HoleOut.EditorTools
             side = ParseSide((string)t["side"]),
             start = (int)t["start"],
             len = (int?)t["len"] ?? 1,
+            lockCount = (int?)t["lock"] ?? 0,
         }).ToList();
 
         static WaveData ReadWave(JArray arr) => new WaveData
@@ -312,7 +313,12 @@ namespace HoleOut.EditorTools
                     sb.Append(';');
                 }
             }
-            foreach (var g in l.gates) sb.Append($"@{g.color},{g.side},{g.start},{g.len}");
+            foreach (var g in l.gates)
+            {
+                sb.Append($"@{g.color},{g.side},{g.start},{g.len}");
+                // Chỉ thêm khi cổng khóa để dấu vân của màn cũ giữ nguyên.
+                if (g.lockCount > 0) sb.Append(",lock").Append(g.lockCount);
+            }
             unchecked
             {
                 int h = (int)2166136261;

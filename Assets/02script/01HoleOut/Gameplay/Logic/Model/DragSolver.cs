@@ -114,7 +114,7 @@ namespace HoleOut.Core
             for (int i = 0; i < gates.Count; i++)
             {
                 var d = gates[i];
-                if (d.side != side || d.color != b.color || !Fits(b, d)) continue;
+                if (d.side != side || d.color != b.color || d.Locked || !Fits(b, d)) continue;
                 // Khối nhỏ dùng được mọi làn hợp lệ của cổng rộng.
                 if (start >= d.start - eps && start + span <= d.start + d.len + eps)
                     return !checkSweep || ExitClear(b, x, y, side, blocks, width: width, height: height, blocked: blocked) ? d : null;

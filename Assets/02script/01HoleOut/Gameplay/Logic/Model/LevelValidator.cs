@@ -125,6 +125,17 @@ namespace HoleOut.Core
                 }
             }
 
+            int totalBlocks = 0;
+            foreach (var w in level.waves) totalBlocks += w.blocks.Count;
+            bool hasOpenGate = level.gates.Count == 0;
+            foreach (var g in level.gates)
+            {
+                hasOpenGate |= !g.Locked;
+                if (g.lockCount < 0 || g.lockCount >= totalBlocks)
+                    errors.Add($"Cổng {g.color} {g.side} {g.start} khóa {g.lockCount}; màn có {totalBlocks} khối nên cần 0..{System.Math.Max(0, totalBlocks - 1)}.");
+            }
+            if (!hasOpenGate) errors.Add("Mọi cổng đều khóa, không khối nào ra được đầu tiên.");
+
             foreach (var g in level.gates)
             {
                 int limit = g.side == GateSide.Top || g.side == GateSide.Bottom ? level.boardWidth : level.boardHeight;

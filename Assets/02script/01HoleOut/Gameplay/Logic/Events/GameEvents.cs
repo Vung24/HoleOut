@@ -33,6 +33,10 @@ namespace HoleOut.Core
         BlockDropped,
         /// <summary>Khối 2 lớp qua cổng màu vành: vành vỡ, hố vành lên khay, khối ở lại với màu/số thân (Id = khối, Value = cạnh cổng).</summary>
         BlockPeeled,
+        /// <summary>Cổng khóa giảm một nấc, vẫn còn khóa (Id = chỉ số cổng trong Board.Gates, Value = số khối còn phải ra).</summary>
+        GateLockTicked,
+        /// <summary>Cổng khóa vừa mở, từ giờ nhận khối cùng màu (Id = chỉ số cổng trong Board.Gates).</summary>
+        GateUnlocked,
     }
 
     /// <summary>Sự kiện mô phỏng. Id/Value tùy loại: id khối/hố/nhân vật, số đợt, hàng cuộn...</summary>

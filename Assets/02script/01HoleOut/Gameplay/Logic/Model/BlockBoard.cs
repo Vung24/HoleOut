@@ -33,7 +33,8 @@ namespace HoleOut.Core
             Width = level.boardWidth;
             Height = level.boardHeight;
             if (level.blockedCells != null) BlockedCells.AddRange(level.blockedCells);
-            foreach (var g in level.gates) Gates.Add(g);
+            // Cổng khóa đổi trạng thái trong lúc chơi nên bàn giữ bản sao, dữ liệu màn không đổi.
+            foreach (var g in level.gates) Gates.Add(g.Copy());
             for (int i = 0; i < level.waves.Count; i++)
             {
                 var list = new List<BlockData>();
@@ -86,6 +87,29 @@ namespace HoleOut.Core
                 b.ice--;
                 changed?.Add(b.id);
             }
+        }
+
+        /// <summary>
+        /// Luật cổng khóa: mỗi khi một khối rời bàn, mọi cổng còn khóa giảm một nấc; về 0 thì cổng mở.
+        /// Bóc vành khối 2 lớp không tính vì khối vẫn ở lại bàn. Ghi chỉ số cổng vừa giảm vào <paramref name="changed"/> nếu có.
+        /// </summary>
+        public static void UnlockGatesAfterExit(List<GateData> gates, List<int> changed = null)
+        {
+            for (int i = 0; i < gates.Count; i++)
+            {
+                var g = gates[i];
+                if (!g.Locked) continue;
+                g.lockCount--;
+                changed?.Add(i);
+            }
+        }
+
+        /// <summary>Bản sao cổng của màn để mô phỏng việc mở khóa mà không đổi dữ liệu gốc.</summary>
+        public static List<GateData> CopyGates(IReadOnlyList<GateData> gates)
+        {
+            var list = new List<GateData>(gates.Count);
+            foreach (var g in gates) list.Add(g.Copy());
+            return list;
         }
 
         /// <summary>

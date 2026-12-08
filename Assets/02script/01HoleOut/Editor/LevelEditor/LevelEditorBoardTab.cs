@@ -113,7 +113,7 @@ namespace HoleOut.EditorTools
             {
                 var g = Data.gates[i];
                 var r = GateRect(o, g.side, g.start, g.len);
-                LevelEditorContext.Swatch(r, _ctx.ColorOf(g.color), Arrow(g.side), i == _selectedGate);
+                LevelEditorContext.Swatch(r, _ctx.ColorOf(g.color), g.Locked ? $"{Arrow(g.side)}{g.lockCount}" : Arrow(g.side), i == _selectedGate);
             }
 
             foreach (var b in Data.waves[_wave].blocks)
@@ -360,11 +360,14 @@ namespace HoleOut.EditorTools
             int limit = side == GateSide.Top || side == GateSide.Bottom ? Data.boardWidth : Data.boardHeight;
             int len = EditorGUILayout.IntSlider("Độ dài", g.len, 1, limit);
             int start = EditorGUILayout.IntSlider("Bắt đầu", Mathf.Min(g.start, limit - len), 0, limit - len);
+            int totalBlocks = Data.waves.Sum(w => w.blocks.Count);
+            int lockCount = EditorGUILayout.DelayedIntField(new GUIContent("Khóa", "Số khối phải rời bàn (qua bất kỳ cổng nào) trước khi cổng mở. 0 = cổng mở."), g.lockCount);
+            lockCount = Mathf.Clamp(lockCount, 0, Mathf.Max(0, totalBlocks - 1));
             if (EditorGUI.EndChangeCheck())
             {
                 _ctx.Record("Sửa cổng");
                 if (colors.Length > 0) g.color = colors[newColor];
-                g.side = side; g.len = len; g.start = start;
+                g.side = side; g.len = len; g.start = start; g.lockCount = lockCount;
                 _ctx.Changed();
             }
             if (Data.gates.Count(x => x.color == g.color) > 1)

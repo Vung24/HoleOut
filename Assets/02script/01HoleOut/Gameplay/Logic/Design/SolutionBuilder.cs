@@ -21,6 +21,7 @@ namespace HoleOut.Core
         {
             var steps = new List<SolutionStep>();
             var board = new List<BlockData>();
+            var gates = BlockBoard.CopyGates(level.gates);
             int wave = -1;
             for (int k = 0; k < order.Count; k++)
             {
@@ -34,12 +35,12 @@ namespace HoleOut.Core
                 if (target == null) return Fail($"Bước {k + 1}: khối {order[k]} không có trên bàn đợt {wave + 1}.");
                 if (target.Frozen) return Fail($"Bước {k + 1}: khối {target.id} còn {target.ice} lớp băng.");
 
-                var moves = BoardReach.Unlock(target, board, level.gates, boardStateLimit, width: level.boardWidth, height: level.boardHeight, blocked: level.blockedCells);
+                var moves = BoardReach.Unlock(target, board, gates, boardStateLimit, width: level.boardWidth, height: level.boardHeight, blocked: level.blockedCells);
                 if (moves == null) return Fail($"Bước {k + 1}: khối {target.id} ({target.color}{target.capacity}) không ra được cổng.");
                 foreach (var m in moves)
                     steps.Add(new SolutionStep { kind = SolutionStepKind.Move, block = m.Block, path = { new GridPoint(m.X, m.Y) } });
 
-                var exit = BoardReach.ExitPath(target, board, level.gates, width: level.boardWidth, height: level.boardHeight, blocked: level.blockedCells);
+                var exit = BoardReach.ExitPath(target, board, gates, width: level.boardWidth, height: level.boardHeight, blocked: level.blockedCells);
                 if (!exit.HasValue) return Fail($"Bước {k + 1}: khối {target.id} không tìm được đường ra cổng.");
                 steps.Add(new SolutionStep { kind = SolutionStepKind.Exit, block = target.id, path = exit.Value.path, door = exit.Value.door });
                 if (target.Layered)
@@ -52,6 +53,7 @@ namespace HoleOut.Core
                 }
                 board.Remove(target);
                 BlockBoard.ThawAfterExit(board);
+                BlockBoard.UnlockGatesAfterExit(gates);
             }
             if (board.Count > 0 || wave < level.waves.Count - 1) return Fail("Thứ tự chưa đưa hết khối ra.");
             return new SolutionBuildResult

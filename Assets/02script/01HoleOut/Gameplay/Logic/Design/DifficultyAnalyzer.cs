@@ -268,6 +268,7 @@ namespace HoleOut.Core
             var choices = new List<int>();
             int wave = -1;
             var board = new List<BlockData>();
+            var gates = BlockBoard.CopyGates(level.gates);
 
             for (int k = 0; k < order.Count; k++)
             {
@@ -288,7 +289,7 @@ namespace HoleOut.Core
                 var step = report.steps[k];
                 foreach (var b in board)
                 {
-                    if (b == target || !BoardReach.CanExit(b, board, level.gates, width: level.boardWidth, height: level.boardHeight, blocked: level.blockedCells)) continue;
+                    if (b == target || !BoardReach.CanExit(b, board, gates, width: level.boardWidth, height: level.boardHeight, blocked: level.blockedCells)) continue;
                     step.directBlocks++;
                     int j = model.CurrentIndexOf(s, b.id);
                     if (!choices.Contains(j)) continue;
@@ -304,20 +305,20 @@ namespace HoleOut.Core
                     openingBoard = new List<BlockData>();
                     foreach (var b in board) openingBoard.Add(b.Copy());
                 }
-                var moves = BoardReach.Unlock(target, board, level.gates, options.BoardStateLimit, width: level.boardWidth, height: level.boardHeight, blocked: level.blockedCells);
+                var moves = BoardReach.Unlock(target, board, gates, options.BoardStateLimit, width: level.boardWidth, height: level.boardHeight, blocked: level.blockedCells);
                 if (moves == null)
                 {
                     report.boardError = $"Bước {k + 1}: khối {target.id} ({target.color}{target.capacity}) không ra được cổng trong giới hạn {options.BoardStateLimit} trạng thái.";
                     return;
                 }
                 step.unlockMoves = moves.Count;
-                if (k == 0) report.initialUnlockMoves = BoardReach.MinimumUnlockMoves(openingBoard, level.gates, moves.Count, options.BoardStateLimit, width: level.boardWidth, height: level.boardHeight, blocked: level.blockedCells);
+                if (k == 0) report.initialUnlockMoves = BoardReach.MinimumUnlockMoves(openingBoard, gates, moves.Count, options.BoardStateLimit, width: level.boardWidth, height: level.boardHeight, blocked: level.blockedCells);
                 var blockers = new HashSet<int>();
                 foreach (var move in moves) blockers.Add(move.Block);
                 step.unlockBlockers = blockers.Count;
                 if (target.Layered)
                 {
-                    var exit = BoardReach.ExitPath(target, board, level.gates, width: level.boardWidth, height: level.boardHeight, blocked: level.blockedCells);
+                    var exit = BoardReach.ExitPath(target, board, gates, width: level.boardWidth, height: level.boardHeight, blocked: level.blockedCells);
                     if (exit.HasValue && exit.Value.path.Count > 0)
                     {
                         var last = exit.Value.path[exit.Value.path.Count - 1];
@@ -330,6 +331,7 @@ namespace HoleOut.Core
                 {
                     board.Remove(target);
                     BlockBoard.ThawAfterExit(board);
+                    BlockBoard.UnlockGatesAfterExit(gates);
                 }
                 model.LaunchInPlace(s, id);
             }
