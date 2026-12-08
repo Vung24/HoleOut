@@ -161,7 +161,8 @@ namespace HoleOut.Core
             return false;
         }
 
-        static bool IsActive(GameSimulation sim)
+        /// <summary>Bàn còn đang chuyển động (hố bay/đóng, nhân vật chạy, tranh trượt) nên chưa nên làm bước kế.</summary>
+        public static bool IsActive(GameSimulation sim)
         {
             if (sim.Dock.Flying.Count > 0 || sim.Runners.Count > 0 || sim.Dock.AnyClosing()) return true;
             var p = sim.Picture;

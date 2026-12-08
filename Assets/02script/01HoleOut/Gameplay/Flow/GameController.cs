@@ -96,6 +96,7 @@ namespace HoleOut.Runtime
         bool _wonShown;
         bool _skipWinDelay;
         bool _claiming;
+        Coroutine _autoSolve;
         WinReward Reward => _outcome.Reward;
 
         public GameSimulation Simulation => _sim;
@@ -214,6 +215,7 @@ namespace HoleOut.Runtime
         public void LoadLevel(int index)
         {
             _levelIndex = ((index % levels.Count) + levels.Count) % levels.Count;
+            StopAutoSolve();
             _runId++;
             _input.Reset();
             var level = levels[_levelIndex];
@@ -421,6 +423,24 @@ namespace HoleOut.Runtime
         }
 
         void OnApplicationFocus(bool focus)
+        /// <summary>Chơi lại màn hiện tại từ đầu rồi tự kéo theo lời giải lưu trong màn (dùng cho bảng công cụ kiểm thử).</summary>
+        public bool AutoSolve(float cellSeconds)
+        {
+            var solution = CurrentLevel ? CurrentLevel.solution : null;
+            if (solution == null || !solution.HasSteps) { Debug.LogWarning("[Solve] Màn này chưa có lời giải."); return false; }
+            LoadLevel(_levelIndex);
+            CancelOverlays();
+            _autoSolve = StartCoroutine(SolutionPlayback.Play(_sim, solution, () => _boosters.BoardInputOpen, cellSeconds));
+            return true;
+        }
+
+        void StopAutoSolve()
+        {
+            if (_autoSolve != null) StopCoroutine(_autoSolve);
+            _autoSolve = null;
+            _sim?.CancelDrag();
+        }
+
         {
             if (!focus && _input != null && _input.IsPressing) { _input.Cancel(_sim); _boosters.CancelPending(); }
         }

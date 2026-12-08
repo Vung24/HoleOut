@@ -60,6 +60,22 @@ public partial class SROptions
         if (Controller()?.ForceWin() == true) HideDebugPanel();
     }
 
+    float _solveCellSeconds = 0.35f;
+
+    /// <summary>Thời gian kéo qua một ô khi tự giải; số lớn = chậm hơn. Giữa hai bước nghỉ gấp đôi số này.</summary>
+    [Category(ToolCategory), DisplayName("Solve Speed (s/cell)"), NumberRange(0.05, 2), Increment(0.05), Sort(18)]
+    public float ToolSolveCellSeconds
+    {
+        get => _solveCellSeconds;
+        set { _solveCellSeconds = value; OnPropertyChanged(nameof(ToolSolveCellSeconds)); }
+    }
+
+    [Category(ToolCategory), DisplayName("Solve (Auto Play)"), Sort(19)]
+    public void ToolSolve()
+    {
+        if (Controller()?.AutoSolve(_solveCellSeconds) == true) HideDebugPanel();
+    }
+
     [Category(ToolCategory), DisplayName("Lose"), Sort(21)]
     public void ToolLose()
     {
