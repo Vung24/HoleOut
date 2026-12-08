@@ -45,6 +45,9 @@ namespace HoleOut.Runtime
 
         public bool Active => _blockId >= 0 || _watching;
 
+        /// <summary>Bước hai phủ tối cả bàn để xem nhân vật chạy về hố: bàn không nhận kéo khối.</summary>
+        public bool BlocksBoard => _watching;
+
         public void Begin(LevelSO level, GameSimulation sim, GameView view)
         {
             End();

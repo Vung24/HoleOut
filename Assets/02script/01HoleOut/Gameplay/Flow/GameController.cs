@@ -461,6 +461,12 @@ namespace HoleOut.Runtime
                 if (_input.IsPressing) { _input.Cancel(_sim); _boosters.CancelPending(); }
                 return;
             }
+            // Hướng dẫn đang phủ tối cả bàn (xem nhân vật chạy về hố, chỉ nút booster): không cho kéo khối dưới lớp tối.
+            if (_tutorial.BlocksBoard || _boosterIntro.BlocksBoard)
+            {
+                if (_input.IsPressing) _input.Cancel(_sim);
+                return;
+            }
 
             var pointer = Pointer.current;
             if (pointer == null) return;

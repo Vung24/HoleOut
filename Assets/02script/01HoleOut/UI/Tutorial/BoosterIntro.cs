@@ -35,6 +35,9 @@ namespace HoleOut.Runtime
 
         public bool Active => _step != Step.None;
 
+        /// <summary>Đang phủ tối chỉ nút booster: bàn không nhận kéo khối, chỉ bấm được nút.</summary>
+        public bool BlocksBoard => _shown;
+
         /// <summary>Bắt đầu ở màn mở khóa <paramref name="type"/>: hiện bảng mở khóa, các bước sau chạy trong <see cref="Tick"/>.</summary>
         public void Begin(BoosterType type, GameSimulation sim)
         {
