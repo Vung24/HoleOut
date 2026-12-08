@@ -72,6 +72,8 @@ namespace HoleOut.Tests
             AssertValidMesh(shell.FindPresetMesh(BlockShape.Rectangle, new Vector2Int(1, 1)));
             AssertValidMesh(shell.FindPresetMesh(BlockShape.Rectangle, new Vector2Int(2, 1)));
             AssertValidMesh(shell.FindPresetMesh(BlockShape.Rectangle, new Vector2Int(1, 3)));
+            AssertValidMesh(shell.FindPresetMesh(BlockShape.Rectangle, new Vector2Int(1, 4)));
+            AssertValidMesh(shell.FindPresetMesh(BlockShape.Rectangle, new Vector2Int(4, 1)));
             AssertValidMesh(shell.FindPresetMesh(BlockShape.Rectangle, new Vector2Int(2, 2)));
             AssertValidMesh(shell.FindPresetMesh(BlockShape.L, new Vector2Int(2, 2)));
             AssertValidMesh(shell.FindPresetMesh(BlockShape.T, new Vector2Int(3, 2)));

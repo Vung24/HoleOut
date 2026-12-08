@@ -4,7 +4,6 @@ using System.IO;
 using HoleOut.Runtime;
 using TMPro;
 using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -15,6 +14,10 @@ namespace HoleOut.EditorTools
         public const string PrefabPath = "Assets/03prefab/Gameplay/BoardBlock.prefab";
         const string Art = "Assets/04art/Gameplay/BoardArtKit/Textures/Blocks/Blue/";
         const string ResourcesPath = "Assets/04art/Gameplay/BoardBlock";
+        const string CubePreviewMaterialPath = ResourcesPath + "/CubePreview/CubePreview.mat";
+        const float LineBlockFlatTop = 0.42f;
+        const float LineBlockHoleY = 0.41f;
+        const float LineBlockLabelDiameter = 0.47f;
 
         // Mảnh cạnh của art kit: 32px ứng với EdgeTile trên khối 1 ô = 1 đơn vị.
         const float EdgeTile = 0.24f;
@@ -66,11 +69,59 @@ namespace HoleOut.EditorTools
             return prefab;
         }
 
-        /// <summary>Tạo prefab thanh 1×4 nếu chưa có (thanh 4×1 dùng cùng prefab, xoay khi hiển thị).</summary>
+        /// <summary>Tạo prefab thanh 1×4 nếu chưa có và chuẩn hóa thân bo tròn CubePreview giống 1×2/1×3 (thanh 4×1 dùng cùng prefab, xoay khi hiển thị).</summary>
         static void EnsureLine4()
         {
-            if (AssetDatabase.LoadMainAssetAtPath(ShapePath("1x4"))) return;
-            BuildShape("1x4", new[] { new Vector2Int(0, 0), new Vector2Int(0, 1), new Vector2Int(0, 2), new Vector2Int(0, 3) });
+            string path = ShapePath("1x4");
+            if (!AssetDatabase.LoadMainAssetAtPath(path))
+                BuildShape("1x4", new[] { new Vector2Int(0, 0), new Vector2Int(0, 1), new Vector2Int(0, 2), new Vector2Int(0, 3) });
+
+            var cubeMaterial = AssetDatabase.LoadAssetAtPath<Material>(CubePreviewMaterialPath);
+            var existing = AssetDatabase.LoadAssetAtPath<BoardBlockRig>(path);
+            if (!existing || !existing.solid || !cubeMaterial) return;
+            var existingSerialized = new SerializedObject(existing);
+            bool hasRoundedSetup = existingSerialized.FindProperty("baseVertexGreen").floatValue > 0f
+                && existing.solid.GetComponent<MeshRenderer>().sharedMaterial == cubeMaterial;
+            if (hasRoundedSetup) return;
+
+            var root = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                var rig = root.GetComponent<BoardBlockRig>();
+                if (!rig || !rig.solid || !rig.solid.sharedMesh) return;
+                var serialized = new SerializedObject(rig);
+                var holeRoot = serialized.FindProperty("holeRoot").objectReferenceValue as Transform;
+                if (holeRoot) holeRoot.gameObject.SetActive(false);
+                serialized.FindProperty("holeCenter").vector3Value = new Vector3(0f, LineBlockHoleY, 0f);
+                serialized.FindProperty("labelDiameter").floatValue = LineBlockLabelDiameter;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+
+                var baked = SoftBlockMeshBuilder.Create(rig, new SoftBlockMeshBuilder.Settings(), LineBlockFlatTop);
+                try
+                {
+                    var target = rig.solid.sharedMesh;
+                    target.Clear();
+                    target.indexFormat = baked.indexFormat;
+                    target.vertices = baked.vertices;
+                    target.normals = baked.normals;
+                    target.colors = baked.colors;
+                    target.triangles = baked.triangles;
+                    target.bounds = baked.bounds;
+                    target.UploadMeshData(false);
+                    EditorUtility.SetDirty(target);
+                    AssetDatabase.SaveAssetIfDirty(target);
+
+                    float baseGreen = baked.colors.Length > 0 && baked.colors[0].g > 0.01f ? baked.colors[0].g : 1f;
+                    serialized.Update();
+                    serialized.FindProperty("baseVertexGreen").floatValue = baseGreen;
+                    serialized.ApplyModifiedPropertiesWithoutUndo();
+                }
+                finally { UnityEngine.Object.DestroyImmediate(baked); }
+
+                rig.solid.GetComponent<MeshRenderer>().sharedMaterial = cubeMaterial;
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+            }
+            finally { PrefabUtility.UnloadPrefabContents(root); }
         }
 
         static string ShapePath(string shapeName) => "Assets/03prefab/Gameplay/BoardBlock_" + shapeName + ".prefab";
@@ -268,10 +319,11 @@ namespace HoleOut.EditorTools
                 countRoot.localRotation = Quaternion.Euler(90, 0, 0);
                 var count = countRoot.gameObject.AddComponent<TextMeshPro>();
                 var visuals = AssetDatabase.LoadAssetAtPath<VisualsSO>("Assets/07data/HoleOutVisuals.asset");
-                if (visuals && visuals.font) count.font = visuals.font;
+                var countFont = visuals ? (visuals.numberFont ? visuals.numberFont : visuals.font) : null;
+                if (countFont) count.font = countFont;
                 count.text = "23";
                 count.fontSize = 5;
-                count.fontStyle = FontStyles.Bold;
+                count.fontStyle = FontStyles.Normal; // Font số đã đủ đậm; Bold giả của TMP làm nét phình, lấp lỗ số 4/6/8.
                 count.color = Color.white;
                 count.alignment = TextAlignmentOptions.Center;
                 count.rectTransform.sizeDelta = new Vector2(0.74f, 0.50f);
@@ -355,57 +407,6 @@ namespace HoleOut.EditorTools
             r.sortingOrder = order;
             r.shadowCastingMode = ShadowCastingMode.Off;
             r.receiveShadows = false;
-        }
-
-        public static string RenderPreview()
-        {
-            var scene = EditorSceneManager.NewPreviewScene();
-            RenderTexture target = null;
-            Texture2D image = null;
-            var previous = RenderTexture.active;
-            try
-            {
-                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
-                if (!prefab) throw new InvalidOperationException("Chưa có prefab block.");
-                var go = UnityEngine.Object.Instantiate(prefab);
-                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go, scene);
-                foreach (var t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = 31;
-                foreach (var text in go.GetComponentsInChildren<TMP_Text>()) text.ForceMeshUpdate();
-                var cameraGo = new GameObject("PreviewCamera", typeof(Camera));
-                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(cameraGo, scene);
-                var camera = cameraGo.GetComponent<Camera>();
-                camera.scene = scene;
-                camera.enabled = false;
-                camera.transform.position = new Vector3(0, 6, -1.3f);
-                camera.transform.LookAt(new Vector3(0, 0, 0), Vector3.forward);
-                camera.orthographic = true;
-                camera.orthographicSize = 1.4f;
-                camera.clearFlags = CameraClearFlags.SolidColor;
-                camera.backgroundColor = new Color(0.66f, 0.71f, 0.86f);
-                camera.cullingMask = 1 << 31;
-                camera.nearClipPlane = 0.01f;
-                var lightGo = new GameObject("PreviewLight", typeof(Light));
-                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(lightGo, scene);
-                lightGo.GetComponent<Light>().type = LightType.Directional;
-                target = RenderTexture.GetTemporary(900, 900, 24);
-                camera.targetTexture = target;
-                camera.Render();
-                RenderTexture.active = target;
-                image = new Texture2D(900, 900, TextureFormat.RGBA32, false);
-                image.ReadPixels(new Rect(0, 0, 900, 900), 0, 0);
-                image.Apply();
-                Directory.CreateDirectory("Captures");
-                string path = Path.GetFullPath("Captures/board-block-prefab.png");
-                File.WriteAllBytes(path, image.EncodeToPNG());
-                return path;
-            }
-            finally
-            {
-                RenderTexture.active = previous;
-                if (target) RenderTexture.ReleaseTemporary(target);
-                if (image) UnityEngine.Object.DestroyImmediate(image);
-                EditorSceneManager.ClosePreviewScene(scene);
-            }
         }
     }
 }

@@ -19,7 +19,7 @@ namespace HoleOut.Runtime
         [Range(0.08f, 0.4f), Tooltip("Bề dày mũi tên (đầu mũi tên cao bằng giá trị này, đơn vị ô).")]
         public float thickness = 0.22f;
         [Range(0f, 0.2f), Tooltip("Khoảng từ mép khối vào tới đầu mũi tên (đơn vị ô).")]
-        public float edgeInset = 0.07f;
+        public float edgeInset = 0.14f;
         [Range(0f, 0.15f), Tooltip("Khe giữa thân mũi tên và vành hố (đơn vị ô).")]
         public float rimGap = 0.03f;
         [Range(0.5f, 3f), Tooltip("Nửa mũi tên ngắn hơn (bề dày × tỉ lệ này) thì ẩn.")]

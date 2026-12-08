@@ -83,8 +83,8 @@ namespace HoleOut.EditorTools
             visuals.selectionHighlight = settings;
             visuals.selectionHighlight.prefab = BuildSelectionHighlight(material,
                 BakeHighlightMesh("1x1", settings), BakeHighlightMesh("1x2", settings), BakeHighlightMesh("1x3", settings),
-                BakeHighlightMesh("2x2", settings), BakeHighlightMesh("L", settings), BakeHighlightMesh("T", settings),
-                BakeHighlightMesh("Plus", settings));
+                BakeHighlightMesh("1x4", settings), BakeHighlightMesh("2x2", settings), BakeHighlightMesh("L", settings),
+                BakeHighlightMesh("T", settings), BakeHighlightMesh("Plus", settings));
         }
 
         static Material SelectionHighlightMaterial(SelectionHighlightSettings settings)
@@ -133,7 +133,7 @@ namespace HoleOut.EditorTools
         }
 
         static BlockSelectionHighlight BuildSelectionHighlight(Material material,
-            Mesh m1x1, Mesh m1x2, Mesh m1x3, Mesh m2x2, Mesh mL, Mesh mT, Mesh mPlus)
+            Mesh m1x1, Mesh m1x2, Mesh m1x3, Mesh m1x4, Mesh m2x2, Mesh mL, Mesh mT, Mesh mPlus)
         {
             var root = new GameObject("BlockSelectionHighlight", typeof(MeshFilter), typeof(MeshRenderer));
             try
@@ -143,7 +143,7 @@ namespace HoleOut.EditorTools
                 renderer.sharedMaterial = material;
                 renderer.shadowCastingMode = ShadowCastingMode.Off;
                 renderer.receiveShadows = false;
-                root.AddComponent<BlockSelectionHighlight>().EditorInit(filter, renderer, m1x1, m1x2, m1x3, m2x2, mL, mT, mPlus);
+                root.AddComponent<BlockSelectionHighlight>().EditorInit(filter, renderer, m1x1, m1x2, m1x3, m1x4, m2x2, mL, mT, mPlus);
                 return PrefabUtility.SaveAsPrefabAsset(root, Folder + "/BlockSelectionHighlight.prefab").GetComponent<BlockSelectionHighlight>();
             }
             finally { UnityEngine.Object.DestroyImmediate(root); }
@@ -159,8 +159,8 @@ namespace HoleOut.EditorTools
             visuals.layer = settings;
             visuals.layer.shellPrefab = BuildLayerShell(material,
                 BakeLayerMesh("1x1", settings), BakeLayerMesh("1x2", settings), BakeLayerMesh("1x3", settings),
-                BakeLayerMesh("2x2", settings), BakeLayerMesh("L", settings), BakeLayerMesh("T", settings),
-                BakeLayerMesh("Plus", settings));
+                BakeLayerMesh("1x4", settings), BakeLayerMesh("2x2", settings), BakeLayerMesh("L", settings),
+                BakeLayerMesh("T", settings), BakeLayerMesh("Plus", settings));
             visuals.layer.peelPrefab = BuildLayerPeel(material);
         }
 
@@ -214,7 +214,7 @@ namespace HoleOut.EditorTools
         }
 
         static LayerShell BuildLayerShell(Material material,
-            Mesh m1x1, Mesh m1x2, Mesh m1x3, Mesh m2x2, Mesh mL, Mesh mT, Mesh mPlus)
+            Mesh m1x1, Mesh m1x2, Mesh m1x3, Mesh m1x4, Mesh m2x2, Mesh mL, Mesh mT, Mesh mPlus)
         {
             var root = new GameObject("LayerShell", typeof(MeshFilter), typeof(MeshRenderer));
             try
@@ -224,7 +224,7 @@ namespace HoleOut.EditorTools
                 renderer.sharedMaterial = material;
                 renderer.shadowCastingMode = ShadowCastingMode.Off;
                 renderer.receiveShadows = false;
-                root.AddComponent<LayerShell>().EditorInit(filter, renderer, m1x1, m1x2, m1x3, m2x2, mL, mT, mPlus);
+                root.AddComponent<LayerShell>().EditorInit(filter, renderer, m1x1, m1x2, m1x3, m1x4, m2x2, mL, mT, mPlus);
                 return PrefabUtility.SaveAsPrefabAsset(root, Folder + "/LayerShell.prefab").GetComponent<LayerShell>();
             }
             finally { UnityEngine.Object.DestroyImmediate(root); }

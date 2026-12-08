@@ -79,6 +79,8 @@ namespace HoleOut.Tests
             AssertValidClosedHull(hl.FindPresetMesh(BlockShape.Rectangle, new Vector2Int(1, 1)));
             AssertValidClosedHull(hl.FindPresetMesh(BlockShape.Rectangle, new Vector2Int(2, 1)));
             AssertValidClosedHull(hl.FindPresetMesh(BlockShape.Rectangle, new Vector2Int(1, 3)));
+            AssertValidClosedHull(hl.FindPresetMesh(BlockShape.Rectangle, new Vector2Int(1, 4)));
+            AssertValidClosedHull(hl.FindPresetMesh(BlockShape.Rectangle, new Vector2Int(4, 1)));
             AssertValidClosedHull(hl.FindPresetMesh(BlockShape.Rectangle, new Vector2Int(2, 2)));
             AssertValidClosedHull(hl.FindPresetMesh(BlockShape.L, new Vector2Int(2, 2)));
             AssertValidClosedHull(hl.FindPresetMesh(BlockShape.T, new Vector2Int(3, 2)));
@@ -86,6 +88,7 @@ namespace HoleOut.Tests
         }
 
         [TestCase("1x2", BlockShape.Rectangle, 2, 1, 1)]
+        [TestCase("1x4", BlockShape.Rectangle, 4, 1, 1)]
         [TestCase("L", BlockShape.L, 2, 2, 2)]
         [TestCase("T", BlockShape.T, 3, 2, 3)]
         public void AttachAndHide_FollowsBlockOrientationAndReturnsToPool(string prefabName, BlockShape shape, int w, int h, int quarterTurns)

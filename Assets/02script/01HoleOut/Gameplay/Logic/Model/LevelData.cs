@@ -59,7 +59,7 @@ namespace HoleOut.Core
 
         /// <summary>
         /// Trục hình này được khóa: 1×1 và chữ L không khóa trục; chữ T khóa dọc theo thanh đủ ba ô (ngang ở góc 0/2, dọc ở góc 1/3);
-        /// dấu + và khối chữ nhật khóa được cả hai trục.
+        /// khối chữ nhật dài khóa theo chiều dài (nằm ngang → ngang, đứng → dọc); dấu + và khối vuông khóa được cả hai trục.
         /// </summary>
         public bool AllowsAxis(BlockAxis a)
         {
@@ -69,6 +69,7 @@ namespace HoleOut.Core
             {
                 case BlockShape.L: return false;
                 case BlockShape.T: return (rotation & 1) == 1 ? a == BlockAxis.Vertical : a == BlockAxis.Horizontal;
+                case BlockShape.Rectangle when w != h: return w > h ? a == BlockAxis.Horizontal : a == BlockAxis.Vertical;
                 default: return true;
             }
         }
@@ -124,13 +125,13 @@ namespace HoleOut.Core
         public GateSide side;
         public int start;
         public int len = 1;
-    }
         /// <summary>Cổng khóa: số khối còn phải rời bàn (qua bất kỳ cổng nào) trước khi cổng mở. 0 = cổng mở.</summary>
         public int lockCount;
 
         public bool Locked => lockCount > 0;
 
         public GateData Copy() => (GateData)MemberwiseClone();
+    }
 
     [Serializable]
     public class WaveData

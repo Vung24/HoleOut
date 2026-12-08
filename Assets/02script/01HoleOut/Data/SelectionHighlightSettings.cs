@@ -10,7 +10,7 @@ namespace HoleOut.Runtime
     [Serializable]
     public class SelectionHighlightSettings
     {
-        [Tooltip("Prefab viền sáng 3D dựng sẵn 7 hình khối (Assets/03prefab/Gameplay/Mechanics/BlockSelectionHighlight).")]
+        [Tooltip("Prefab viền sáng 3D dựng sẵn 8 hình khối (Assets/03prefab/Gameplay/Mechanics/BlockSelectionHighlight).")]
         public BlockSelectionHighlight prefab;
         [Range(0f, 1f), Tooltip("Độ sáng bật lên trên thân khối khi đang chọn/kéo. 0 = tắt.")]
         public float bodyGlow = 0.55f;

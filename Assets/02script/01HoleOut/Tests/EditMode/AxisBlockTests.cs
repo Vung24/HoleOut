@@ -100,7 +100,13 @@ namespace HoleOut.Tests
             var plus = Shape(BlockShape.Plus, 3, 3);
             Assert.IsTrue(plus.AllowsAxis(BlockAxis.Horizontal) && plus.AllowsAxis(BlockAxis.Vertical));
             var bar = Shape(BlockShape.Rectangle, 1, 2);
-            Assert.IsTrue(bar.AllowsAxis(BlockAxis.Horizontal) && bar.AllowsAxis(BlockAxis.Vertical));
+            Assert.IsTrue(bar.AllowsAxis(BlockAxis.Vertical));
+            Assert.IsFalse(bar.AllowsAxis(BlockAxis.Horizontal), "khối đứng chỉ khóa dọc");
+            var wide = Shape(BlockShape.Rectangle, 3, 1);
+            Assert.IsTrue(wide.AllowsAxis(BlockAxis.Horizontal));
+            Assert.IsFalse(wide.AllowsAxis(BlockAxis.Vertical), "khối nằm ngang chỉ khóa ngang");
+            var square = Shape(BlockShape.Rectangle, 2, 2);
+            Assert.IsTrue(square.AllowsAxis(BlockAxis.Horizontal) && square.AllowsAxis(BlockAxis.Vertical));
         }
 
         [Test]

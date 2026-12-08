@@ -9,7 +9,7 @@ namespace HoleOut.Runtime
     /// Vành màu A của khối 2 lớp (prefab Mechanics/LayerShell): vành thấp bao quanh chân khối, còn thân khối thật
     /// (màu B, giữ nguyên mesh hố và số) được thu nhỏ quanh tâm hố để nhô lên giữa vành. Số trên hố là của vành;
     /// phá vành thì thân khối trở lại kích thước gốc.
-    /// Gắn sẵn 7 mesh vành dựng trước (1×1, 1×2/2×1, 1×3/3×1, 2×2, L, T, Plus), kèm hàm dựng dự phòng cho hình khác.
+    /// Gắn sẵn 8 mesh vành dựng trước (1×1, 1×2/2×1, 1×3/3×1, 1×4/4×1, 2×2, L, T, Plus), kèm hàm dựng dự phòng cho hình khác.
     /// </summary>
     public sealed class LayerShell : MonoBehaviour
     {
@@ -32,6 +32,7 @@ namespace HoleOut.Runtime
         [SerializeField] Mesh mesh1x1;
         [SerializeField] Mesh mesh1x2;
         [SerializeField] Mesh mesh1x3;
+        [SerializeField] Mesh mesh1x4;
         [SerializeField] Mesh mesh2x2;
         [SerializeField] Mesh meshL;
         [SerializeField] Mesh meshT;
@@ -156,6 +157,7 @@ namespace HoleOut.Runtime
                     if (lo == 1 && hi == 1) return mesh1x1;
                     if (lo == 1 && hi == 2) return mesh1x2;
                     if (lo == 1 && hi == 3) return mesh1x3;
+                    if (lo == 1 && hi == 4) return mesh1x4;
                     if (lo == 2 && hi == 2) return mesh2x2;
                     return null;
             }
@@ -173,15 +175,16 @@ namespace HoleOut.Runtime
         }
 
 #if UNITY_EDITOR
-        /// <summary>Gắn renderer và đủ 7 mesh vành dựng sẵn khi build prefab trong Editor.</summary>
+        /// <summary>Gắn renderer và đủ 8 mesh vành dựng sẵn khi build prefab trong Editor.</summary>
         public void EditorInit(MeshFilter filter, MeshRenderer renderer,
-            Mesh m1x1, Mesh m1x2, Mesh m1x3, Mesh m2x2, Mesh mL, Mesh mT, Mesh mPlus)
+            Mesh m1x1, Mesh m1x2, Mesh m1x3, Mesh m1x4, Mesh m2x2, Mesh mL, Mesh mT, Mesh mPlus)
         {
             shellFilter = filter;
             shellRenderer = renderer;
             mesh1x1 = m1x1;
             mesh1x2 = m1x2;
             mesh1x3 = m1x3;
+            mesh1x4 = m1x4;
             mesh2x2 = m2x2;
             meshL = mL;
             meshT = mT;

@@ -55,7 +55,7 @@ namespace HoleOut.Runtime
                 if (!r) continue;
                 var t = r.transform;
                 // Phân bố đều quanh viền vỏ ngoài để hiệu ứng bóc mở tỏa đẹp mọi phía.
-                float angle = (count > 0 ? (i + Random.Range(-0.25f, 0.25f)) / count : 0f) * Mathf.PI * 2f;
+                float angle = (i + Random.Range(-0.25f, 0.25f)) / count * Mathf.PI * 2f;
                 var ringDir = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
                 var p = new Vector3(
                     center.x + ringDir.x * bounds.extents.x * Random.Range(0.75f, 1.0f),

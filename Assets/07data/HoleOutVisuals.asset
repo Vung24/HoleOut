@@ -25,6 +25,7 @@ MonoBehaviour:
   - {fileID: 5679760393879925246, guid: d055f013963c80a459b88c1d1ad1bf6d, type: 3}
   - {fileID: 5694565884620777911, guid: e579ae5d3615c9a449292f94f0b88027, type: 3}
   - {fileID: 5517069500923151932, guid: 0ed034a40ede66c46b22c91bab996172, type: 3}
+  - {fileID: 2674951279990975991, guid: 94eb19de3db027e438541a6c9aa3fa64, type: 3}
   lBoardBlock: {fileID: 6545985027718697565, guid: c790359772f75d749b01c169fc6f0220, type: 3}
   tBoardBlock: {fileID: 4332248025421633494, guid: 90b3f18df95e41140a919744407374f3, type: 3}
   plusBoardBlock: {fileID: 4301104031569326375, guid: 3983d3406682ef949a349b148ff8533e, type: 3}
@@ -187,7 +188,7 @@ MonoBehaviour:
     lighten: 0.8
     dragGlow: 0.35
     thickness: 0.22
-    edgeInset: 0.05
+    edgeInset: 0.14
     rimGap: 0.03
     minLengthRatio: 1.3
   selectionHighlight:

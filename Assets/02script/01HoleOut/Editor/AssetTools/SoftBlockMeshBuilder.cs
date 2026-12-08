@@ -19,8 +19,13 @@ namespace HoleOut.EditorTools
             public float wideHoleRadius = 0.4536f;
             public float junctionHoleRadius = 0.3996f;
             public float tHoleRadius = 0.3564f;
-            public int radialSegments = 256;
+            [Tooltip("Số góc chia đều quanh tâm hố (giữ miệng hố tròn). Góc bo của đường bao được thêm điểm riêng.")]
+            public int radialSegments = 64;
         }
+
+        const int FaceRows = 1;
+        /// <summary>Độ lệch tối đa giữa đường bao cong và cạnh mesh (đơn vị mesh, một ô = 1).</summary>
+        const float OutlineTolerance = 0.0015f;
 
         struct Edge
         {
@@ -37,8 +42,8 @@ namespace HoleOut.EditorTools
             var prepared = new List<Mesh>();
             try
             {
-                // Chuẩn bị đủ các hình trước khi ghi; 2×1 dùng chung mesh với 1×2.
-                foreach (var shape in new[] { "1x1", "1x2", "1x3", "2x2", "L", "T", "Plus" })
+                // Chuẩn bị đủ các hình trước khi ghi; 2×1 dùng chung mesh với 1×2, 3×1 với 1×3, 4×1 với 1×4.
+                foreach (var shape in new[] { "1x1", "1x2", "1x3", "1x4", "2x2", "L", "T", "Plus" })
                 {
                     var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/03prefab/Gameplay/BoardBlock_" + shape + ".prefab");
                     if (!prefab) throw new InvalidOperationException("Thiếu prefab khối: " + shape);
@@ -69,7 +74,7 @@ namespace HoleOut.EditorTools
             }
         }
 
-        public static Mesh Create(BoardBlockRig rig, Settings settings)
+        public static Mesh Create(BoardBlockRig rig, Settings settings, float? heightOverride = null)
         {
             var source = rig.solid.sharedMesh;
             var serialized = new SerializedObject(rig);
@@ -84,16 +89,21 @@ namespace HoleOut.EditorTools
                 cells.Add(new Vector2(Mathf.Round(local.x * 2) * 0.5f, Mathf.Round(local.z * 2) * 0.5f));
             }
             var contour = Contour(cells);
-            float height = source.bounds.max.y - 0.035f;
+            float height = heightOverride ?? (source.bounds.max.y - 0.035f);
             float holeRadius = settings.smallHoleRadius;
             if (cells.Count == 5) holeRadius = settings.junctionHoleRadius;
             else if (rig.size.x == 2 && rig.size.y == 2 && cells.Count == 4) holeRadius = settings.wideHoleRadius;
-            else if (cells.Count == 4) holeRadius = settings.tHoleRadius;
+            else if (cells.Count == 4 && Mathf.Min(rig.size.x, rig.size.y) >= 2) holeRadius = settings.tHoleRadius;
             var vertices = new List<Vector3>();
             var colors = new List<Color>();
             var normals = new List<Vector3>();
             var triangles = new List<int>();
-            int segments = Mathf.Max(64, settings.radialSegments);
+            // Góc chia đều giữ miệng hố tròn; chỗ đường bao cong (góc bo) được chia thêm tới khi lệch dưới ngưỡng,
+            // cạnh thẳng không thừa điểm. Kiểm tra ở mép đáy và mép trong của vai (hai đường bao xa nhau nhất).
+            float[] angles = SampleAngles(origin, Mathf.Max(32, settings.radialSegments), OutlineTolerance,
+                Rounded(contour, 0.04f, settings.cornerRadius),
+                Rounded(contour, 0.048f + settings.shoulderWidth, settings.cornerRadius));
+            int segments = angles.Length;
             var bodyColor = Color.white;
             float bodyAlpha = -1;
             foreach (var color in source.colors)
@@ -119,7 +129,7 @@ namespace HoleOut.EditorTools
                 int first = vertices.Count;
                 for (int i = 0; i < segments; i++)
                 {
-                    float angle = i * Mathf.PI * 2 / segments;
+                    float angle = angles[i];
                     var direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
                     float radius = Intersect(origin, direction, path, out Vector2 outward);
                     radii[i] = radius;
@@ -135,7 +145,7 @@ namespace HoleOut.EditorTools
                 int first = vertices.Count;
                 for (int i = 0; i < segments; i++)
                 {
-                    float angle = i * Mathf.PI * 2 / segments;
+                    float angle = angles[i];
                     vertices.Add(new Vector3(origin.x + Mathf.Cos(angle) * radius, y, origin.y + Mathf.Sin(angle) * radius));
                     normals.Add(new Vector3(-heightSlope * Mathf.Cos(angle), 1, -heightSlope * Mathf.Sin(angle)).normalized);
                     var color = bodyColor * shade; color.a = alpha;
@@ -157,14 +167,15 @@ namespace HoleOut.EditorTools
                     settings.shoulderHeight * Mathf.Cos(angle), settings.shoulderWidth * Mathf.Sin(angle));
             }
             var faceRadii = (float[])radii.Clone();
-            for (int row = 1; row <= 6; row++)
+            // Mặt khối phẳng, cùng normal và màu: một dải từ vai tới miệng hố là đủ.
+            for (int row = 1; row <= FaceRows; row++)
             {
-                float t = row / 6f;
+                float t = row / (float)FaceRows;
                 int first = vertices.Count;
                 for (int i = 0; i < segments; i++)
                 {
                     if (faceRadii[i] < holeRadius + 0.005f) throw new InvalidOperationException("Miệng hố vượt vai khối: " + rig.name);
-                    float angle = i * Mathf.PI * 2 / segments;
+                    float angle = angles[i];
                     float radius = Mathf.Lerp(faceRadii[i], holeRadius, t);
                     // Giữ mặt giữa phẳng: độ vồng theo tỉ lệ khoảng hẹp quanh hố tạo thành gợn vòng.
                     float y = height;
@@ -204,6 +215,56 @@ namespace HoleOut.EditorTools
             mesh.SetVertices(vertices); mesh.SetColors(colors); mesh.SetTriangles(triangles, 0);
             mesh.SetNormals(normals); mesh.RecalculateBounds();
             return mesh;
+        }
+
+        /// <summary>
+        /// Các góc quanh tâm hố: bắt đầu chia đều, rồi chia đôi khoảng nào mà đường bao giữa hai tia
+        /// lệch khỏi dây cung quá <paramref name="tolerance"/> (đơn vị mesh).
+        /// </summary>
+        static float[] SampleAngles(Vector2 origin, int uniform, float tolerance, params List<Vector2>[] outlines)
+        {
+            const float twoPi = Mathf.PI * 2;
+            const float minGap = 0.002f;
+            var result = new List<float>();
+            for (int i = 0; i < uniform; i++) result.Add(i * twoPi / uniform);
+            for (int pass = 0; pass < 8; pass++)
+            {
+                var next = new List<float>(result.Count * 2);
+                bool added = false;
+                for (int i = 0; i < result.Count; i++)
+                {
+                    float a = result[i];
+                    float b = i + 1 < result.Count ? result[i + 1] : result[0] + twoPi;
+                    next.Add(a);
+                    float mid = (a + b) * 0.5f;
+                    if (b - a > minGap && ChordError(origin, a, mid, b, outlines) > tolerance)
+                    {
+                        next.Add(mid);
+                        added = true;
+                    }
+                }
+                result = next;
+                if (!added) break;
+            }
+            return result.ToArray();
+        }
+
+        static float ChordError(Vector2 origin, float a, float mid, float b, List<Vector2>[] outlines)
+        {
+            float worst = 0;
+            foreach (var path in outlines)
+            {
+                Vector2 Point(float angle)
+                {
+                    var d = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                    return origin + d * Intersect(origin, d, path, out _);
+                }
+                var pa = Point(a); var pb = Point(b); var pm = Point(mid);
+                var ab = pb - pa;
+                float u = Mathf.Clamp01(Vector2.Dot(pm - pa, ab) / Mathf.Max(1e-9f, ab.sqrMagnitude));
+                worst = Mathf.Max(worst, (pa + ab * u - pm).magnitude);
+            }
+            return worst;
         }
 
         static List<Vector2> Contour(List<Vector2> cells)
@@ -269,7 +330,10 @@ namespace HoleOut.EditorTools
                 var offset = a - origin;
                 float t = (offset.x * span.y - offset.y * span.x) / cross;
                 float u = (offset.x * direction.y - offset.y * direction.x) / cross;
-                if (t <= 0 || u < 0 || u > 1 || t >= nearest) continue;
+                // Dung sai nhỏ: tia đi đúng qua điểm nối hai đoạn vẫn trúng một trong hai đoạn.
+                const float uTolerance = 1e-4f;
+                if (t <= 0 || u < -uTolerance || u > 1 + uTolerance || t >= nearest) continue;
+                u = Mathf.Clamp01(u);
                 nearest = t;
                 var tangentA = (path[(i + 1) % path.Count] - path[(i + path.Count - 1) % path.Count]).normalized;
                 var tangentB = (path[(i + 2) % path.Count] - path[i]).normalized;

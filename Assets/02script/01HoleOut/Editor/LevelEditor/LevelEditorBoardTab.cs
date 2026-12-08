@@ -13,7 +13,7 @@ namespace HoleOut.EditorTools
         const int UnlockStateLimit = 4000;
         static readonly string[] AxisNames = { "Tự do", "Chỉ ngang", "Chỉ dọc" };
         static readonly string[] RotationNames = { "0°", "90°", "180°", "270°" };
-        static readonly string[] ShapeNames = { "1×1", "1×2 (dọc)", "2×1 (ngang)", "1×3 (dọc)", "3×1 (ngang)", "2×2", "Chữ L 2×2", "Chữ T", "Dấu + 3×3" };
+        static readonly string[] ShapeNames = { "1×1", "1×2 (dọc)", "2×1 (ngang)", "1×3 (dọc)", "3×1 (ngang)", "1×4 (dọc)", "4×1 (ngang)", "2×2", "Chữ L 2×2", "Chữ T", "Dấu + 3×3" };
 
         readonly LevelEditorContext _ctx;
         readonly LevelEditorAutoDesign _auto;
@@ -295,8 +295,8 @@ namespace HoleOut.EditorTools
         void DrawBlock(BlockData b, List<BlockData> blocks, string[] colors)
         {
             EditorGUILayout.LabelField($"Khối #{b.id} — đợt {_wave + 1}, ô ({b.gx},{b.gy})", EditorStyles.boldLabel);
-            int shape = b.shape == BlockShape.Plus ? 8 : b.shape == BlockShape.T ? 7 : b.shape == BlockShape.L ? 6
-                : b.w == 2 && b.h == 2 ? 5 : b.w == 3 ? 4 : b.h == 3 ? 3 : b.w == 2 ? 2 : b.h == 2 ? 1 : 0;
+            int shape = b.shape == BlockShape.Plus ? 10 : b.shape == BlockShape.T ? 9 : b.shape == BlockShape.L ? 8
+                : b.w == 2 && b.h == 2 ? 7 : b.w == 4 ? 6 : b.h == 4 ? 5 : b.w == 3 ? 4 : b.h == 3 ? 3 : b.w == 2 ? 2 : b.h == 2 ? 1 : 0;
             int newShape = EditorGUILayout.Popup("Hình", shape, ShapeNames);
             int rot = b.rotation & 3;
             int newRot = rot;
@@ -314,11 +314,11 @@ namespace HoleOut.EditorTools
             if (newShape != shape || newRot != rot)
             {
                 var probe = b.Copy();
-                probe.shape = newShape == 8 ? BlockShape.Plus : newShape == 7 ? BlockShape.T : newShape == 6 ? BlockShape.L : BlockShape.Rectangle;
+                probe.shape = newShape == 10 ? BlockShape.Plus : newShape == 9 ? BlockShape.T : newShape == 8 ? BlockShape.L : BlockShape.Rectangle;
                 probe.rotation = probe.shape == BlockShape.L || probe.shape == BlockShape.T ? newRot : 0;
                 var frame = BlockData.FrameOf(probe.shape, probe.rotation);
-                probe.w = frame?.w ?? (newShape == 4 ? 3 : newShape == 2 || newShape == 5 ? 2 : 1);
-                probe.h = frame?.h ?? (newShape == 3 ? 3 : newShape == 1 || newShape == 5 ? 2 : 1);
+                probe.w = frame?.w ?? (newShape == 6 ? 4 : newShape == 4 ? 3 : newShape == 2 || newShape == 7 ? 2 : 1);
+                probe.h = frame?.h ?? (newShape == 5 ? 4 : newShape == 3 ? 3 : newShape == 1 || newShape == 7 ? 2 : 1);
                 if (DragSolver.Free(probe, b.gx, b.gy, blocks, width: Data.boardWidth, height: Data.boardHeight, blocked: Data.blockedCells))
                 {
                     _message = null;

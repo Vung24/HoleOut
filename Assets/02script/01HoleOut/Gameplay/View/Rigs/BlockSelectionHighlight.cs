@@ -7,7 +7,7 @@ namespace HoleOut.Runtime
     /// <summary>
     /// Viền sáng 3D ôm quanh khối đang chọn/kéo (prefab Mechanics/BlockSelectionHighlight).
     /// Dùng một vỏ kín mượt kết hợp shader Cull Front để tạo viền sáng sắc nét + quầng sáng mềm ngoài chu vi
-    /// cho đủ 7 hình khối (kể cả góc lõm L/T/Plus) mà không che mặt khối hay chữ số.
+    /// cho đủ 8 hình khối (kể cả 1×4/4×1 và góc lõm L/T/Plus) mà không che mặt khối hay chữ số.
     /// Một màn chỉ cần một bản dùng chung trong BlockView vì mỗi lúc chỉ kéo một khối.
     /// </summary>
     public sealed class BlockSelectionHighlight : MonoBehaviour
@@ -32,6 +32,7 @@ namespace HoleOut.Runtime
         [SerializeField] Mesh mesh1x1;
         [SerializeField] Mesh mesh1x2;
         [SerializeField] Mesh mesh1x3;
+        [SerializeField] Mesh mesh1x4;
         [SerializeField] Mesh mesh2x2;
         [SerializeField] Mesh meshL;
         [SerializeField] Mesh meshT;
@@ -42,7 +43,6 @@ namespace HoleOut.Runtime
         Transform _poolParent;
         BoardBlockRig _attachedRig;
 
-        public BoardBlockRig AttachedRig => _attachedRig;
         public MeshRenderer Renderer => highlightRenderer;
 
         /// <summary>Gắn gốc lưu tạm để khi khối thoát cổng hoặc hết kéo, highlight trả về gốc mà không bị hủy theo khối.</summary>
@@ -124,8 +124,10 @@ namespace HoleOut.Runtime
             highlightRenderer.SetPropertyBlock(_props);
         }
 
-        /// <summary>Ẩn viền sáng và tách khỏi khối để tránh bị hủy hoặc bị cắt ClipPlane khi khối rời bàn.</summary>
-        /// <summary>Thu hồi viền dùng chung sau khi bỏ chọn để lần kéo sau có thể gắn sang khối khác.</summary>
+        /// <summary>
+        /// Ẩn viền sáng và tách khỏi khối để tránh bị hủy hoặc bị cắt ClipPlane khi khối rời bàn;
+        /// viền dùng chung được thu hồi để lần kéo sau gắn sang khối khác.
+        /// </summary>
         public void Hide()
         {
             _attachedRig = null;
@@ -147,6 +149,7 @@ namespace HoleOut.Runtime
                     if (lo == 1 && hi == 1) return mesh1x1;
                     if (lo == 1 && hi == 2) return mesh1x2;
                     if (lo == 1 && hi == 3) return mesh1x3;
+                    if (lo == 1 && hi == 4) return mesh1x4;
                     if (lo == 2 && hi == 2) return mesh2x2;
                     return null;
             }
@@ -164,15 +167,16 @@ namespace HoleOut.Runtime
         }
 
 #if UNITY_EDITOR
-        /// <summary>Gắn renderer và đủ 7 mesh vỏ highlight dựng sẵn khi build prefab trong Editor.</summary>
+        /// <summary>Gắn renderer và đủ 8 mesh vỏ highlight dựng sẵn khi build prefab trong Editor.</summary>
         public void EditorInit(MeshFilter filter, MeshRenderer renderer,
-            Mesh m1x1, Mesh m1x2, Mesh m1x3, Mesh m2x2, Mesh mL, Mesh mT, Mesh mPlus)
+            Mesh m1x1, Mesh m1x2, Mesh m1x3, Mesh m1x4, Mesh m2x2, Mesh mL, Mesh mT, Mesh mPlus)
         {
             highlightFilter = filter;
             highlightRenderer = renderer;
             mesh1x1 = m1x1;
             mesh1x2 = m1x2;
             mesh1x3 = m1x3;
+            mesh1x4 = m1x4;
             mesh2x2 = m2x2;
             meshL = mL;
             meshT = mT;
