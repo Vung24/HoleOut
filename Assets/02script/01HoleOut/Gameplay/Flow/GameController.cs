@@ -321,7 +321,8 @@ namespace HoleOut.Runtime
             {
                 var e = events[i];
                 if (e.Type == GameEventType.WaveSpawned) _waveToAnnounce = e.Value;
-                else if (e.Type == GameEventType.HoleClosing && praise) praise.Show();
+                // Hướng dẫn kéo đã tự khen ở hố đầu nên không khen chồng.
+                else if (e.Type == GameEventType.HoleClosing && praise && !_tutorial.Active) praise.Show();
             }
             // Booster chờ chạm mục tiêu sẽ đè lớp tối của hướng dẫn trong Refresh, nên hướng dẫn không cần tự ẩn.
             _tutorial.Tick(_sim.Events, _boosters.BoardInputOpen);
