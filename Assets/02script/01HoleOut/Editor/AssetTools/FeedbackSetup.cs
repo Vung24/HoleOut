@@ -85,6 +85,9 @@ namespace HoleOut.EditorTools
             // Băng nứt nhẹ khi mất một lớp, vỡ to khi tan hẳn.
             (new FeedbackCue(GameEventType.BlockIceCracked, 0.45f, 0.08f, 0.05f, HapticType.Light, 0.1f), "Ice brake"),
             (new FeedbackCue(GameEventType.BlockThawed, 1f, 0.05f, 0.05f, HapticType.Medium, 0f), "ice_crack"),
+            // Cổng khóa: tách nhẹ khi giảm một nấc, mở khóa rõ khi cổng mở.
+            (new FeedbackCue(GameEventType.GateLockTicked, 0.5f, 0.06f, 0.05f, HapticType.None, 0f), "Click"),
+            (new FeedbackCue(GameEventType.GateUnlocked, 0.9f, 0.05f, 0.05f, HapticType.None, 0f), "Hiden tile"),
             (new FeedbackCue(GameEventType.HoleDocked, 0f, 0f, 0f, HapticType.Light, 0.1f), null),
             (new FeedbackCue(GameEventType.RunnerLanded, 0.45f, 0.04f, 0.05f, HapticType.Tick, 0.08f) { chainPitchStep = 0.015f, chainPitchMax = 0.2f }, "Hole jump"),
             (new FeedbackCue(GameEventType.HoleClosing, 0.9f, 0f, 0f, HapticType.Medium, 0f), "Hole complete"),
