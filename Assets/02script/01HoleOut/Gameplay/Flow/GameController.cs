@@ -42,6 +42,8 @@ namespace HoleOut.Runtime
         float pictureSquareness = 1f;
         [Tooltip("Tốc độ tối đa khối đuổi theo tay khi kéo (ô/giây). Khi hết vướng, khối trượt tới tay thay vì nhảy ngay.")]
         [SerializeField, Min(1)] float dragFollowSpeed = 40f;
+        [Tooltip("Chạm vào chỗ trống trên bàn vẫn chọn khối gần nhất nếu cách mép khối không quá bán kính này (ô). 0 = chỉ chọn khi chạm trúng khối.")]
+        [SerializeField, Min(0)] float pickRadius = 0.6f;
         [SerializeField, Tooltip("Chữ khen bật lên khi một hố đầy (tùy chọn).")] PraisePopup praise;
         [Tooltip("Chờ sau khi thắng rồi mới hiện bảng, để hiệu ứng hố cuối diễn xong (giây).")]
         [SerializeField, Min(0)] float winPanelDelay = 0.3f;
@@ -109,7 +111,7 @@ namespace HoleOut.Runtime
                 enabled = false;
                 return;
             }
-            _input = new BoardInput(viewCamera, dragFollowSpeed);
+            _input = new BoardInput(viewCamera, dragFollowSpeed, pickRadius);
             int focusLayer = LayerMask.NameToLayer(tutorialFocusLayer);
             _boosters = new BoosterController(boosters, _hud, _input, viewCamera, focusLayer);
             _boosterIntro = new BoosterIntro(_hud, _boosters);

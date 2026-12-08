@@ -42,6 +42,9 @@ namespace HoleOut.Runtime
             into.Add(Project(camera, cx, cy));
         }
 
+        /// <summary>Tâm khối theo pixel màn hình.</summary>
+        public static Vector2 BlockCenter(Camera camera, BlockData b) => Project(camera, b.gx + b.w / 2f, b.gy + b.h / 2f);
+
         static Vector2 Project(Camera camera, float boardX, float boardY) =>
             camera.WorldToScreenPoint(BoardSpace.BoardToWorld(boardX, boardY, 0, 0, BlockView.DragY));
     }

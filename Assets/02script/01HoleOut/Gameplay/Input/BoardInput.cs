@@ -24,11 +24,13 @@ namespace HoleOut.Runtime
         bool _hasChase;
 
         readonly float _followSpeed;
+        readonly float _pickRadius;
 
-        public BoardInput(Camera camera, float followSpeed)
+        public BoardInput(Camera camera, float followSpeed, float pickRadius)
         {
             _camera = camera;
             _followSpeed = Mathf.Max(1f, followSpeed);
+            _pickRadius = Mathf.Max(0f, pickRadius);
         }
 
         public bool IsPressing => _pressBlock >= 0;
@@ -53,7 +55,7 @@ namespace HoleOut.Runtime
             if (pointer.press.wasPressedThisFrame && !overUi)
             {
                 if (!ScreenToBoard(screen, out var cell)) return false;
-                var b = BlockAt(sim, cell);
+                var b = BlockAt(sim, cell) ?? NearestBlock(sim, cell, _pickRadius);
                 if (b != null && sim.BeginDrag(b.id))
                 {
                     _pressBlock = b.id;
@@ -117,6 +119,31 @@ namespace HoleOut.Runtime
             foreach (var b in sim.Board.Blocks)
                 if (b.ContainsCell(cell.x - b.gx, cell.y - b.gy)) return b;
             return null;
+        }
+
+        /// <summary>
+        /// Khối có ô gần điểm chạm nhất, trong phạm vi <paramref name="radius"/> ô; null nếu không có khối nào đủ gần.
+        /// Dùng khi chạm trượt ra khe giữa các khối hoặc mép bàn để vẫn nhặt được khối gần tay nhất.
+        /// </summary>
+        public static BlockData NearestBlock(GameSimulation sim, Vector2 cell, float radius)
+        {
+            if (radius <= 0f) return null;
+            BlockData best = null;
+            float bestSq = radius * radius;
+            foreach (var b in sim.Board.Blocks)
+            {
+                for (int ly = 0; ly < b.h; ly++)
+                for (int lx = 0; lx < b.w; lx++)
+                {
+                    if (!b.ContainsCell(lx + 0.5, ly + 0.5)) continue;
+                    float x0 = b.gx + lx, y0 = b.gy + ly;
+                    float dx = Mathf.Max(x0 - cell.x, 0f, cell.x - (x0 + 1f));
+                    float dy = Mathf.Max(y0 - cell.y, 0f, cell.y - (y0 + 1f));
+                    float sq = dx * dx + dy * dy;
+                    if (sq < bestSq) { bestSq = sq; best = b; }
+                }
+            }
+            return best;
         }
 
         public bool ScreenToBoard(Vector2 screen, out Vector2 cell)
