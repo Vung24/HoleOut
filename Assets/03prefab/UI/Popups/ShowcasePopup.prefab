@@ -679,6 +679,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: a11e9e3deb953b5438b7eb7ffd478f4f, type: 3}
   - {fileID: 21300000, guid: 56fd9bf54275dd14ab9aabe11f3bba5b, type: 3}
   - {fileID: 21300000, guid: d2fbc5ca0134402419dd29d5a55340cf, type: 2}
+  - {fileID: 21300000, guid: 5d5ffc9a6efb5e54b8d6e6239ce775b3, type: 3}
   _boosterGlow: {fileID: 4347868940422627008}
   _primary: {fileID: 1120164631558378910}
   _secondary: {fileID: 4974367470677664733}

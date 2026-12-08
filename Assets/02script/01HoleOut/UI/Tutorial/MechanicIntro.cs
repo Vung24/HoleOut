@@ -5,12 +5,12 @@ using UnityEngine;
 
 namespace HoleOut.Runtime
 {
-    public enum BlockMechanic { Ice, Axis, Mystery }
+    public enum BlockMechanic { Ice, Axis, Mystery, Layered }
 
     /// <summary>
-    /// Giới thiệu cơ chế khối mới (băng, khóa trục, bí ẩn) theo luồng 2 pha giống <see cref="BoosterIntro"/>
-    /// và <see cref="DragTutorial"/>: bảng mở khóa ShowcasePopup, sau đó phủ tối bàn chơi, làm sáng khối cơ chế
-    /// kèm ngón tay hướng dẫn thao tác và làm nổi kết quả khi cơ chế kích hoạt (băng nứt/tan, khối lộ màu).
+    /// Giới thiệu cơ chế khối mới (băng, khóa trục, bí ẩn, 2 lớp): chờ khối rơi xong và bàn mở thao tác thì hiện bảng mở khóa;
+    /// bấm Tiếp tục thì icon bay từ bảng về khối cơ chế trên bàn, sau đó phủ tối bàn chơi, làm sáng khối cơ chế
+    /// kèm ngón tay hướng dẫn thao tác và làm nổi kết quả khi cơ chế kích hoạt (băng nứt/tan, khối lộ màu, vành vỡ).
     /// Lưu trạng thái đã giới thiệu theo từng cơ chế bằng PlayerPrefs; không biết hay sửa luật chơi.
     /// </summary>
     public sealed class MechanicIntro
@@ -33,7 +33,7 @@ namespace HoleOut.Runtime
             public bool Valid => BlockId >= 0 && (Door.HasValue || (Path != null && Path.Count > 0));
         }
 
-        enum Step { None, Popup, WaitingBoard, Guide, WatchResult }
+        enum Step { None, WaitingBoard, Popup, Guide, WatchResult }
 
         const int IntroVersion = 1;
         const float WatchDuration = 2.0f;
@@ -98,27 +98,29 @@ namespace HoleOut.Runtime
 
         // ───────────── Phát hiện cơ chế trên bàn ─────────────
 
-        /// <summary>Cơ chế mới đầu tiên hiện đang có mặt trên bàn chơi (ưu tiên Băng → Khóa trục → Bí ẩn); null nếu không có.</summary>
+        /// <summary>Cơ chế mới đầu tiên hiện đang có mặt trên bàn chơi (ưu tiên Băng → Khóa trục → 2 lớp → Bí ẩn); null nếu không có.</summary>
         public static BlockMechanic? DetectUnannounced(IReadOnlyList<BlockData> blocks, Func<BlockMechanic, bool> isAnnounced = null)
         {
             if (blocks == null || blocks.Count == 0) return null;
             isAnnounced ??= Announced;
-            bool hasIce = false, hasAxis = false, hasMystery = false;
+            bool hasIce = false, hasAxis = false, hasMystery = false, hasLayered = false;
             for (int i = 0; i < blocks.Count; i++)
             {
                 var b = blocks[i];
                 if (b.Frozen) hasIce = true;
                 if (b.axis != BlockAxis.Free) hasAxis = true;
                 if (b.mystery) hasMystery = true;
+                if (b.Layered) hasLayered = true;
             }
             if (hasIce && !isAnnounced(BlockMechanic.Ice)) return BlockMechanic.Ice;
             if (hasAxis && !isAnnounced(BlockMechanic.Axis)) return BlockMechanic.Axis;
+            if (hasLayered && !isAnnounced(BlockMechanic.Layered)) return BlockMechanic.Layered;
             if (hasMystery && !isAnnounced(BlockMechanic.Mystery)) return BlockMechanic.Mystery;
             return null;
         }
 
         /// <summary>Chọn khối đại diện trên bàn cho cơ chế <paramref name="mechanic"/> để làm nổi trong hướng dẫn.</summary>
-        public static BlockData PickTargetBlock(IReadOnlyList<BlockData> blocks, BlockMechanic mechanic)
+        public static BlockData PickTargetBlock(IReadOnlyList<BlockData> blocks, BlockMechanic mechanic, BlockBoard board = null)
         {
             if (blocks == null) return null;
             BlockData best = null;
@@ -132,10 +134,18 @@ namespace HoleOut.Runtime
                         if (best == null || b.ice < best.ice) best = b;
                         break;
                     case BlockMechanic.Axis:
-                        if (b.axis != BlockAxis.Free) return b;
+                        if (b.axis == BlockAxis.Free) continue;
+                        // Ưu tiên khối khóa trục ra cổng được ngay để phần giới thiệu trượt đúng khối có mũi tên.
+                        if (board == null || BoardReach.ExitPath(b, board.Blocks, board.Gates,
+                                width: board.Width, height: board.Height, blocked: board.BlockedCells).HasValue)
+                            return b;
+                        if (best == null) best = b;
                         break;
                     case BlockMechanic.Mystery:
                         if (b.mystery) return b;
+                        break;
+                    case BlockMechanic.Layered:
+                        if (b.Layered) return b;
                         break;
                 }
             }
@@ -144,7 +154,8 @@ namespace HoleOut.Runtime
 
         // ───────────── Vòng đời trình diễn ─────────────
 
-        public void Begin(GameSimulation sim, GameView view, LevelSolution solution)
+        /// <param name="due">Cơ chế còn được giới thiệu ở màn này (null = mọi cơ chế); cơ chế không còn hợp thì bỏ qua, không đánh dấu đã xem.</param>
+        public void Begin(GameSimulation sim, GameView view, LevelSolution solution, Func<BlockMechanic, bool> due = null)
         {
             End();
             _sim = sim;
@@ -152,18 +163,14 @@ namespace HoleOut.Runtime
             _solution = solution;
             if (sim == null || view == null || !_hud) return;
 
-            var mechanic = DetectUnannounced(sim.Board.Blocks);
+            var mechanic = DetectUnannounced(sim.Board.Blocks, m => Announced(m) || (due != null && !due(m)));
             if (!mechanic.HasValue) return;
-            var target = PickTargetBlock(sim.Board.Blocks, mechanic.Value);
+            var target = PickTargetBlock(sim.Board.Blocks, mechanic.Value, sim.Board);
             if (target == null) return;
 
             _mechanic = mechanic.Value;
             _targetId = target.id;
-            _step = Step.Popup;
-            _hud.ShowMechanicUnlocked(_mechanic, () =>
-            {
-                if (_sim == sim && _step == Step.Popup) _step = Step.WaitingBoard;
-            });
+            _step = Step.WaitingBoard;
         }
 
         /// <summary>Gọi mỗi frame sau khi mô phỏng chạy, trước khi xóa sự kiện.</summary>
@@ -172,12 +179,13 @@ namespace HoleOut.Runtime
             if (_step == Step.None || _step == Step.Popup) return;
             if (_sim == null || _sim.Status != GameStatus.Playing) { End(); return; }
 
-            // Đợi đợt khối rơi xong và bàn mở thao tác để đường chỉ tay khớp vị trí thực tế.
+            // Đợi đợt khối rơi xong và bàn mở thao tác để icon bay đúng chỗ khối và đường chỉ tay khớp vị trí thực tế.
             if (_step == Step.WaitingBoard)
             {
-                if (!inputOpen || blocksDropping) return;
-                RefreshGuide();
-                _step = Step.Guide;
+                if (!inputOpen || blocksDropping || _sim.DraggingBlockId >= 0) return;
+                if (_sim.Board.Find(_targetId) == null) { End(); return; }
+                ShowPopup();
+                return;
             }
 
             if (_step == Step.WatchResult)
@@ -210,7 +218,8 @@ namespace HoleOut.Runtime
             }
 
             _focus.Clear();
-            bool targetShowsGate = _mechanic == BlockMechanic.Axis && _guideBlockId == _targetId && _guideDoor.HasValue;
+            bool targetShowsGate = (_mechanic == BlockMechanic.Axis || _mechanic == BlockMechanic.Layered)
+                && _guideBlockId == _targetId && _guideDoor.HasValue;
             _view.CollectBlockFocus(_targetId, targetShowsGate, _focus);
             if (_guideBlockId >= 0 && _guideBlockId != _targetId)
                 _view.CollectBlockFocus(_guideBlockId, _guideDoor.HasValue, _focus);
@@ -228,6 +237,24 @@ namespace HoleOut.Runtime
                 _focus.Count > 0 ? _capture.Render(_focus) : null,
                 _screen.Count >= 2 ? _screen : null);
             _overlayShown = true;
+        }
+
+        void ShowPopup()
+        {
+            var sim = _sim;
+            _step = Step.Popup;
+            _hud.ShowMechanicUnlocked(_mechanic, TargetScreenPoint, () =>
+            {
+                if (_sim != sim || _step != Step.Popup) return;
+                RefreshGuide();
+                _step = Step.Guide;
+            });
+        }
+
+        Vector2? TargetScreenPoint()
+        {
+            var b = _sim?.Board.Find(_targetId);
+            return b != null && _camera ? DragGuide.BlockCenter(_camera, b) : (Vector2?)null;
         }
 
         /// <summary>Dọn lớp phủ và tài nguyên chụp khi kết thúc hướng dẫn hoặc đổi màn.</summary>
@@ -274,6 +301,16 @@ namespace HoleOut.Runtime
                 {
                     MarkAnnounced(BlockMechanic.Axis);
                     End();
+                    return true;
+                }
+                if (_mechanic == BlockMechanic.Layered && e.Type == GameEventType.BlockPeeled)
+                {
+                    MarkAnnounced(BlockMechanic.Layered);
+                    _watchBlockId = e.Id;
+                    _watchMessage = "Outer layer gone!\nNow take the inner block out!";
+                    _watchLeft = WatchDuration;
+                    _step = Step.WatchResult;
+                    TickWatch(inputOpen);
                     return true;
                 }
                 if (_mechanic == BlockMechanic.Mystery && e.Type == GameEventType.BlockRevealed)
@@ -341,7 +378,7 @@ namespace HoleOut.Runtime
         {
             if (board == null) return new GuideChoice(-1, null, null, false);
 
-            if (mechanic == BlockMechanic.Axis)
+            if (mechanic == BlockMechanic.Axis || mechanic == BlockMechanic.Layered)
             {
                 var target = board.Find(targetId);
                 if (target != null && !target.Frozen && !target.mystery)
@@ -353,12 +390,12 @@ namespace HoleOut.Runtime
                         if (exit.HasValue)
                             return new GuideChoice(target.id, exit.Value.path, exit.Value.door, isMoveToClear: false);
                     }
-                    // Không thoát được ngay: trượt dọc theo trục cho phép tới ô trống xa nhất liền kề.
-                    var slide = FindAxisSlide(target, board);
+                    // Khối khóa trục không thoát được ngay: trượt dọc theo trục cho phép tới ô trống xa nhất liền kề.
+                    var slide = mechanic == BlockMechanic.Axis ? FindAxisSlide(target, board) : null;
                     if (slide != null)
                         return new GuideChoice(target.id, slide, null, isMoveToClear: false);
                 }
-                // Khối khóa trục đang bị chặn hai đầu: hướng dẫn dời/thoát khối cản theo lời giải thực tế.
+                // Khối cơ chế đang bị chặn: hướng dẫn dời/thoát khối cản theo lời giải thực tế.
                 var blocker = PickSolutionOrFallback(board, dockFull, solution);
                 if (blocker.Valid)
                     return new GuideChoice(blocker.BlockId, blocker.Path, blocker.Door, isMoveToClear: true);
@@ -485,6 +522,10 @@ namespace HoleOut.Runtime
                     return horizontal
                         ? "Arrow blocks only slide left and right!"
                         : "Arrow blocks only slide up and down!";
+                case BlockMechanic.Layered:
+                    return isMoveToClear
+                        ? "Layered blocks exit twice.\nMove this block aside to clear its path!"
+                        : "Layered blocks exit twice.\nSend it through its outer color gate!";
                 default:
                     return isMoveToClear
                         ? "Move this block aside to open space around the mystery block!"

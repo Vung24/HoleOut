@@ -28,6 +28,21 @@ namespace HoleOut.Tests
         }
 
         [Test]
+        public void DetectUnannounced_FindsLayeredBlock()
+        {
+            var blocks = new List<BlockData>
+            {
+                new BlockData { id = 1, color = "R", capacity = 4, w = 1, h = 1 },
+                new BlockData { id = 2, color = "B", capacity = 4, w = 1, h = 2, innerColor = "G", innerCapacity = 3 }
+            };
+
+            Assert.AreEqual(BlockMechanic.Layered, MechanicIntro.DetectUnannounced(blocks, _ => false));
+            Assert.AreEqual(2, MechanicIntro.PickTargetBlock(blocks, BlockMechanic.Layered).id);
+            StringAssert.Contains("exit twice", MechanicIntro.GuideMessage(BlockMechanic.Layered, blocks[1], false));
+            Assert.IsNull(MechanicIntro.DetectUnannounced(blocks, _ => true));
+        }
+
+        [Test]
         public void PickTargetBlock_PrefersSmallestIceCounter()
         {
             var blocks = new List<BlockData>
@@ -71,22 +86,29 @@ namespace HoleOut.Tests
         }
 
         [Test]
-        public void Campaign_Level10IsHardWithoutMechanics_AndLevel11IntroducesIce()
+        public void Campaign_Level10IsHardWithoutMechanics_AndMechanicsIntroduceByChapter()
         {
             var campaign = AssetDatabase.LoadAssetAtPath<CampaignSO>("Assets/07data/HoleOutCampaign.asset");
             Assert.IsNotNull(campaign);
-            Assert.GreaterOrEqual(campaign.levels.Count, 15);
+            Assert.GreaterOrEqual(campaign.levels.Count, 25);
 
+            var lv5 = campaign.levels[4];
             var lv9 = campaign.levels[8];
             var lv10 = campaign.levels[9];
             var lv11 = campaign.levels[10];
-            var lv12 = campaign.levels[11];
+            var lv16 = campaign.levels[15];
+            var lv21 = campaign.levels[20];
+            var lv22 = campaign.levels[21];
 
+            Assert.AreEqual("Khó", lv5.targetTier, "Lv5 là mốc Khó đầu tiên.");
             Assert.Less(lv9.data.dockSlots, Dock.MaxSlotsLimit, "Lv9 cần khay < 4 để mở khóa ExtraSlot.");
             Assert.AreEqual("holeout-test-hard-sunset", lv10.data.levelId);
+            Assert.AreEqual("Cực khó", lv10.targetTier, "Lv10 là mốc Cực khó đầu tiên.");
             Assert.IsNull(MechanicIntro.DetectUnannounced(lv10.data.waves[0].blocks, _ => false), "Lv10 chưa có cơ chế khối.");
             Assert.AreEqual(BlockMechanic.Ice, MechanicIntro.DetectUnannounced(lv11.data.waves[0].blocks, _ => false), "Lv11 giới thiệu Băng.");
-            Assert.AreEqual(BlockMechanic.Axis, MechanicIntro.DetectUnannounced(lv12.data.waves[0].blocks, _ => false), "Lv12 giới thiệu Khóa trục.");
+            Assert.AreEqual(BlockMechanic.Axis, MechanicIntro.DetectUnannounced(lv16.data.waves[0].blocks, _ => false), "Lv16 giới thiệu Khóa trục.");
+            Assert.AreEqual(BlockMechanic.Mystery, MechanicIntro.DetectUnannounced(lv21.data.waves[0].blocks, _ => false), "Lv21 giới thiệu Bí ẩn.");
+            Assert.IsTrue(lv22.data.waves[0].blocks.Any(b => b.Layered), "Lv22 giới thiệu khối 2 lớp.");
         }
 
         [Test]
@@ -98,15 +120,12 @@ namespace HoleOut.Tests
 
             var target = MechanicIntro.PickTargetBlock(sim.Board.Blocks, BlockMechanic.Ice);
             Assert.IsNotNull(target);
-            Assert.AreEqual(3, target.id);
-            Assert.AreEqual(3, target.ice);
+            Assert.AreEqual(1, target.ice, "Lv11 chọn khối băng nhỏ nhất (1 lớp) để minh họa tan băng bậc thang 1-2-3.");
 
             var guide = MechanicIntro.PickGuide(BlockMechanic.Ice, target.id, sim.Board, sim.Dock.IsFull, lv11.solution);
             Assert.IsTrue(guide.Valid);
             Assert.IsFalse(guide.IsMoveToClear, "Lv11 phải thoát khối ngay để minh họa phá băng.");
             Assert.IsTrue(guide.Door.HasValue);
-            Assert.AreEqual(0, guide.BlockId);
-            Assert.AreEqual(GateSide.Top, guide.Door.Value);
 
             var guided = sim.Board.Find(guide.BlockId);
             var exit = BoardReach.ExitPath(guided, sim.Board.Blocks, sim.Board.Gates, sim.Board.Width, sim.Board.Height, sim.Board.BlockedCells);
@@ -175,18 +194,22 @@ namespace HoleOut.Tests
         }
 
         [Test]
-        public void Campaign_Level11IceIntro_ThreeExitsThawIceAndPlayContinues()
+        public void Campaign_Level11IceIntro_ThreeExitsThawStaggeredIceAndPlayContinues()
         {
             var campaign = AssetDatabase.LoadAssetAtPath<CampaignSO>("Assets/07data/HoleOutCampaign.asset");
             var lv11 = campaign.levels[10];
             var sim = new GameSimulation(lv11.data, 1);
 
-            Assert.IsFalse(sim.BeginDrag(3), "Khối băng 3 chưa thể kéo lúc đầu.");
+            var frozenIds = sim.Board.Blocks.Where(b => b.Frozen).OrderBy(b => b.ice).Select(b => (b.id, b.ice)).ToList();
+            Assert.AreEqual(3, frozenIds.Count, "Lv11 cần 3 khối băng bậc thang 1-2-3.");
+            foreach (var (id, _) in frozenIds)
+                Assert.IsFalse(sim.BeginDrag(id), $"Khối băng {id} chưa thể kéo lúc đầu.");
+
             Assert.AreEqual(SolutionStepKind.Exit, lv11.solution.steps[0].kind);
             Assert.AreEqual(SolutionStepKind.Exit, lv11.solution.steps[1].kind);
             Assert.AreEqual(SolutionStepKind.Exit, lv11.solution.steps[2].kind);
 
-            // Chạy 3 lượt thoát mở đầu để phá 3 lớp băng.
+            // Chạy 3 lượt thoát mở đầu để phá sạch chuỗi băng 1-2-3.
             for (int i = 0; i < 3; i++)
             {
                 var st = lv11.solution.steps[i];
@@ -195,30 +218,35 @@ namespace HoleOut.Tests
                 foreach (var p in st.path)
                 {
                     TestLevels.DragAlong(sim, b.id, (p.x, p.y));
+                    // Luật hút cổng: tới ô khớp cổng cùng màu ở cuối đường là khối bay ra luôn.
+                    if (sim.Board.Find(b.id) == null) break;
                     Assert.AreEqual(p.x, b.gx, "Khối phải kéo tới đúng cột trong lời giải.");
                     Assert.AreEqual(p.y, b.gy, "Khối phải kéo tới đúng hàng trong lời giải.");
                 }
-                Assert.IsTrue(TestLevels.ExitThrough(sim, b.id, st.door), $"Bước thoát {i} khối {b.id} thất bại.");
-                Assert.AreEqual(2 - i, sim.Board.Find(3).ice);
+                bool exited = sim.Board.Find(b.id) == null || TestLevels.ExitThrough(sim, b.id, st.door);
+                Assert.IsTrue(exited, $"Bước thoát {i} khối {b.id} thất bại.");
             }
 
-            Assert.IsFalse(sim.Board.Find(3).Frozen, "Sau 3 lượt thoát khối băng phải tan.");
-            Assert.IsTrue(sim.BeginDrag(3), "Khối sau khi tan băng phải kéo được.");
-            sim.CancelDrag();
-            Assert.IsTrue(BoardReach.CanExit(sim.Board.Find(3), sim.Board.Blocks, sim.Board.Gates,
-                sim.Board.Width, sim.Board.Height, sim.Board.BlockedCells), "Khối băng vừa tan phải ra được cổng.");
+            foreach (var (id, _) in frozenIds)
+            {
+                var b = sim.Board.Find(id);
+                if (b == null) continue; // Đã được thoát sau khi tan băng ở bước 2/3.
+                Assert.IsFalse(b.Frozen, $"Sau 3 lượt thoát khối băng {id} phải tan.");
+                Assert.IsTrue(sim.BeginDrag(id), $"Khối {id} sau khi tan băng phải kéo được.");
+                sim.CancelDrag();
+            }
         }
 
         [Test]
-        public void Campaign_Level12AxisIntro_SlidesAlongAxisIntoGate()
+        public void Campaign_Level16AxisIntro_SlidesAlongAxisIntoGate()
         {
             var campaign = AssetDatabase.LoadAssetAtPath<CampaignSO>("Assets/07data/HoleOutCampaign.asset");
-            var lv12 = campaign.levels[11];
-            var sim = new GameSimulation(lv12.data, 1);
+            var lv16 = campaign.levels[15];
+            var sim = new GameSimulation(lv16.data, 1);
             var target = MechanicIntro.PickTargetBlock(sim.Board.Blocks, BlockMechanic.Axis);
             Assert.IsNotNull(target);
 
-            var guide = MechanicIntro.PickGuide(BlockMechanic.Axis, target.id, sim.Board, sim.Dock.IsFull, lv12.solution);
+            var guide = MechanicIntro.PickGuide(BlockMechanic.Axis, target.id, sim.Board, sim.Dock.IsFull, lv16.solution);
             Assert.IsTrue(guide.Valid);
             Assert.AreEqual(target.id, guide.BlockId);
             Assert.IsTrue(guide.Door.HasValue);
@@ -248,7 +276,6 @@ namespace HoleOut.Tests
             Assert.AreEqual(BlockMechanic.Mystery, MechanicIntro.DetectUnannounced(s21.Board.Blocks, _ => false));
             var target21 = MechanicIntro.PickTargetBlock(s21.Board.Blocks, BlockMechanic.Mystery);
             Assert.IsNotNull(target21);
-            Assert.AreEqual(8, target21.id);
             var guide = MechanicIntro.PickGuide(BlockMechanic.Mystery, target21.id, s21.Board, s21.Dock.IsFull, lv21.solution);
             Assert.IsTrue(guide.Valid && guide.Door.HasValue && !guide.IsMoveToClear);
             s21.ClearEvents();
@@ -278,29 +305,51 @@ namespace HoleOut.Tests
         }
 
         [Test]
+        public void Campaign_LayeredLevels_StartAtLevel22_AndCoverLateChapters()
+        {
+            var campaign = AssetDatabase.LoadAssetAtPath<CampaignSO>("Assets/07data/HoleOutCampaign.asset");
+            int layeredLevels = 0;
+            for (int i = 0; i < campaign.levels.Count; i++)
+            {
+                bool hasLayered = campaign.levels[i].data.waves.Any(w => w.blocks.Any(b => b.Layered));
+                if (i < 21) Assert.IsFalse(hasLayered, $"L{i + 1} chưa nên dùng khối 2 lớp trước Lv22.");
+                if (hasLayered) layeredLevels++;
+            }
+            Assert.GreaterOrEqual(layeredLevels, 6);
+        }
+
+        [Test]
         public void Campaign_AllLevels_HaveVariedDifficultyAppropriateTimeLimits()
         {
             var campaign = AssetDatabase.LoadAssetAtPath<CampaignSO>("Assets/07data/HoleOutCampaign.asset");
             Assert.AreEqual(30, campaign.levels.Count);
             foreach (var level in campaign.levels)
-                Assert.That(level.timeLimit, Is.InRange(60f, 210f), $"{level.name} timeLimit ngoài khoảng hợp lý.");
+                Assert.That(level.timeLimit, Is.InRange(85f, 190f), $"{level.name} timeLimit ngoài khoảng hợp lý.");
 
-            Assert.AreEqual(60f, campaign.levels[0].timeLimit, "Lv1 nên ngắn gọn 60 giây.");
+            Assert.AreEqual(120f, campaign.levels[0].timeLimit, "Lv1 cần quỹ 120s (60s + 60s đệm làm quen).");
+            Assert.AreEqual("Khó", campaign.levels[4].targetTier, "Lv5 là mốc Khó đầu tiên.");
+            Assert.LessOrEqual(campaign.levels[4].timeLimit, 100f, "Lv5 cần bắt đầu siết thời gian vừa đủ.");
+            foreach (int idx in new[] { 9, 19, 29 })
+            {
+                Assert.AreEqual("Cực khó", campaign.levels[idx].targetTier, $"L{idx + 1} phải là mốc Cực khó.");
+                Assert.LessOrEqual(campaign.levels[idx].timeLimit, 115f, $"L{idx + 1} cần siết thời gian căng nhất.");
+            }
+
             int distinct = campaign.levels.Select(l => Mathf.RoundToInt(l.timeLimit)).Distinct().Count();
             Assert.GreaterOrEqual(distinct, 6, "Thời gian giữa các màn cần đa dạng theo độ khó và quy mô màn.");
 
-            // Màn nghỉ ngay sau màn Khó/Rất khó cần quỹ thời gian rộng rãi để người chơi không bị áp lực.
+            // Màn nghỉ ngay sau màn Khó/Cực khó cần quỹ thời gian rộng rãi (cộng đệm +60s) để người chơi xả hơi.
             for (int i = 1; i < campaign.levels.Count; i++)
             {
                 string prevTier = campaign.levels[i - 1].targetTier;
-                if (prevTier == "Khó" || prevTier == "Rất khó")
-                    Assert.GreaterOrEqual(campaign.levels[i].timeLimit, 140f,
-                        $"L{i + 1} ({campaign.levels[i].name}) nằm sau màn {prevTier} cần quỹ thời gian thoải mái >= 140s.");
+                if (prevTier == "Khó" || prevTier == "Cực khó")
+                    Assert.GreaterOrEqual(campaign.levels[i].timeLimit, 145f,
+                        $"L{i + 1} ({campaign.levels[i].name}) nằm sau màn {prevTier} cần quỹ thời gian thoải mái >= 145s.");
             }
 
             float easyAvg = campaign.levels.Where(l => l.targetTier == "Dễ").Average(l => l.timeLimit);
-            float hardAvg = campaign.levels.Where(l => l.targetTier == "Khó" || l.targetTier == "Rất khó").Average(l => l.timeLimit);
-            Assert.Greater(hardAvg, easyAvg, "Màn Khó/Rất khó (nhiều khối/đợt hơn) cần quỹ thời gian lớn hơn màn Dễ.");
+            float hardAvg = campaign.levels.Where(l => l.targetTier == "Khó" || l.targetTier == "Cực khó").Average(l => l.timeLimit);
+            Assert.Greater(easyAvg, hardAvg, "Màn Dễ (+60s đệm) phải thoáng giờ hơn màn Khó/Cực khó.");
         }
     }
 }

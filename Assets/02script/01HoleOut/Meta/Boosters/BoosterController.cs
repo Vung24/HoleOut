@@ -73,13 +73,14 @@ namespace HoleOut.Runtime
 
         /// <summary>
         /// Booster đã mở khóa nhưng chưa hoàn tất dùng thử; ưu tiên booster mở sớm nhất.
+        /// Chỉ giới thiệu trong <paramref name="introWindow"/> màn tính từ màn mở khóa; màn xa hơn thì booster vẫn dùng được nhưng không hiện giới thiệu.
         /// </summary>
-        public BoosterType? TakeUnlock()
+        public BoosterType? TakeUnlock(int introWindow = int.MaxValue)
         {
             BoosterSettings next = null;
             foreach (var s in _settings)
             {
-                if (s.unlockLevel > _levelNumber || BoosterInventory.Announced(s.type)) continue;
+                if (s.unlockLevel > _levelNumber || _levelNumber - s.unlockLevel >= introWindow || BoosterInventory.Announced(s.type)) continue;
                 if (next == null || s.unlockLevel == _levelNumber ||
                     (next.unlockLevel != _levelNumber && s.unlockLevel < next.unlockLevel)) next = s;
             }

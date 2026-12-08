@@ -21,7 +21,7 @@ namespace HoleOut.Runtime
         [SerializeField] RectTransform _rewardCoins;
         [Tooltip("Icon booster (không nền) theo thứ tự BoosterType: Lift, ExtraSlot, Magnet.")]
         [SerializeField] Sprite[] _boosterArt = Array.Empty<Sprite>();
-        [Tooltip("Icon cơ chế khối theo thứ tự BlockMechanic: Ice, Axis, Mystery.")]
+        [Tooltip("Icon cơ chế khối theo thứ tự BlockMechanic: Ice, Axis, Mystery, Layered.")]
         [SerializeField] Sprite[] _mechanicArt = Array.Empty<Sprite>();
         [Tooltip("Hiệu ứng sáng phía sau icon, chỉ bật ở bảng mở khóa booster hoặc cơ chế mới.")]
         [SerializeField] GameObject _boosterGlow;
@@ -83,15 +83,15 @@ namespace HoleOut.Runtime
             if (_boosterGlow) _boosterGlow.SetActive(art);
         }
 
-        /// <summary>Bảng giới thiệu cơ chế khối mới; bấm Tiếp tục thì đóng bảng và gọi <paramref name="onContinue"/>.</summary>
-        public void ShowMechanicUnlocked(BlockMechanic mechanic, Action onContinue)
+        /// <param name="onContinue">Gọi khi bấm Tiếp tục, trước khi bảng đóng, kèm hình icon (null nếu thiếu) để làm bản sao bay về khối.</param>
+        public void ShowMechanicUnlocked(BlockMechanic mechanic, Action<RectTransform> onContinue)
         {
             int i = (int)mechanic;
             var art = i >= 0 && i < _mechanicArt.Length ? _mechanicArt[i] : null;
             Show(MechanicName(mechanic), art, null, "New Feature Unlocked!", MechanicUse(mechanic), "Continue", () =>
             {
+                onContinue?.Invoke(_art.gameObject.activeSelf ? (RectTransform)_art.transform : null);
                 Hide();
-                onContinue?.Invoke();
             }, null, null);
             if (_boosterGlow) _boosterGlow.SetActive(art);
         }
@@ -151,6 +151,7 @@ namespace HoleOut.Runtime
         {
             BlockMechanic.Ice => "Frozen Block",
             BlockMechanic.Axis => "Arrow Block",
+            BlockMechanic.Layered => "Layered Block",
             _ => "Mystery Block"
         };
 
@@ -158,6 +159,7 @@ namespace HoleOut.Runtime
         {
             BlockMechanic.Ice => "Exit other blocks to crack and melt the ice",
             BlockMechanic.Axis => "Slides only along the direction of its arrows",
+            BlockMechanic.Layered => "Exits twice: outer color first, then the inner color",
             _ => "Clear space around it to reveal its color"
         };
     }

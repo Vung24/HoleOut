@@ -48,6 +48,8 @@ namespace HoleOut.Runtime
         [Min(0.05f)] [SerializeField] float arriveTime = 0.55f;
         [Tooltip("Cỡ icon khi chạm nút, so với chiều rộng mặt nút.")]
         [SerializeField] float arriveFill = 0.65f;
+        [Tooltip("Cỡ icon cơ chế mới khi chạm khối trên bàn, theo phần chiều rộng màn hình.")]
+        [SerializeField] float pointArriveWidth = 0.12f;
 
         [Header("VFX mở thêm ô khay")]
         [SerializeField] Sprite impactRing, impactGlow, impactSpark;
@@ -112,23 +114,50 @@ namespace HoleOut.Runtime
         /// </summary>
         public IEnumerator Arrive(RectTransform art, RectTransform face, RectTransform layer, Action landed)
         {
-            if (!art || !face || !layer) { landed(); yield break; }
+            if (!face) { landed(); return Empty(); }
+            return Fly(art, layer, () => face ? face.position : (Vector3?)null,
+                () => face.rect.width * face.lossyScale.x * arriveFill, landed);
+        }
+
+        /// <summary>
+        /// Icon cơ chế mới bay từ hình trên popup tới khối trên bàn (<paramref name="target"/>: pixel màn hình, gọi mỗi frame),
+        /// chạm đích thì gọi <paramref name="landed"/>. Mất mục tiêu thì icon bay tới điểm cuối đã biết.
+        /// </summary>
+        public IEnumerator ArriveAt(RectTransform art, Func<Vector2?> target, RectTransform layer, Action landed)
+        {
+            Vector3? last = null;
+            Vector3? End()
+            {
+                var p = target?.Invoke();
+                if (p.HasValue) last = new Vector3(p.Value.x, p.Value.y, layer ? layer.position.z : 0);
+                return last;
+            }
+            if (End() == null) { landed(); return Empty(); }
+            return Fly(art, layer, End, () => pointArriveWidth * Screen.width, landed);
+        }
+
+        static IEnumerator Empty() { yield break; }
+
+        IEnumerator Fly(RectTransform art, RectTransform layer, Func<Vector3?> end, Func<float> endWidth, Action landed)
+        {
+            if (!art || !layer || end() == null) { landed(); yield break; }
             var clone = UnityEngine.Object.Instantiate(art, layer, true);
             clone.SetAsLastSibling();
             foreach (var g in clone.GetComponentsInChildren<UnityEngine.UI.Graphic>()) g.raycastTarget = false;
             Vector3 start = clone.position, baseScale = clone.localScale;
             float startWidth = clone.rect.width * clone.lossyScale.x;
+            Vector3 stop = end() ?? start;
             yield return null;
 
             for (float t = 0; t < arriveTime; t += Time.unscaledDeltaTime)
             {
-                if (!clone || !face) break;
+                if (!clone) break;
+                stop = end() ?? stop;
                 float k = t / arriveTime, e = k * k * (3 - 2 * k), u = 1 - e;
-                Vector3 end = face.position;
-                Vector3 control = (start + end) * 0.5f + Vector3.up * (arc * Screen.height);
-                clone.position = u * u * start + 2 * u * e * control + e * e * end;
-                float endScale = startWidth > 0 ? face.rect.width * face.lossyScale.x * arriveFill / startWidth : 1;
-                // Phồng nhẹ lúc rời popup rồi thu dần về cỡ icon trên nút.
+                Vector3 control = (start + stop) * 0.5f + Vector3.up * (arc * Screen.height);
+                clone.position = u * u * start + 2 * u * e * control + e * e * stop;
+                float endScale = startWidth > 0 ? endWidth() / startWidth : 1;
+                // Phồng nhẹ lúc rời popup rồi thu dần về cỡ ở đích.
                 float lift = 1 + 0.15f * Mathf.Sin(Mathf.Min(1, k * 2) * Mathf.PI);
                 clone.localScale = baseScale * Mathf.Lerp(1, endScale, e) * lift;
                 yield return null;

@@ -65,6 +65,8 @@ namespace HoleOut.Runtime
         [SerializeField] string tutorialFocusLayer = "TutorialFocus";
         [Tooltip("Số màn đầu có gợi ý tay kéo khi người chơi không chạm bàn.")]
         [SerializeField, Min(0)] int idleHintLevels = 3;
+        [Tooltip("Số màn tính từ màn mở khóa booster / màn đầu có cơ chế mà vẫn hiện giới thiệu; tới màn sau đó thì bỏ qua giới thiệu.")]
+        [SerializeField, Min(1)] int introLevelWindow = 2;
         [Tooltip("Số giây không chạm bàn trước khi hiện gợi ý tay kéo.")]
         [SerializeField, Min(0.5f)] float idleHintDelay = 5f;
         [Tooltip("Giới hạn thời gian mặc định của màn (giây) khi màn không đặt riêng; 0 = không giới hạn.")]
@@ -87,6 +89,8 @@ namespace HoleOut.Runtime
         CameraFitter _cameraFitter;
         int _levelIndex;
         int _runId;
+        // Màn (đếm từ 1) đầu tiên trong danh sách có từng cơ chế khối: chỉ giới thiệu cơ chế quanh màn này.
+        readonly Dictionary<BlockMechanic, int> _mechanicIntroLevel = new Dictionary<BlockMechanic, int>();
         // Đợt chờ báo khi khối đã rơi xong lên bàn; 0 = không có.
         int _waveToAnnounce;
         LevelOutcome _outcome;
@@ -216,6 +220,7 @@ namespace HoleOut.Runtime
         {
             _levelIndex = ((index % levels.Count) + levels.Count) % levels.Count;
             StopAutoSolve();
+            if (_mechanicIntroLevel.Count == 0) FindMechanicIntroLevels();
             _runId++;
             _input.Reset();
             var level = levels[_levelIndex];
@@ -258,9 +263,9 @@ namespace HoleOut.Runtime
             // Màn mở khóa booster: bảng giới thiệu, icon bay về thanh, rồi chỉ người chơi bấm dùng thử.
             _boosterIntro.End();
             _mechanicIntro.End();
-            var unlocked = _boosters.TakeUnlock();
+            var unlocked = _boosters.TakeUnlock(introLevelWindow);
             if (unlocked.HasValue) _boosterIntro.Begin(unlocked.Value, _sim);
-            else if (!_tutorial.Active) _mechanicIntro.Begin(_sim, _view, level.solution);
+            else if (!_tutorial.Active) _mechanicIntro.Begin(_sim, _view, level.solution, MechanicIntroDue);
             _sim.WaveDelay = waveDelay;
             _waveToAnnounce = 1;
             UpdateHud();
@@ -271,6 +276,29 @@ namespace HoleOut.Runtime
         void AnnounceWave(int wave)
         {
             int total = _sim.Board.WaveTotal;
+        /// <summary>Cơ chế chỉ được giới thiệu từ màn đầu tiên có nó tới hết <see cref="introLevelWindow"/> màn; nhảy tới màn xa hơn thì bỏ qua.</summary>
+        bool MechanicIntroDue(BlockMechanic mechanic)
+        {
+            int level = _levelIndex + 1;
+            return _mechanicIntroLevel.TryGetValue(mechanic, out int first) && level >= first && level - first < introLevelWindow;
+        }
+
+        void FindMechanicIntroLevels()
+        {
+            _mechanicIntroLevel.Clear();
+            var blocks = new List<BlockData>();
+            for (int i = 0; i < levels.Count; i++)
+            {
+                if (!levels[i] || levels[i].data == null) continue;
+                blocks.Clear();
+                foreach (var wave in levels[i].data.waves) blocks.AddRange(wave.blocks);
+                // Dùng chung luật phát hiện của phần giới thiệu, coi các cơ chế đã gặp ở màn trước là đã biết.
+                BlockMechanic? m;
+                while ((m = MechanicIntro.DetectUnannounced(blocks, x => _mechanicIntroLevel.ContainsKey(x))).HasValue)
+                    _mechanicIntroLevel[m.Value] = i + 1;
+            }
+        }
+
             if (total > 1) _hud.ShowNotice($"Wave {wave}/{total}");
         }
 

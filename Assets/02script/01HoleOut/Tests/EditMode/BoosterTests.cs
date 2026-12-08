@@ -114,6 +114,39 @@ namespace HoleOut.Tests
             }
         }
 
+        [TestCase(6, BoosterType.Magnet)]
+        [TestCase(7, BoosterType.Lift)]
+        [TestCase(8, BoosterType.Lift)]
+        [TestCase(10, BoosterType.ExtraSlot)]
+        [TestCase(11, null)]
+        [TestCase(25, null)]
+        public void Intro_SkippedPastWindow(int level, BoosterType? expected)
+        {
+            var keys = System.Enum.GetValues(typeof(BoosterType)).Cast<BoosterType>()
+                .SelectMany(t => new[] { "HoleOut.Booster." + t, "HoleOut.BoosterAnnounced." + t }).ToArray();
+            var saved = keys.ToDictionary(k => k, k => (exists: PlayerPrefs.HasKey(k), value: PlayerPrefs.GetInt(k)));
+            try
+            {
+                foreach (BoosterType type in System.Enum.GetValues(typeof(BoosterType))) BoosterInventory.ResetIntro(type);
+                var settings = new List<BoosterSettings>
+                {
+                    new BoosterSettings(BoosterType.Magnet, 5, 2),
+                    new BoosterSettings(BoosterType.Lift, 7, 2),
+                    new BoosterSettings(BoosterType.ExtraSlot, 9, 2)
+                };
+                var controller = new BoosterController(settings, null, null, null, -1);
+                controller.Bind(null, null, level);
+                Assert.AreEqual(expected, controller.TakeUnlock(2));
+            }
+            finally
+            {
+                foreach (var k in keys)
+                    if (saved[k].exists) PlayerPrefs.SetInt(k, saved[k].value);
+                    else PlayerPrefs.DeleteKey(k);
+                PlayerPrefs.Save();
+            }
+        }
+
         [Test]
         public void Lift_RefusesMysteryBlock_FullDock_AndMissingGate()
         {

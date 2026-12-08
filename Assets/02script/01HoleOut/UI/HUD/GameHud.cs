@@ -183,11 +183,21 @@ namespace HoleOut.Runtime
             }));
         }
 
-        /// <summary>Bảng giới thiệu cơ chế khối mới; bấm Tiếp tục thì gọi <paramref name="onContinue"/>.</summary>
-        public void ShowMechanicUnlocked(BlockMechanic mechanic, Action onContinue)
+        /// <summary>
+        /// Bảng giới thiệu cơ chế khối mới; bấm Tiếp tục thì icon bay tới khối trên bàn (<paramref name="target"/>: pixel màn hình),
+        /// lóe một nhịp ở đó rồi gọi <paramref name="landed"/>.
+        /// </summary>
+        public void ShowMechanicUnlocked(BlockMechanic mechanic, Func<Vector2?> target, Action landed)
         {
             _settingsView.Hide();
-            _showcase.Use(p => p.ShowMechanicUnlocked(mechanic, onContinue));
+            var layer = _safe ? _safe : transform as RectTransform;
+            _showcase.Use(p => p.ShowMechanicUnlocked(mechanic, art =>
+                StartCoroutine(_boosterFly.ArriveAt(art, target, layer, () =>
+                {
+                    var point = target?.Invoke();
+                    if (point.HasValue) StartCoroutine(_boosterFly.PlayImpact(layer, point.Value));
+                    landed?.Invoke();
+                }))));
         }
 
         /// <summary>Vẽ nút booster nổi trên lớp tối của hướng dẫn.</summary>

@@ -35,23 +35,29 @@ namespace HoleOut.EditorTools
             const string axisPath = "Assets/04art/UI/Gameplay/Mechanics/IconMechanicAxis.png";
             const string icePath = "Assets/04art/UI/Gameplay/IconMechanicIce.png";
             const string mysteryPath = "Assets/04art/Shared/Sprites/hidden_new feature.asset";
+            const string layeredPath = "Assets/04art/UI/Gameplay/Mechanics/IconMechanicLayered.png";
             const string popupPath = "Assets/03prefab/UI/Popups/ShowcasePopup.prefab";
 
-            if (AssetImporter.GetAtPath(axisPath) is TextureImporter importer &&
-                (importer.textureType != TextureImporterType.Sprite || importer.spriteImportMode != SpriteImportMode.Single))
+            foreach (var path in new[] { axisPath, layeredPath })
             {
-                importer.textureType = TextureImporterType.Sprite;
-                importer.spriteImportMode = SpriteImportMode.Single;
-                importer.alphaIsTransparency = true;
-                importer.mipmapEnabled = false;
-                importer.SaveAndReimport();
+                if (AssetImporter.GetAtPath(path) is TextureImporter importer &&
+                    (importer.textureType != TextureImporterType.Sprite || importer.spriteImportMode != SpriteImportMode.Single))
+                {
+                    importer.textureType = TextureImporterType.Sprite;
+                    importer.spriteImportMode = SpriteImportMode.Single;
+                    importer.alphaIsTransparency = true;
+                    importer.mipmapEnabled = false;
+                    importer.SaveAndReimport();
+                }
             }
 
+            // Theo thứ tự BlockMechanic: Ice, Axis, Mystery, Layered.
             var sprites = new[]
             {
                 AssetDatabase.LoadAssetAtPath<Sprite>(icePath),
                 AssetDatabase.LoadAssetAtPath<Sprite>(axisPath),
                 AssetDatabase.LoadAssetAtPath<Sprite>(mysteryPath),
+                AssetDatabase.LoadAssetAtPath<Sprite>(layeredPath),
             };
             var root = PrefabUtility.LoadPrefabContents(popupPath);
             if (!root) { Debug.LogError($"[HoleOut] Không tìm thấy {popupPath}."); return; }
@@ -65,7 +71,7 @@ namespace HoleOut.EditorTools
                 for (int i = 0; i < sprites.Length; i++) prop.GetArrayElementAtIndex(i).objectReferenceValue = sprites[i];
                 so.ApplyModifiedPropertiesWithoutUndo();
                 PrefabUtility.SaveAsPrefabAsset(root, popupPath);
-                Debug.Log($"[HoleOut] Đã gắn icon cơ chế vào ShowcasePopup: Ice={sprites[0] != null}, Axis={sprites[1] != null}, Mystery={sprites[2] != null}.");
+                Debug.Log($"[HoleOut] Đã gắn icon cơ chế vào ShowcasePopup: Ice={sprites[0] != null}, Axis={sprites[1] != null}, Mystery={sprites[2] != null}, Layered={sprites[3] != null}.");
             }
             finally { PrefabUtility.UnloadPrefabContents(root); }
         }
