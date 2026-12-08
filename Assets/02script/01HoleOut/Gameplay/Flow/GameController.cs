@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using HoleOut.Core;
 using Unity.Profiling;
 using UnityEngine;
@@ -110,7 +110,7 @@ namespace HoleOut.Runtime
 
         void Awake()
         {
-            if (visuals == null) { Debug.LogError("[HoleOut] Chưa gán HoleOutVisualsSO (Tools/HoleOut/Build Visuals)."); enabled = false; return; }
+            if (visuals == null) { Debug.LogError("[HoleOut] Chưa gán VisualsSO (Tools/HoleOut/Build Visuals)."); enabled = false; return; }
             if (!viewCamera || !_hud)
             {
                 Debug.LogError("[HoleOut] Chưa gán camera hoặc HUD cho controller.", this);
@@ -276,10 +276,6 @@ namespace HoleOut.Runtime
             _cameraFitter.Fit(_view, cameraPitch, screenLayout);
         }
 
-        /// <summary>Màn nhiều đợt: báo số đợt sau khi khối của đợt đó rơi xong lên bàn.</summary>
-        void AnnounceWave(int wave)
-        {
-            int total = _sim.Board.WaveTotal;
         /// <summary>Cơ chế chỉ được giới thiệu từ màn đầu tiên có nó tới hết <see cref="introLevelWindow"/> màn; nhảy tới màn xa hơn thì bỏ qua.</summary>
         bool MechanicIntroDue(BlockMechanic mechanic)
         {
@@ -303,6 +299,10 @@ namespace HoleOut.Runtime
             }
         }
 
+        /// <summary>Màn nhiều đợt: báo số đợt sau khi khối của đợt đó rơi xong lên bàn.</summary>
+        void AnnounceWave(int wave)
+        {
+            int total = _sim.Board.WaveTotal;
             if (total > 1) _hud.ShowNotice($"Wave {wave}/{total}");
         }
 
@@ -319,6 +319,7 @@ namespace HoleOut.Runtime
             // Duyệt theo chỉ số: foreach trên IReadOnlyList đóng hộp enumerator mỗi frame.
             for (int i = 0; i < events.Count; i++)
             {
+                var e = events[i];
                 if (e.Type == GameEventType.WaveSpawned) _waveToAnnounce = e.Value;
                 else if (e.Type == GameEventType.HoleClosing && praise) praise.Show();
             }
@@ -355,7 +356,6 @@ namespace HoleOut.Runtime
             _boosters.Refresh();
             _hud.SetTime(_timer.Remaining, _timer.Enabled);
             if (_sim.Status == GameStatus.Won && !_hud.PanelVisible)
-                var e = events[i];
             {
                 if (_wonAt < 0)
                 {
@@ -373,6 +373,25 @@ namespace HoleOut.Runtime
                 _hud.ShowJammed(_sim.Dock.CanAddSlot, DockColors());
             else if (_timer.Expired && _sim.Status == GameStatus.Playing && !_hud.PanelVisible && _outcome.TryRecordJam())
                 _hud.ShowTimeUp(Mathf.RoundToInt(extraTimeSeconds), _timer.CanExtend);
+        }
+
+        /// <summary>Màu hố đang chiếm từng chỗ trên khay (gồm hố đang bay tới); chỗ trống là <see cref="Color.clear"/>.</summary>
+        Color[] DockColors()
+        {
+            var dock = _sim.Dock;
+            var colors = new Color[dock.SlotCount];
+            void Fill(System.Collections.Generic.List<Hole> holes)
+            {
+                foreach (var hole in holes)
+                {
+                    if (hole.SlotIndex < 0 || hole.SlotIndex >= colors.Length) continue;
+                    var visual = _activeVisuals ? _activeVisuals.Get(hole.Color) : null;
+                    colors[hole.SlotIndex] = visual != null ? visual.color : Color.white;
+                }
+            }
+            Fill(dock.Docked);
+            Fill(dock.Flying);
+            return colors;
         }
 
         /// <summary>Kết thúc màn theo hướng thắng ngay (dùng cho bảng công cụ kiểm thử).</summary>
@@ -403,6 +422,24 @@ namespace HoleOut.Runtime
             return true;
         }
 
+        /// <summary>Chơi lại màn hiện tại từ đầu rồi tự kéo theo lời giải lưu trong màn (dùng cho bảng công cụ kiểm thử).</summary>
+        public bool AutoSolve(float cellSeconds)
+        {
+            var solution = CurrentLevel ? CurrentLevel.solution : null;
+            if (solution == null || !solution.HasSteps) { Debug.LogWarning("[Solve] Màn này chưa có lời giải."); return false; }
+            LoadLevel(_levelIndex);
+            CancelOverlays();
+            _autoSolve = StartCoroutine(SolutionPlayback.Play(_sim, solution, () => _boosters.BoardInputOpen, cellSeconds));
+            return true;
+        }
+
+        void StopAutoSolve()
+        {
+            if (_autoSolve != null) StopCoroutine(_autoSolve);
+            _autoSolve = null;
+            _sim?.CancelDrag();
+        }
+
         /// <summary>Thu hồi thao tác và hướng dẫn trước khi công cụ kiểm thử chuyển màn sang kết quả.</summary>
         void CancelOverlays()
         {
@@ -412,25 +449,6 @@ namespace HoleOut.Runtime
             _mechanicIntro.End();
             _boosterIntro.End();
             _idleHint.End();
-        /// <summary>Màu hố đang chiếm từng chỗ trên khay (gồm hố đang bay tới); chỗ trống là <see cref="Color.clear"/>.</summary>
-        Color[] DockColors()
-        {
-            var dock = _sim.Dock;
-            var colors = new Color[dock.SlotCount];
-            void Fill(System.Collections.Generic.List<Hole> holes)
-            {
-                foreach (var hole in holes)
-                {
-                    if (hole.SlotIndex < 0 || hole.SlotIndex >= colors.Length) continue;
-                    var visual = _activeVisuals ? _activeVisuals.Get(hole.Color) : null;
-                    colors[hole.SlotIndex] = visual != null ? visual.color : Color.white;
-                }
-            }
-            Fill(dock.Docked);
-            Fill(dock.Flying);
-            return colors;
-        }
-
             _hud.HidePanel();
         }
 
@@ -455,24 +473,6 @@ namespace HoleOut.Runtime
         }
 
         void OnApplicationFocus(bool focus)
-        /// <summary>Chơi lại màn hiện tại từ đầu rồi tự kéo theo lời giải lưu trong màn (dùng cho bảng công cụ kiểm thử).</summary>
-        public bool AutoSolve(float cellSeconds)
-        {
-            var solution = CurrentLevel ? CurrentLevel.solution : null;
-            if (solution == null || !solution.HasSteps) { Debug.LogWarning("[Solve] Màn này chưa có lời giải."); return false; }
-            LoadLevel(_levelIndex);
-            CancelOverlays();
-            _autoSolve = StartCoroutine(SolutionPlayback.Play(_sim, solution, () => _boosters.BoardInputOpen, cellSeconds));
-            return true;
-        }
-
-        void StopAutoSolve()
-        {
-            if (_autoSolve != null) StopCoroutine(_autoSolve);
-            _autoSolve = null;
-            _sim?.CancelDrag();
-        }
-
         {
             if (!focus && _input != null && _input.IsPressing) { _input.Cancel(_sim); _boosters.CancelPending(); }
         }
