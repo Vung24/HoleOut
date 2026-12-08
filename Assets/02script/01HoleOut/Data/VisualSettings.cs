@@ -78,6 +78,8 @@ namespace HoleOut.Runtime
         public int AgentPrewarm => _source.agentPrewarm;
         public TrayRig TrayPrefab => _source.pictureTrayPrefab;
         public bool ShowTrayFill => _source.showPictureTrayFill;
+        public float TrayMargin => _source.pictureTrayMargin;
+        public Mesh CellMesh => _source.pictureCellMesh;
         public float CellFill => _source.pictureCellFill;
         public float CellHeight => _source.pictureCellHeight;
         public float CellDepthRatio => _source.pictureCellDepthRatio;

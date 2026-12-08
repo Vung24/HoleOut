@@ -60,7 +60,7 @@ namespace HoleOut.Runtime
             public float Delay, Run, Hold, Sway, Phase;
         }
 
-        static readonly Quaternion FaceCamera = Quaternion.Euler(0, 180, 0);
+        static Quaternion FaceCamera => BoardSpace.FaceCamera;
 
         readonly IntroSettings _s;
         readonly float _cell;
@@ -151,11 +151,11 @@ namespace HoleOut.Runtime
             }
 
             u -= a.Run;
-            var arrive = PathAt(a, 1) - PathAt(a, 0.97f);
-            arrive.y = 0;
-            var arriveRot = arrive.sqrMagnitude > 1e-8f ? Quaternion.LookRotation(arrive) : FaceCamera;
             if (u < a.Hold)
             {
+                var arrive = PathAt(a, 1) - PathAt(a, 0.97f);
+                arrive.y = 0;
+                var arriveRot = arrive.sqrMagnitude > 1e-8f ? Quaternion.LookRotation(arrive) : FaceCamera;
                 // Đứng chen tại ô, quay dần về phía camera.
                 float k = a.Hold > 0 ? u / a.Hold : 1;
                 pose.Phase = Phase.Holding;
@@ -172,7 +172,6 @@ namespace HoleOut.Runtime
                 pose.Seat = OutBack(k);
                 float press = Mathf.Sin(k * Mathf.PI);
                 pose.Squash = new Vector3(1 + 0.08f * press, 1 - 0.2f * press, 1 + 0.08f * press);
-                return pose;
             }
             return pose;
         }
@@ -187,11 +186,7 @@ namespace HoleOut.Runtime
             return 0.35f * k + 0.65f * (1 - inv * inv * inv);
         }
 
-        static float Smooth(float x)
-        {
-            x = Mathf.Clamp01(x);
-            return x * x * (3 - 2 * x);
-        }
+        static float Smooth(float x) => BoardSpace.Smooth(x);
 
         static float OutBack(float k)
         {

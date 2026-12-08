@@ -434,8 +434,7 @@ namespace HoleOut.Runtime
             switch (style)
             {
                 case 0:
-                    // Chạy ngang kiểu tinh nghịch rồi xoay lại đúng hướng trước khi phanh.
-                    yaw = (personality < 0.125f ? -80 : 80) * amount;
+                    // Hớn hở: chúi nhẹ, nảy theo bước; thân luôn nhìn theo hướng chạy.
                     lean += _settings.hurryLean * 0.25f * amount;
                     roll = step * _settings.waddleAngle * 0.5f * amount;
                     stretch = Mathf.Cos(beat * 2) * 0.1f * amount;
@@ -468,7 +467,7 @@ namespace HoleOut.Runtime
             float height = 1 + stretch;
             float width = 1 / Mathf.Sqrt(height);
             scale = new Vector3(width, height, width);
-            // Bóng bám sàn khi có chuyển động nam châm; chạy thường không thêm cú nhảy.
+            // Bóng luôn bám sàn dưới chân nhân vật.
             var ground = pos;
             ground.y = 0;
             rig.AnchorShadow(ground);
@@ -508,10 +507,11 @@ namespace HoleOut.Runtime
             return side * (lane * width * Mathf.Sin(Mathf.PI * k));
         }
 
-        /// <summary>Hướng nhìn hơi về phía trước trên đường chạy để cua mượt.</summary>
+        /// <summary>Hướng nhìn hơi về phía trước trên đường chạy thực tế (gồm cả độ tỏa ngang) để cua mượt.</summary>
         static Quaternion RouteHeading(Runner r, double d, Quaternion fallback)
         {
-            var dir = RouteAt(r, System.Math.Min(r.RunDistance, d + 0.3)) - RouteAt(r, d);
+            double ahead = System.Math.Min(r.RunDistance, d + 0.3);
+            var dir = RouteAt(r, ahead) + SpreadOffset(r, ahead) - RouteAt(r, d) - SpreadOffset(r, d);
             dir.y = 0;
             return dir.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(dir) : fallback;
         }

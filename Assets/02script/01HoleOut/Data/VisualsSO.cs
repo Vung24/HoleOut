@@ -55,9 +55,13 @@ namespace HoleOut.Runtime
         public BoardBlockRig plusBoardBlock;
         public TrayRig pictureTrayPrefab;
         public TrayRig dockTrayPrefab;
+        [Range(0.1f, 1f), Tooltip("Khoảng từ mép ô tranh ngoài cùng tới mép ngoài khung tranh (gồm cả bề dày viền).")]
+        public float pictureTrayMargin = 0.28f;
 
         [Header("Ô màu trong tranh")]
         public bool useSeatedMaterial;
+        [Tooltip("Mesh ô màu trong tranh (cạnh đứng vuông để các ô khít nhau). Để trống thì dùng mesh ngồi của prefab nhân vật.")]
+        public Mesh pictureCellMesh;
         [Range(0.8f, 1.15f), Tooltip("Bề rộng ô màu so với ô lưới; trên 1 để các ô chồng nhẹ, lấp khe ở mép bo.")]
         public float pictureCellFill = 0.94f;
         [Range(0.7f, 1f), Tooltip("Chiều sâu ô nhân vật ngồi so với bề rộng, dùng để tạo khe giữa các hàng.")]

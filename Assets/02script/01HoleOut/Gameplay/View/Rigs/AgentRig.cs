@@ -31,8 +31,6 @@ namespace HoleOut.Runtime
         public float headTopOffset = 0.48f;
 
         static MaterialPropertyBlock _shapeBlock;
-        static readonly int HalfSizeId = Shader.PropertyToID("_HalfSize");
-        static readonly int HeightId = Shader.PropertyToID("_Height");
         static readonly int BodyShadeId = Shader.PropertyToID("_BodyShade");
         static readonly int AgentSizeId = Shader.PropertyToID("_AgentSize");
         static readonly int AgentOriginId = Shader.PropertyToID("_AgentOrigin");
@@ -103,8 +101,6 @@ namespace HoleOut.Runtime
                 height = top.y - origin.y + headTopOffset * s;
             }
             _shapeBlock ??= new MaterialPropertyBlock();
-            _shapeBlock.SetFloat(HalfSizeId, bodyHalfSize * s);
-            _shapeBlock.SetFloat(HeightId, height);
             _shapeBlock.SetFloat(BodyShadeId, bodyShade);
             _shapeBlock.SetVector(AgentSizeId, new Vector4(bodyHalfSize * s, height, facing.x, facing.z));
             _shapeBlock.SetVector(AgentOriginId, origin);

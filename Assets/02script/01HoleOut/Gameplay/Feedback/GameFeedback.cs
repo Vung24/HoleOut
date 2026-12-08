@@ -73,6 +73,8 @@ namespace HoleOut.Runtime
         float _grindUntil = -999f;
         readonly List<long> _grindTimings = new List<long>();
         readonly List<int> _grindAmplitudes = new List<int>();
+        long[] _grindTimingBuffer = Array.Empty<long>();
+        int[] _grindAmplitudeBuffer = Array.Empty<int>();
         readonly Dictionary<GameEventType, FeedbackCue> _byType = new Dictionary<GameEventType, FeedbackCue>();
 
         void Awake()
@@ -117,8 +119,8 @@ namespace HoleOut.Runtime
             else _music.Stop();
         }
 
-        /// <param name="dock">Khay chờ, để biết thời gian thân khối qua cổng cho rung nghiền.</param>
         /// <summary>Đọc sự kiện gameplay để phát âm thanh và rung; thông tin khay giúp đồng bộ rung lúc khối qua cổng.</summary>
+        /// <param name="dock">Khay chờ, để biết thời gian thân khối qua cổng cho rung nghiền.</param>
         public void Process(IReadOnlyList<GameEvent> events, Dock dock)
         {
             float now = Time.unscaledTime;
@@ -207,7 +209,14 @@ namespace HoleOut.Runtime
             }
             AddPulse(Mathf.Max(0, body - t), grindEndDuration, grindEndAmplitude);
 
-            Haptics.PlayPattern(_grindTimings.ToArray(), _grindAmplitudes.ToArray());
+            if (_grindTimingBuffer.Length != _grindTimings.Count)
+            {
+                _grindTimingBuffer = new long[_grindTimings.Count];
+                _grindAmplitudeBuffer = new int[_grindAmplitudes.Count];
+            }
+            _grindTimings.CopyTo(_grindTimingBuffer);
+            _grindAmplitudes.CopyTo(_grindAmplitudeBuffer);
+            Haptics.PlayPattern(_grindTimingBuffer, _grindAmplitudeBuffer);
             _lastHaptic = now;
             _grindUntil = now + delay + duration;
         }

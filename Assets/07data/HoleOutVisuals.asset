@@ -31,9 +31,11 @@ MonoBehaviour:
   plusBoardBlock: {fileID: 4301104031569326375, guid: 3983d3406682ef949a349b148ff8533e, type: 3}
   pictureTrayPrefab: {fileID: 7390997624617061415, guid: 3a6b0ce238ae4264f880ad764bd27c3d, type: 3}
   dockTrayPrefab: {fileID: 975423153183571583, guid: 97baa6efb28119145b662e9de563bce0, type: 3}
+  pictureTrayMargin: 0.37
   useSeatedMaterial: 1
-  pictureCellFill: 1.06
-  pictureCellDepthRatio: 0.82
+  pictureCellMesh: {fileID: 4300000, guid: 379110049531b714c89ed80402fa9ba8, type: 2}
+  pictureCellFill: 1
+  pictureCellDepthRatio: 0.87
   pictureCellTilt: 0
   pictureCellHeight: 0.95
   pictureColorSoftness: 0.08

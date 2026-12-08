@@ -23,6 +23,8 @@ namespace HoleOut.Runtime
         public float SeatedHeight { get; }
         /// <summary>Mesh dùng chung của mọi ô ngồi (để vẽ gộp ô đứng yên bằng instancing).</summary>
         public Mesh SeatedMesh { get; }
+        /// <summary>Biến đổi của mesh ngồi so với gốc ô (chân nhân vật), để tính ma trận instancing mà không cần đặt transform.</summary>
+        public Matrix4x4 SeatedLocal { get; }
         public Transform PoolRoot => _poolRoot;
 
         public CharacterPool(Transform root, PictureVisuals visuals)
@@ -33,7 +35,7 @@ namespace HoleOut.Runtime
 
             // Mẫu khối ngồi: gốc tại chân nhân vật, con giữ biến đổi cục bộ như trong prefab.
             var src = visuals.AgentPrefab.seated;
-            var mesh = src.GetComponent<MeshFilter>().sharedMesh;
+            var mesh = visuals.CellMesh ? visuals.CellMesh : src.GetComponent<MeshFilter>().sharedMesh;
             _seatedTemplate = new GameObject("SeatedTemplate").AddComponent<SeatedCell>();
             _seatedTemplate.gameObject.SetActive(false);
             _seatedTemplate.transform.SetParent(root, false);
@@ -46,6 +48,7 @@ namespace HoleOut.Runtime
             _seatedTemplate.body = child.GetComponent<MeshRenderer>();
             _seatedTemplate.body.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             SeatedMesh = mesh;
+            SeatedLocal = Matrix4x4.TRS(child.transform.localPosition, child.transform.localRotation, child.transform.localScale);
             SeatedFootprint = mesh.bounds.size.x * src.transform.localScale.x;
             SeatedHeight = mesh.bounds.size.z * src.transform.localScale.z;
         }
@@ -110,8 +113,8 @@ namespace HoleOut.Runtime
             // tắt viền (tạo đường đậm nhạt giữa các ô sát nhau), vùng tối cùng màu,
             // bỏ ánh sáng gián tiếp và fresnel để mặt phẳng tranh không bị nhạt màu.
             r.GetPropertyBlock(_seatedBlock);
-            _seatedBlock.SetFloat("_OutlineWidth", 0);
-            if (mat && mat.HasProperty("_BaseColor")) _seatedBlock.SetColor("_SColor", mat.GetColor("_BaseColor"));
+            _seatedBlock.SetFloat(OutlineWidthId, 0);
+            if (mat.HasProperty("_BaseColor")) _seatedBlock.SetColor("_SColor", mat.GetColor("_BaseColor"));
             _seatedBlock.SetFloat("_IndirectIntensity", 0);
             _seatedBlock.SetFloat("_FresnelMin", 0);
             _seatedBlock.SetFloat("_FresnelMax", 0);

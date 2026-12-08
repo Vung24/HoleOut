@@ -278,8 +278,10 @@ namespace HoleOut.Runtime
             // Giờ bắt đầu từ lần kéo khối đầu tiên và chỉ chạy khi người chơi thao tác được: không tính lúc nhân vật vào tranh, có bảng che hay đang hướng dẫn.
             _timer.Tick(Time.deltaTime, _boosters.BoardInputOpen && !_tutorial.Active && !_mechanicIntro.Active);
             using (SimMarker.Auto()) _sim.Step(Mathf.Min(Time.deltaTime, maxStep));
-            using (EventsMarker.Auto()) _view.ProcessEvents(_sim.Events);
-            foreach (var e in _sim.Events)
+            var events = _sim.Events;
+            using (EventsMarker.Auto()) _view.ProcessEvents(events);
+            // Duyệt theo chỉ số: foreach trên IReadOnlyList đóng hộp enumerator mỗi frame.
+            for (int i = 0; i < events.Count; i++)
             {
                 if (e.Type == GameEventType.WaveSpawned) _waveToAnnounce = e.Value;
                 else if (e.Type == GameEventType.HoleClosing && praise) praise.Show();
@@ -317,6 +319,7 @@ namespace HoleOut.Runtime
             _boosters.Refresh();
             _hud.SetTime(_timer.Remaining, _timer.Enabled);
             if (_sim.Status == GameStatus.Won && !_hud.PanelVisible)
+                var e = events[i];
             {
                 if (_wonAt < 0)
                 {

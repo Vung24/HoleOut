@@ -27,24 +27,29 @@ namespace HoleOut.Runtime
         readonly Quaternion _shadowRotation;
         readonly Vector3 _shadowScale;
 
-        // Ô ngồi đứng yên vẽ gộp theo material bằng instancing: hàng trăm ô chỉ còn vài lượt vẽ.
-        // Lúc chạy vào (ô di chuyển) vẫn dùng renderer của từng ô.
+        // Ô ngồi vẽ gộp theo material bằng instancing (cả lúc chạy vào): hàng trăm ô chỉ còn vài lượt vẽ.
+        // Renderer của từng ô chỉ dùng khi máy/material không hỗ trợ instancing.
         readonly Dictionary<Material, List<Matrix4x4>> _seatBatches = new Dictionary<Material, List<Matrix4x4>>();
         int _seatLayer;
+        // Danh sách instancing và bóng của ô ngồi yên chỉ dựng lại khi có ô đổi trạng thái hoặc gốc tranh di chuyển.
+        bool _seatsDirty = true;
+        Matrix4x4 _seatsContent;
 
-        readonly Dictionary<int, MeshRenderer> _seated = new Dictionary<int, MeshRenderer>();
+        // Trạng thái theo chỉ số ô (Picture.Index), cấp một lần theo kích thước tranh lúc nạp màn.
+        readonly MeshRenderer[] _seated;
         // Ô đã ngồi yên (hết cảnh chạy vào): transform đặt một lần, ma trận lưu theo gốc tranh;
-        // mỗi frame chỉ nhân với ma trận gốc (tranh cuộn bằng gốc) thay vì đọc/ghi transform của hàng trăm ô.
-        struct SeatPose { public Vector3 Pos; public Matrix4x4 Body; public Material Material; public bool Batched; }
-        readonly Dictionary<int, SeatPose> _seatPoses = new Dictionary<int, SeatPose>();
-        readonly Dictionary<int, AgentRig> _standing = new Dictionary<int, AgentRig>();
-        readonly HashSet<int> _standingAlive = new HashSet<int>();
-        readonly HashSet<int> _seatedAlive = new HashSet<int>();
-        readonly List<int> _dead = new List<int>();
+        // khi dựng lại danh sách chỉ nhân với ma trận gốc (tranh cuộn bằng gốc) thay vì đọc/ghi transform của hàng trăm ô.
+        struct SeatPose { public bool Valid; public Vector3 Pos; public Matrix4x4 Body; public Material Material; public bool Batched; }
+        readonly SeatPose[] _seatPoses;
+        readonly AgentRig[] _standing;
+        // Frame gần nhất ô còn hiện (ngồi / đứng); ô không được đánh dấu trong frame thì trả về pool.
+        readonly int[] _seatedStamp;
+        readonly int[] _standingStamp;
+        int _stamp;
 
         // Trạng thái diễn của từng nhân vật đứng (lò xo đứng dậy, hướng nhìn, nhảy tưng); chỉ là hiển thị.
-        struct StandState { public float Height, Velocity, Yaw, HopTimer, HopLeft, Seed; }
-        readonly Dictionary<int, StandState> _standStates = new Dictionary<int, StandState>();
+        struct StandState { public bool Valid; public float Height, Velocity, Yaw, HopTimer, HopLeft, Seed; }
+        readonly StandState[] _standStates;
         float _lastTime = -1;
 
         // Phản ứng đám đông: gợn khi một con rời tranh, cả nhóm cùng màu nhảy reo khi hố đầy. Chỉ là độ lệch hiển thị.
@@ -57,7 +62,6 @@ namespace HoleOut.Runtime
         float _introStart = -1;
         bool _introDone;
         readonly List<CrowdIntro.Cell> _introCells = new List<CrowdIntro.Cell>();
-        // Nhịp lắng khi tranh dừng cuộn: chỉ là độ lệch hiển thị, không đổi vị trí gameplay.
         // Vùng nhìn thấy trên mặt đất (x, z thế giới), cập nhật khi camera căn lại.
         Rect _viewArea;
         bool _hasViewArea;
@@ -77,6 +81,14 @@ namespace HoleOut.Runtime
             _agentScale = agentScale;
             _seatedScale = seatedScale;
             _introDone = !playIntro;
+            int cells = sim.Picture.Columns * sim.Picture.Rows;
+            _seated = new MeshRenderer[cells];
+            _seatPoses = new SeatPose[cells];
+            _standing = new AgentRig[cells];
+            _standStates = new StandState[cells];
+            _seatedStamp = new int[cells];
+            _standingStamp = new int[cells];
+            _seatShadows.Capacity = cells;
             _shadowSource = visuals.AgentPrefab;
             if (_shadowSource.shadow)
             {
@@ -103,9 +115,11 @@ namespace HoleOut.Runtime
         /// <summary>Lấy nhân vật đang đứng ở ô <paramref name="index"/> (nếu có) để chuyển sang đường chạy.</summary>
         public bool TakeStanding(int index, out AgentRig rig)
         {
-            if (!_standing.TryGetValue(index, out rig)) return false;
-            _standing.Remove(index);
-            _standStates.Remove(index);
+            rig = index >= 0 && index < _standing.Length ? _standing[index] : null;
+            if (rig is null) return false;
+            // Nhân vật chuyển sang đường chạy, không trả về pool.
+            _standing[index] = null;
+            _standStates[index] = default;
             return true;
         }
 
@@ -165,13 +179,37 @@ namespace HoleOut.Runtime
 
         public void Clear()
         {
-            foreach (var rig in _standing.Values) _pool.ReleaseAgent(rig);
-            foreach (var r in _seated.Values) _pool.ReleaseSeated(r);
-            _standing.Clear();
-            _standStates.Clear();
+            for (int i = 0; i < _standing.Length; i++)
+            {
+                ReleaseStanding(i);
+                ReleaseSeated(i);
+            }
             _reactions.Clear();
-            _seated.Clear();
-            _seatPoses.Clear();
+            ClearSeatInstances();
+        }
+
+        void ReleaseStanding(int idx)
+        {
+            if (_standing[idx] is null) return;
+            _pool.ReleaseAgent(_standing[idx]);
+            _standing[idx] = null;
+            _standStates[idx] = default;
+        }
+
+        void ReleaseSeated(int idx)
+        {
+            if (_seated[idx] is null) return;
+            _pool.ReleaseSeated(_seated[idx]);
+            _seated[idx] = null;
+            _seatPoses[idx] = default;
+            _seatsDirty = true;
+        }
+
+        void ClearSeatInstances()
+        {
+            _seatShadows.Clear();
+            foreach (var list in _seatBatches.Values) list.Clear();
+            _seatsDirty = true;
         }
 
         /// <param name="draggedColor">Màu khối người chơi đang kéo (null nếu không có): con cùng màu đang ngóng bật dậy chờ.</param>
@@ -193,15 +231,12 @@ namespace HoleOut.Runtime
             float introT = time - _introStart;
             if (!_introDone && introT >= _intro.Duration) { _introDone = true; _intro = null; }
             bool intro = !_introDone;
-            _standingAlive.Clear();
-            _seatedAlive.Clear();
-            _seatShadows.Clear();
-            foreach (var list in _seatBatches.Values) list.Clear();
+            _stamp++;
+            // Lúc chạy vào mọi ô di chuyển: bóng và ô ngồi dựng lại từng frame.
+            if (intro) ClearSeatInstances();
             bool canBatchSeats = SystemInfo.supportsInstancing && _pool.SeatedMesh;
             float contentScale = _content.lossyScale.x;
             var contentMatrix = _content.localToWorldMatrix;
-            // Bóng của ô ngồi yên cùng cỡ: dựng phần xoay/co giãn một lần, mỗi ô chỉ thay vị trí.
-            var seatShadowBase = Matrix4x4.TRS(Vector3.zero, _shadowRotation, _shadowScale * (contentScale * _seatedScale.x));
 
             for (int w = p.WindowLow; w < p.Rows && w <= p.WindowHigh + 1; w++)
             {
@@ -216,49 +251,55 @@ namespace HoleOut.Runtime
                     if (stand <= 0.01f)
                     {
                         // Ngồi: khối instancing; trả nhân vật về pool nếu vừa ngồi xuống.
-                        if (_standing.TryGetValue(idx, out var old)) { _pool.ReleaseAgent(old); _standing.Remove(idx); _standStates.Remove(idx); }
-                        if (!_seated.TryGetValue(idx, out var seat))
+                        ReleaseStanding(idx);
+                        var seat = _seated[idx];
+                        if (seat is null)
                             _seated[idx] = seat = _pool.AcquireSeated(p.ColorAt(c, w), _content, _seatedScale);
+                        _seatedStamp[idx] = _stamp;
                         if (!intro)
                         {
-                            if (!_seatPoses.TryGetValue(idx, out var pose) || pose.Pos != pos)
-                                _seatPoses[idx] = pose = PlaceSeat(seat, pos, seatedRotation, canBatchSeats);
-                            if (pose.Batched) AddSeatInstance(pose.Material, contentMatrix * pose.Body);
-                            if (_shadowMesh)
+                            ref var pose = ref _seatPoses[idx];
+                            if (!pose.Valid || pose.Pos != pos)
                             {
-                                var center = _shadowSource.ShadowPosition(contentMatrix.MultiplyPoint3x4(new Vector3(pos.x, 0, pos.z)),
-                                    contentScale * _seatedScale.x);
-                                var shadowMatrix = seatShadowBase;
-                                shadowMatrix.m03 = center.x; shadowMatrix.m13 = center.y; shadowMatrix.m23 = center.z;
-                                _seatShadows.Add(shadowMatrix);
+                                pose = PlaceSeat(seat, pos, seatedRotation, canBatchSeats);
+                                _seatsDirty = true;
                             }
-                            _seatedAlive.Add(idx);
                             continue;
                         }
-                        _seatPoses.Remove(idx);
-                        var seatRoot = seat.transform.parent;
+                        _seatPoses[idx].Valid = false;
                         // Ô ngồi đóng vai nhân vật chạy (nhẹ hơn nhân vật có xương khi cả tranh cùng chạy vào).
                         var ip = _intro.Sample(idx, introT);
                         bool show = ip.Phase != CrowdIntro.Phase.Hidden;
-                        if (seatRoot.gameObject.activeSelf != show) seatRoot.gameObject.SetActive(show);
-                        if (!seat.enabled) seat.enabled = true;
-                        seatRoot.localPosition = ip.Position;
-                        seatRoot.localRotation = Quaternion.Euler(tilt * ip.Seat, 0, 0) * ip.Rotation;
-                        var size = Vector3.LerpUnclamped(Vector3.one * _agentScale, _seatedScale, ip.Seat);
-                        seatRoot.localScale = Vector3.Scale(size, ip.Squash);
-                        if (_shadowMesh && seatRoot.gameObject.activeSelf)
+                        var introRotation = Quaternion.Euler(tilt * ip.Seat, 0, 0) * ip.Rotation;
+                        var introScale = Vector3.Scale(Vector3.LerpUnclamped(Vector3.one * _agentScale, _seatedScale, ip.Seat), ip.Squash);
+                        var mat = seat.sharedMaterial;
+                        if (Batchable(mat, canBatchSeats))
                         {
-                            var ground = seatRoot.localPosition;
-                            ground.y = 0;
-                            float scale = contentScale * seatRoot.localScale.x;
-                            var center = _shadowSource.ShadowPosition(_content.TransformPoint(ground), scale);
+                            // Vẽ gộp cả lúc chạy vào: không ghi transform, không mỗi ô một lượt vẽ.
+                            if (seat.enabled) seat.enabled = false;
+                            _seatLayer = seat.gameObject.layer;
+                            if (show)
+                                AddSeatInstance(mat, contentMatrix * Matrix4x4.TRS(ip.Position, introRotation, introScale) * _pool.SeatedLocal);
+                        }
+                        else
+                        {
+                            var seatRoot = seat.transform.parent;
+                            if (seatRoot.gameObject.activeSelf != show) seatRoot.gameObject.SetActive(show);
+                            if (!seat.enabled) seat.enabled = true;
+                            seatRoot.SetLocalPositionAndRotation(ip.Position, introRotation);
+                            seatRoot.localScale = introScale;
+                        }
+                        if (_shadowMesh && show)
+                        {
+                            float scale = contentScale * introScale.x;
+                            var center = _shadowSource.ShadowPosition(contentMatrix.MultiplyPoint3x4(new Vector3(ip.Position.x, 0, ip.Position.z)), scale);
                             _seatShadows.Add(Matrix4x4.TRS(center, _shadowRotation, _shadowScale * scale));
                         }
-                        _seatedAlive.Add(idx);
                         continue;
                     }
-                    _standingAlive.Add(idx);
-                    if (!_standing.TryGetValue(idx, out var rig))
+                    _standingStamp[idx] = _stamp;
+                    var rig = _standing[idx];
+                    if (rig is null)
                         _standing[idx] = rig = _pool.AcquireAgent(p.ColorAt(c, w), _content, _agentScale);
                     if (intro)
                     {
@@ -281,14 +322,15 @@ namespace HoleOut.Runtime
                 }
             }
 
-            // Nhân vật đứng nhưng không còn trong cửa sổ (đã rời tranh hoặc tranh vừa trượt).
-            _dead.Clear();
-            foreach (var kv in _standing) if (!_standingAlive.Contains(kv.Key)) _dead.Add(kv.Key);
-            foreach (var idx in _dead) { _pool.ReleaseAgent(_standing[idx]); _standing.Remove(idx); _standStates.Remove(idx); }
-            _dead.Clear();
+            // Ô không còn hiện trong frame này (đã rời tranh, đổi giữa ngồi/đứng hoặc tranh vừa trượt): trả về pool.
+            for (int i = 0; i < _standing.Length; i++)
+            {
+                if (_standingStamp[i] != _stamp) ReleaseStanding(i);
+                if (_seatedStamp[i] != _stamp) ReleaseSeated(i);
+            }
 
-            foreach (var kv in _seated) if (!_seatedAlive.Contains(kv.Key)) _dead.Add(kv.Key);
-            foreach (var idx in _dead) if (_seated.TryGetValue(idx, out var seat)) { _pool.ReleaseSeated(seat); _seated.Remove(idx); _seatPoses.Remove(idx); }
+            if (!intro && (_seatsDirty || !contentMatrix.Equals(_seatsContent)))
+                RebuildSeatInstances(contentMatrix, contentScale);
 
             DrawSeats();
             DrawSeatShadows();
@@ -297,21 +339,50 @@ namespace HoleOut.Runtime
         /// <summary>Đặt ô ngồi yên vào vị trí một lần và trả về ma trận của nó theo gốc tranh.</summary>
         SeatPose PlaceSeat(MeshRenderer seat, Vector3 pos, Quaternion rotation, bool canBatch)
         {
-            var root = seat.transform.parent;
-            if (!root.gameObject.activeSelf) root.gameObject.SetActive(true);
-            root.SetLocalPositionAndRotation(pos, rotation);
-            root.localScale = _seatedScale;
             var mat = seat.sharedMaterial;
-            bool batched = canBatch && mat && mat.enableInstancing;
+            bool batched = Batchable(mat, canBatch);
             if (seat.enabled == batched) seat.enabled = !batched;
-            if (batched) _seatLayer = seat.gameObject.layer;
-            return new SeatPose
+            var body = Matrix4x4.TRS(pos, rotation, _seatedScale) * _pool.SeatedLocal;
+            if (batched)
             {
-                Pos = pos,
-                Body = _content.worldToLocalMatrix * seat.localToWorldMatrix,
-                Material = mat,
-                Batched = batched
-            };
+                // Ô vẽ gộp không cần transform: chỉ tính ma trận, tránh ghi transform hàng nghìn ô ở frame hết intro.
+                _seatLayer = seat.gameObject.layer;
+            }
+            else
+            {
+                var root = seat.transform.parent;
+                if (!root.gameObject.activeSelf) root.gameObject.SetActive(true);
+                root.SetLocalPositionAndRotation(pos, rotation);
+                root.localScale = _seatedScale;
+            }
+            return new SeatPose { Valid = true, Pos = pos, Body = body, Material = mat, Batched = batched };
+        }
+
+        static bool Batchable(Material mat, bool canBatch) => canBatch && mat && mat.enableInstancing;
+
+        /// <summary>Dựng lại ma trận instancing và bóng của mọi ô ngồi yên theo vị trí hiện tại của gốc tranh.</summary>
+        void RebuildSeatInstances(Matrix4x4 contentMatrix, float contentScale)
+        {
+            // Bóng của ô ngồi yên cùng cỡ: dựng phần xoay/co giãn một lần, mỗi ô chỉ thay vị trí.
+            var seatShadowBase = Matrix4x4.TRS(Vector3.zero, _shadowRotation, _shadowScale * (contentScale * _seatedScale.x));
+            _seatShadows.Clear();
+            foreach (var list in _seatBatches.Values) list.Clear();
+            for (int i = 0; i < _seatPoses.Length; i++)
+            {
+                var pose = _seatPoses[i];
+                if (!pose.Valid) continue;
+                if (pose.Batched) AddSeatInstance(pose.Material, contentMatrix * pose.Body);
+                if (_shadowMesh)
+                {
+                    var center = _shadowSource.ShadowPosition(contentMatrix.MultiplyPoint3x4(new Vector3(pose.Pos.x, 0, pose.Pos.z)),
+                        contentScale * _seatedScale.x);
+                    var shadowMatrix = seatShadowBase;
+                    shadowMatrix.m03 = center.x; shadowMatrix.m13 = center.y; shadowMatrix.m23 = center.z;
+                    _seatShadows.Add(shadowMatrix);
+                }
+            }
+            _seatsDirty = false;
+            _seatsContent = contentMatrix;
         }
 
         void AddSeatInstance(Material material, Matrix4x4 matrix)
@@ -359,11 +430,12 @@ namespace HoleOut.Runtime
         void PoseStanding(int idx, AgentRig rig, Vector3 pos, float stand, int readyHole, bool hoping, float time, float dt)
         {
             var cfg = _visuals.Stand;
-            if (!_standStates.TryGetValue(idx, out var st))
+            var st = _standStates[idx];
+            if (!st.Valid)
             {
                 // Nhịp riêng của mỗi con lấy từ chỉ số ô để cả hàng không đều tăm tắp.
                 float seed = Mathf.Repeat(idx * 0.618034f, 1f) * 10f;
-                st = new StandState { Seed = seed, HopTimer = NextHop(cfg, seed) };
+                st = new StandState { Valid = true, Seed = seed, HopTimer = NextHop(cfg, seed) };
             }
             bool ready = readyHole >= 0;
             // Đang hy vọng: đứng như đã có hố (thẳng người, nhún), nhìn thẳng về khay thay vì ngó quanh.

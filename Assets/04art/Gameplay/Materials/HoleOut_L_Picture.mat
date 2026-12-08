@@ -14,7 +14,7 @@ Material:
   m_ValidKeywords: []
   m_InvalidKeywords: []
   m_LightmapFlags: 4
-  m_EnableInstancingVariants: 0
+  m_EnableInstancingVariants: 1
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
   stringTagMap: {}
@@ -25,26 +25,31 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _SoftGloss: 1.15
-    - _RecessLift: 0.45
-    - _LowerLight: 0.7
-    - _LowerCornerGlow: 0.8
-    - _KeyLight: 0.95
-    - _HighlightTightness: 6
-    - _GradientStrength: 1
-    - _GlossWhite: 0.12
-    - _FaceShade: 0.6
-    - _FaceReflection: 0.55
-    - _CornerGlow: 0.7
     - _BackRim: 0.45
+    - _BaseVertexGreen: 1
+    - _BlockSurface: 0
+    - _CornerGlow: 0.7
+    - _FaceReflection: 0.55
+    - _FaceShade: 0.6
     - _GlintStrength: 0.85
     - _GlintWidth: 0.68
+    - _GlossWhite: 0.12
+    - _GradientHeight: 1
+    - _GradientStrength: 1
     - _HalfSize: 0.39
     - _Height: 0.92
+    - _HighlightTightness: 6
+    - _KeyLight: 0.95
+    - _LowerCornerGlow: 0.8
+    - _LowerLight: 0.7
+    - _RecessLift: 0.45
     - _SideShade: 0.55
+    - _SoftGloss: 1.15
     m_Colors:
     - _BaseColor: {r: 0.22128783, g: 0.61505574, b: 0.91850984, a: 1}
+    - _ClipPlane: {r: 0, g: 0, b: 0, a: 1}
     - _EdgeColor: {r: 0.15902902, g: 0.50583357, b: 0.78400004, a: 1}
+    - _FaceFrame: {r: 0, g: 1, b: 2, a: 2}
     - _FrontColor: {r: 0.1145009, g: 0.36420017, b: 0.56448007, a: 1}
     - _HighlightColor: {r: 0.45748717, g: 0.739266, b: 0.9415687, a: 1}
   m_BuildTextureStacks: []
