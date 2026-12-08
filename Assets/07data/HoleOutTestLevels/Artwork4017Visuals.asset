@@ -83,15 +83,26 @@ MonoBehaviour:
     glanceAngle: 115
     brakeTilt: 24
     cadence: {x: 0.85, y: 1.35}
+    magnetHeight: 1.3
+    magnetSpread: 0.22
+    magnetSpin: 1.6
   dockTrayDepth: 2.35
   dockTrayEdgePad: 0.5
   dockHoleSize: 1.26
   dockHoleFill: 0.68
   dockSocketFill: 0.72
   dockFlightHeight: 0.9
+  holeFlightTilt: 22
+  holeFlightSpin: 1
+  holeSlamSquash: 0.34
+  dockSlamDip: 0.07
+  holeSlamDust: 16
+  holeSlamDustSpeed: 3.2
+  holeSlamNeighborPunch: 0.06
   dockWarnColor: {r: 0.55, g: 0.14, b: 0.2, a: 1}
   dockWarnStrength: 0.7
   dockFullAlertDuration: 0.4
+  dockJamPulsePeriod: 0.9
   dockFullShake: 0.1
   holeCatchPunch: 0.1
   holeCatchSparks: 5
@@ -102,7 +113,17 @@ MonoBehaviour:
   exitChipSpeed: 2.6
   exitChipSize: 0.22
   exitChipsPrefab: {fileID: 0}
+  gateSuction:
+    prefab: {fileID: 0}
+    enabled: 1
+    intensity: 1
+    scale: 1
+    whiteHighlightMix: 0.45
+    streakSpeed: 1
+    emitRateScale: 1
+    spillBurstScale: 1
   font: {fileID: 11400000, guid: 34d9942093d53ad44964362e1269469e, type: 2}
+  numberFont: {fileID: 0}
   boardMaterial: {fileID: 2100000, guid: 0623f8f4c3dee814093b5e0ee5bc8d68, type: 2}
   pictureMaterial: {fileID: 2100000, guid: d7563697fd5efa04bab5cfcca2aa4f7c, type: 2}
   showPictureTrayFill: 1
@@ -134,10 +155,12 @@ MonoBehaviour:
     shatterEffect: {fileID: 0}
     effectScale: 0.8
     maxCrack: 0.85
-    margin: 0.035
-    topClearance: 0.05
-    cornerRadius: 0.14
-    bevelWidth: 0.045
+    countMaterial: {fileID: 0}
+    countScale: 2.2
+    margin: -0.035
+    topClearance: 0.02
+    cornerRadius: 0.11
+    bevelWidth: 0.05
     crackDuration: 0.28
     countPunch: 1.45
     shellPunch: 1.05
@@ -145,6 +168,23 @@ MonoBehaviour:
     shardSpeed: 2.4
     shardSize: 0.16
     shardGravity: 9
+  layer:
+    shellPrefab: {fileID: 0}
+    peelPrefab: {fileID: 0}
+    peelEffect: {fileID: 0}
+    effectScale: 0.85
+    coreScale: 0.8
+    ringHeight: 0.62
+    outerMargin: 0.018
+    coreGap: 0.008
+    cornerRadius: 0.19
+    shoulderWidth: 0.06
+    shoulderHeight: 0.1
+    peelDuration: 0.48
+    shardSpeed: 2.6
+    shardSize: 0.16
+    shardGravity: 9.5
+    corePopPunch: 1.12
   mysteryRevealEffect: {fileID: 0}
   mysteryEffectScale: 0.8
   axisMark:
@@ -155,8 +195,51 @@ MonoBehaviour:
     edgeInset: 0.07
     rimGap: 0.03
     minLengthRatio: 1.3
+  gateLock:
+    prefab: {fileID: 0}
+    unlockEffect: {fileID: 0}
+    effectScale: 0.95
+    lockedTint: {r: 0.16, g: 0.14, b: 0.34, a: 1}
+    gateColorTint: 0
+    lockedDim: 0.35
+    doorHeight: 0.52
+    doorThickness: 0.48
+    doorInset: -0.02
+    doorRadius: 0.16
+    doorBevel: 0.1
+    maxCrack: 0.65
+    labelLift: 0.07
+    labelSize: 0.9
+    tickDuration: 0.3
+    countPunch: 1.48
+    bodyPunch: 1.06
+    tickShake: 8
+    unlockDuration: 0.24
+    unlockRise: 0.26
+    unlockPunch: 1.35
+    unlockFlash: 0.72
+    colorRestoreDuration: 0.38
+  selectionHighlight:
+    prefab: {fileID: 0}
+    bodyGlow: 0.55
+    coreWhiteMix: 0.78
+    haloWhiteMix: 0.38
+    outlineWidth: 0.034
+    haloScale: 2
+    outlineAlpha: 0.95
+    haloAlpha: 0.42
+    pulseSpeed: 5.5
+    pulseAmount: 0.14
+    hullMargin: 0.006
   roundedSprite: {fileID: 21300000, guid: 9052aab1ed9d6894dbc47e42cb037e31, type: 2}
-  backgroundColor: {r: 0.12549, g: 0.090196, b: 0.407843, a: 1}
+  backgroundColor: {r: 0.14901961, g: 0.13333334, b: 0.34509805, a: 1}
+  backgroundGlowTexture: {fileID: 2800000, guid: b3947ccfc6425b34683999e6d20d341d, type: 3}
+  backgroundGlowScale: {x: 1.18, y: 1.06}
+  backgroundGlowStrength: 1.3
+  backgroundEdgeFadeTexture: {fileID: 2800000, guid: 71049c31835ede744bfc12d86dbe9fe4, type: 3}
+  backgroundTopFadeHeight: 0.23
+  backgroundBottomFadeHeight: 0.21
+  backgroundEdgeFadeStrength: 1
   backgroundCenterColor: {r: 0.047059, g: 0.035294, b: 0.235294, a: 1}
   backgroundEdgeColor: {r: 0.12549, g: 0.090196, b: 0.407843, a: 1}
   backgroundCenter: {x: 0.5, y: 0.5}

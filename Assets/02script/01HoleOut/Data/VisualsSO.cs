@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using HoleOut.Core;
 using TMPro;
@@ -142,14 +142,14 @@ namespace HoleOut.Runtime
 
         [Header("Chữ")]
         public TMP_FontAsset font;
+        [Tooltip("Font số trên khối (sức chứa, lớp băng). Để trống thì dùng font chung.")]
+        public TMP_FontAsset numberFont;
 
         [Header("Bàn")]
         public Material boardMaterial;
         public Material pictureMaterial;
         [Tooltip("Hiện khay lõm (đáy, mặt và viền) phía sau tranh.")]
         public bool showPictureTrayFill = true;
-        [Tooltip("Font số trên khối (sức chứa, lớp băng). Để trống thì dùng font chung.")]
-        public TMP_FontAsset numberFont;
         [Tooltip("Mặt đất toon phía dưới toàn cảnh (Assets/03prefab/Gameplay/Ground). Trống = không có mặt đất, chỉ dùng nền gradient.")]
         public MeshRenderer groundPrefab;
         [Tooltip("Màu nhân riêng cho mặt nền.")]
@@ -202,18 +202,28 @@ namespace HoleOut.Runtime
         public float mysteryEffectScale = 0.8f;
         [Tooltip("Mũi tên khắc chìm hai đầu trên khối chỉ trượt theo một trục.")]
         public AxisMarkSettings axisMark = new AxisMarkSettings();
+        [Tooltip("Cổng khóa: ổ khóa đếm số khối còn phải rời bàn, bệ cổng tối màu tới khi mở.")]
+        public GateLockSettings gateLock = new GateLockSettings();
         [Tooltip("Hiệu ứng sáng thân và viền 3D phát sáng khi chọn/kéo khối trên bàn.")]
         public SelectionHighlightSettings selectionHighlight = new SelectionHighlightSettings();
 
         [Header("UI")]
         [Tooltip("Sprite bo góc 9-slice cho panel và nút.")]
         public Sprite roundedSprite;
-        [Tooltip("Cổng khóa: ổ khóa đếm số khối còn phải rời bàn, bệ cổng tối màu tới khi mở.")]
-        public GateLockSettings gateLock = new GateLockSettings();
-        [Tooltip("Màu nền dự phòng của camera và màu chuyển scene; cùng tông với mép gradient.")]
-        public Color backgroundColor = new Color(0.43f, 0.34f, 0.66f);
+        [Tooltip("Màu nền cơ sở của màn chơi, camera dự phòng và màn chuyển scene.")]
+        public Color backgroundColor = new Color(0.14901961f, 0.13333334f, 0.34509805f);
 
         [Header("Nền gameplay")]
+        [Tooltip("Vầng sáng mềm ở tâm màn chơi (để trống cả hai texture nền để dùng lại gradient tròn).")]
+        public Texture2D backgroundGlowTexture;
+        public Vector2 backgroundGlowScale = new Vector2(1.18f, 1.06f);
+        [Range(0f, 2f)] public float backgroundGlowStrength = 1.3f;
+        [Tooltip("Dải chuyển sắc tối ở mép trên và mép dưới màn chơi.")]
+        public Texture2D backgroundEdgeFadeTexture;
+        [Range(0f, 0.5f)] public float backgroundTopFadeHeight = 0.23f;
+        [Range(0f, 0.5f)] public float backgroundBottomFadeHeight = 0.21f;
+        [Range(0f, 2f)] public float backgroundEdgeFadeStrength = 1f;
+        [Tooltip("Dùng khi chưa gán texture nền.")]
         public Color backgroundCenterColor = new Color(0.20f, 0.13f, 0.38f);
         public Color backgroundEdgeColor = new Color(0.43f, 0.34f, 0.66f);
         public Vector2 backgroundCenter = new Vector2(0.5f, 0.5f);

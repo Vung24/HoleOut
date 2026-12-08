@@ -124,11 +124,11 @@ MonoBehaviour:
     emitRateScale: 1
     spillBurstScale: 1
   font: {fileID: 11400000, guid: 34d9942093d53ad44964362e1269469e, type: 2}
+  numberFont: {fileID: 11400000, guid: 636747198b27db147bed70bbe5357855, type: 2}
   boardMaterial: {fileID: 2100000, guid: 0623f8f4c3dee814093b5e0ee5bc8d68, type: 2}
   pictureMaterial: {fileID: 2100000, guid: d7563697fd5efa04bab5cfcca2aa4f7c, type: 2}
   showPictureTrayFill: 1
   groundPrefab: {fileID: 0}
-  numberFont: {fileID: 11400000, guid: 636747198b27db147bed70bbe5357855, type: 2}
   groundTint: {r: 0.28, g: 0.28, b: 0.34, a: 1}
   trayMaterial: {fileID: 2100000, guid: 6839c5922db36664dae9966c528d4353, type: 2}
   rimMaterial: {fileID: 2100000, guid: 8541c9c66e48e864892de853ca0276db, type: 2}
@@ -196,12 +196,6 @@ MonoBehaviour:
     edgeInset: 0.14
     rimGap: 0.03
     minLengthRatio: 1.3
-  selectionHighlight:
-    prefab: {fileID: 3674534192991033258, guid: 882650a7f156a5f48ac6d54000c09e26, type: 3}
-    bodyGlow: 0.55
-    coreWhiteMix: 0.78
-    haloWhiteMix: 0.38
-    outlineWidth: 0.034
   gateLock:
     prefab: {fileID: 4307128833109234920, guid: 5c9bdb24312633044a0a6ffdaecd17e0, type: 3}
     unlockEffect: {fileID: 1008329996695125580, guid: a8abbfca9014d42449f7de6d3b9a5b6c, type: 3}
@@ -226,6 +220,12 @@ MonoBehaviour:
     unlockPunch: 1.35
     unlockFlash: 0.72
     colorRestoreDuration: 0.38
+  selectionHighlight:
+    prefab: {fileID: 3674534192991033258, guid: 882650a7f156a5f48ac6d54000c09e26, type: 3}
+    bodyGlow: 0.55
+    coreWhiteMix: 0.78
+    haloWhiteMix: 0.38
+    outlineWidth: 0.034
     haloScale: 2
     outlineAlpha: 0.95
     haloAlpha: 0.42
@@ -233,7 +233,14 @@ MonoBehaviour:
     pulseAmount: 0.14
     hullMargin: 0.006
   roundedSprite: {fileID: 21300000, guid: 9052aab1ed9d6894dbc47e42cb037e31, type: 2}
-  backgroundColor: {r: 0.12549, g: 0.090196, b: 0.407843, a: 1}
+  backgroundColor: {r: 0.14901961, g: 0.13333334, b: 0.34509805, a: 1}
+  backgroundGlowTexture: {fileID: 2800000, guid: b3947ccfc6425b34683999e6d20d341d, type: 3}
+  backgroundGlowScale: {x: 1.18, y: 1.06}
+  backgroundGlowStrength: 1.3
+  backgroundEdgeFadeTexture: {fileID: 2800000, guid: 71049c31835ede744bfc12d86dbe9fe4, type: 3}
+  backgroundTopFadeHeight: 0.23
+  backgroundBottomFadeHeight: 0.21
+  backgroundEdgeFadeStrength: 1
   backgroundCenterColor: {r: 0.047059, g: 0.035294, b: 0.235294, a: 1}
   backgroundEdgeColor: {r: 0.12549, g: 0.090196, b: 0.407843, a: 1}
   backgroundCenter: {x: 0.5, y: 0.5}
