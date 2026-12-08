@@ -12,6 +12,10 @@ namespace HoleOut.Runtime
     {
         static readonly int CrackId = Shader.PropertyToID("_Crack");
         static readonly int FlashId = Shader.PropertyToID("_Flash");
+        static readonly int CrackReachId = Shader.PropertyToID("_CrackReach");
+        static readonly int CrackTopId = Shader.PropertyToID("_CrackTop");
+        static readonly int IceBoundsId = Shader.PropertyToID("_IceBounds");
+        static readonly int IceRectId = Shader.PropertyToID("_IceRect");
 
         [SerializeField] MeshRenderer shellRenderer;
 
@@ -126,6 +130,16 @@ namespace HoleOut.Runtime
         {
             _props.SetFloat(CrackId, crack);
             _props.SetFloat(FlashId, flash);
+            // Vết nứt tỏa từ tâm khối tới gần mép xa nhất, nên khối dài vẫn nứt kín.
+            if (_mesh)
+            {
+                var b = _mesh.bounds;
+                _props.SetFloat(CrackReachId, Mathf.Max(b.extents.x, b.extents.z) + 0.05f);
+                _props.SetFloat(CrackTopId, b.max.y);
+                _props.SetVector(IceBoundsId, new Vector4(b.min.z, b.max.z, b.min.y, b.max.y));
+                // Khung mặt trên cho viền sáng bên trong và vệt bóng kính.
+                _props.SetVector(IceRectId, new Vector4(b.min.x, b.max.x, b.min.z, b.max.z));
+            }
             shellRenderer.SetPropertyBlock(_props);
         }
 
@@ -151,23 +165,23 @@ namespace HoleOut.Runtime
                 return false;
             }
             var shift = new Vector3(origin.x, 0, origin.y);
-            void Triangle(Vector3 a, Vector3 b, Vector3 c, float edge)
+            void Triangle(Vector3 a, Vector3 b, Vector3 c, Color ca, Color cb, Color cc)
             {
                 var cross = Vector3.Cross(b - a, c - a);
                 if (cross.sqrMagnitude < 1e-12f) return;
                 int i = vertices.Count;
                 vertices.Add(a - shift); vertices.Add(b - shift); vertices.Add(c - shift);
-                for (int k = 0; k < 3; k++)
-                {
-                    normals.Add(cross.normalized);
-                    colors.Add(new Color(edge, 0, 0, 1));
-                    triangles.Add(i + k);
-                }
+                var normal = cross.normalized;
+                normals.Add(normal); normals.Add(normal); normals.Add(normal);
+                colors.Add(ca); colors.Add(cb); colors.Add(cc);
+                triangles.Add(i); triangles.Add(i + 1); triangles.Add(i + 2);
             }
-            void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, float edge)
+            void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, float edge, float outerT, float innerT)
             {
-                Triangle(a, b, c, edge);
-                Triangle(a, c, d, edge);
+                var cOuter = new Color(edge, outerT, 0, 1);
+                var cInner = new Color(edge, innerT, 0, 1);
+                Triangle(a, b, c, cOuter, cInner, cInner);
+                Triangle(a, c, d, cOuter, cInner, cOuter);
             }
             float radius = Mathf.Clamp(cornerRadius, 0.04f, 0.24f);
             float bevel = Mathf.Clamp(bevelWidth, 0.005f, Mathf.Min(radius * 0.8f, top * 0.3f));
@@ -210,10 +224,11 @@ namespace HoleOut.Runtime
                     {
                         var shoulderA = new Vector3(a.x, top - bevel, a.z);
                         var shoulderB = new Vector3(b.x, top - bevel, b.z);
-                        Quad(a, shoulderA, shoulderB, b, 0.25f);
-                        Quad(shoulderA, upper[i], upper[j], shoulderB, 1);
+                        Quad(a, shoulderA, shoulderB, b, 0.25f, 0f, 1f);
+                        Quad(shoulderA, upper[i], upper[j], shoulderB, 1f, 0f, 1f);
                     }
-                    Triangle(center, upper[j], upper[i], 0);
+                    var topColor = new Color(0, 0, 0, 1);
+                    Triangle(center, upper[j], upper[i], topColor, topColor, topColor);
                 }
             }
             var mesh = new Mesh { name = "IceShellMesh" };

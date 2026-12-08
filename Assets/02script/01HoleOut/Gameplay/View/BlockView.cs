@@ -227,9 +227,7 @@ namespace HoleOut.Runtime
                     // Kéo dài khi rơi, bè ra khi chạm: giữ thể tích gần đúng.
                     float side = 1 / Mathf.Sqrt(stretch);
                     rig.transform.localScale = new Vector3(side, stretch, side) * BoardSpace.BoardCell;
-                    rig.SetLook(BodyLook(b), b.mystery, b.capacity, b.ice);
-                    rig.SetIce(b.ice, _visuals.Ice);
-                    rig.SetAxis(b.axis, _visuals.AxisMark, 0);
+                    ApplyState(rig, b, 0);
                     rig.SetSelectGlow(0f);
                     rig.FaceLabel(viewRotation);
                     continue;
@@ -247,9 +245,7 @@ namespace HoleOut.Runtime
                     hasMoveDust = true;
                     _moveDust.Render(b.id, rig.transform.position, new Vector2Int(b.w, b.h), Time.deltaTime);
                 }
-                rig.SetLook(BodyLook(b), b.mystery, b.capacity, b.ice);
-                rig.SetIce(b.ice, _visuals.Ice);
-                rig.SetAxis(b.axis, _visuals.AxisMark, dragging ? clampedLift : 0);
+                ApplyState(rig, b, dragging ? clampedLift : 0);
                 rig.SetSelectGlow(clampedLift * bodyGlowMax);
                 rig.FaceLabel(viewRotation);
                 if (dragging)
@@ -392,9 +388,15 @@ namespace HoleOut.Runtime
         void Dress(BoardBlockRig rig, BlockData b)
         {
             EnsureLayer(rig, b);
+            ApplyState(rig, b, 0);
+        }
+
+        /// <summary>Số trên khối, vỏ băng và dấu trục theo trạng thái khối; các hàm của rig tự bỏ qua khi không đổi.</summary>
+        void ApplyState(BoardBlockRig rig, BlockData b, float axisGlow)
+        {
             rig.SetLook(BodyLook(b), b.mystery, b.capacity, b.ice);
             rig.SetIce(b.ice, _visuals.Ice);
-            rig.SetAxis(b.axis, _visuals.AxisMark, 0);
+            rig.SetAxis(b.axis, _visuals.AxisMark, axisGlow);
         }
 
         BoardBlockRig Create(BlockData b)

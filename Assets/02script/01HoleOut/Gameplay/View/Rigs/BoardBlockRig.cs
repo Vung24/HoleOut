@@ -93,10 +93,10 @@ namespace HoleOut.Runtime
 
         // Giới hạn vùng chữ theo miệng hố của khối một ô để giữ kích thước nhất quán.
         const float LabelFitDiameter = 0.4f;
-        // Chiều cao chữ số theo đường kính vùng chữ: số hai chữ số vừa khít hố; mọi số dùng cùng chiều cao.
+        // Chiều cao chữ số theo đường kính vùng chữ; mọi số dùng cùng một cỡ.
         const float LabelHeightRatio = 0.53f;
-        // Số dài (ba chữ số) bóp ngang tới mức này trước khi phải thu nhỏ cả chữ.
-        const float LabelMinSqueeze = 0.75f;
+        // Số mẫu dài nhất thường gặp: cỡ chung chọn sao cho số ba chữ số vẫn vừa miệng hố.
+        const string LabelSizeSample = "888";
 
         Bounds MeasureLabel()
         {
@@ -114,28 +114,36 @@ namespace HoleOut.Runtime
             return float.IsInfinity(min.x) ? new Bounds() : new Bounds((min + max) * 0.5f, max - min);
         }
 
+        TMP_FontAsset _sampleFont;
+        float _sampleFontSize;
+        Vector2 _sampleSize;
+
+        /// <summary>Kích thước số mẫu với font hiện tại, đo một lần rồi giữ lại.</summary>
+        Vector2 SampleLabelSize()
+        {
+            if (_sampleFont == label.font && _sampleFontSize == label.fontSize) return _sampleSize;
+            string text = label.text;
+            label.text = LabelSizeSample;
+            _sampleSize = MeasureLabel().size;
+            label.text = text;
+            _sampleFont = label.font;
+            _sampleFontSize = label.fontSize;
+            return _sampleSize;
+        }
+
         bool UpdateLabelLayout()
         {
+            var sample = SampleLabelSize();
             var bounds = MeasureLabel();
             float width = bounds.size.x, height = bounds.size.y;
-            if (width <= 0 || height <= 0) return false;
+            if (width <= 0 || height <= 0 || sample.x <= 0 || sample.y <= 0) return false;
             float diameter = labelDiameter > 0 ? Mathf.Min(labelDiameter, LabelFitDiameter) : LabelFitDiameter;
-            // Mọi số cùng chiều cao; số dài bóp ngang cho vừa miệng hố, quá mức bóp mới thu nhỏ đều.
-            float scale = diameter * LabelHeightRatio / height;
-            float squeeze = 1;
-            float fitWidth = Mathf.Sqrt(Mathf.Max(0, diameter * diameter - scale * height * scale * height));
-            if (width * scale > fitWidth)
-            {
-                squeeze = fitWidth / (width * scale);
-                if (squeeze < LabelMinSqueeze)
-                {
-                    squeeze = LabelMinSqueeze;
-                    scale = diameter / Mathf.Sqrt(width * squeeze * width * squeeze + height * height);
-                }
-            }
+            // Một cỡ chung cho mọi số, lấy theo số mẫu ba chữ số; chỉ số dài hơn mẫu mới thu nhỏ đều cho vừa hố.
+            float scale = Mathf.Min(diameter * LabelHeightRatio / sample.y, diameter / sample.magnitude);
+            scale = Mathf.Min(scale, diameter / Mathf.Sqrt(width * width + height * height)) * _labelBoost;
             // Đặt chữ ngay dưới miệng hố để vành không che số khi nhìn nghiêng.
             var labelTransform = label.transform;
-            var labelScale = new Vector3(scale * squeeze, scale, scale);
+            var labelScale = new Vector3(scale, scale, scale);
             labelTransform.localScale = labelScale;
             _labelOffset = Vector3.Scale(bounds.center, labelScale);
             labelTransform.localPosition = holeCenter - labelTransform.localRotation * _labelOffset;
@@ -475,7 +483,9 @@ namespace HoleOut.Runtime
         int[] _baseOrders;
         bool _selected;
         VisualsSO.ColorVisual _shownLook;
-        string _shownLabel;
+        bool _hasShownLabel;
+        int _labelIce, _labelCapacity;
+        bool _labelMystery;
         int _shownIce;
         IceShell _ice;
         AxisMark _axisMark;
@@ -534,10 +544,15 @@ namespace HoleOut.Runtime
                 SetSolidColor(look.color, look.seated);
                 if (holeRoot && holeRoot.gameObject.activeSelf) SetHoleColor(look.color);
             }
-            string text = ice > 0 ? ice.ToString() : mystery ? "?" : capacity.ToString();
-            if (text == _shownLabel) return;
-            label.text = text;
-            if (UpdateLabelLayout()) _shownLabel = text;
+            if (_hasShownLabel && ice == _labelIce && mystery == _labelMystery && capacity == _labelCapacity) return;
+            label.text = ice > 0 ? ice.ToString() : mystery ? "?" : capacity.ToString();
+            if (UpdateLabelLayout())
+            {
+                _hasShownLabel = true;
+                _labelIce = ice;
+                _labelMystery = mystery;
+                _labelCapacity = capacity;
+            }
         }
 
         /// <summary>
@@ -553,10 +568,30 @@ namespace HoleOut.Runtime
             {
                 if (!settings.shellPrefab) return;
                 _ice = Instantiate(settings.shellPrefab, transform);
-                _ice.Attach(Cells(), transform.InverseTransformPoint(HoleWorldPosition).y, settings, ice, label.transform);
+                SetIceCount(settings);
+                // Vỏ băng bám theo mặt trên thân khối để cao bằng khối thường.
+                var body = solid.sharedMesh.bounds;
+                float bodyTop = transform.InverseTransformPoint(solid.transform.TransformPoint(new Vector3(body.center.x, body.max.y, body.center.z))).y;
+                _ice.Attach(Cells(), bodyTop, settings, ice, label.transform);
             }
             else if (_ice && ice > 0) _ice.Crack(ice);
-            else if (_ice) { _ice.Shatter(); _ice = null; }
+            else if (_ice) { _ice.Shatter(); _ice = null; SetIceCount(null); }
+        }
+
+        Material _plainLabelMaterial;
+        float _labelBoost = 1;
+
+        /// <summary>Số trên băng dùng material và cỡ riêng của băng; <paramref name="settings"/> null trả về số thường.</summary>
+        void SetIceCount(IceSettings settings)
+        {
+            if (settings != null && settings.countMaterial)
+            {
+                if (!_plainLabelMaterial) _plainLabelMaterial = label.fontSharedMaterial;
+                label.fontSharedMaterial = settings.countMaterial;
+            }
+            else if (_plainLabelMaterial) label.fontSharedMaterial = _plainLabelMaterial;
+            _labelBoost = settings != null ? settings.countScale : 1;
+            UpdateLabelLayout();
         }
 
         /// <summary>

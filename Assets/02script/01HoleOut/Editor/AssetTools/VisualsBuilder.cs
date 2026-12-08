@@ -46,7 +46,7 @@ namespace HoleOut.EditorTools
 
             visuals.agentPrefab = BuildAgent();
             visuals.font = BuildFont();
-            visuals.holePrefab = BuildHole(visuals.font);
+            visuals.holePrefab = BuildHole(visuals.numberFont ? visuals.numberFont : visuals.font);
             visuals.dockSlotPrefab = BuildClean("Assets/03prefab/Gameplay/Source/Slot.prefab", "HoleOutDockSlot", new string[0],
                 go => go.AddComponent<DockSocket>().EditorSetSocket(go.GetComponentInChildren<MeshRenderer>(true)))
                 .GetComponent<DockSocket>();
@@ -239,7 +239,7 @@ namespace HoleOut.EditorTools
                     rig.count.font = font;
                     rig.count.fontSharedMaterial = font.material;
                 }
-                rig.count.fontStyle = FontStyles.Bold;
+                rig.count.fontStyle = FontStyles.Normal; // Font số đã đủ đậm; Bold giả của TMP làm nét phình.
                 rig.count.rectTransform.sizeDelta = new Vector2(2.8f, 2.3f);
                 rig.count.enableAutoSizing = true;
                 rig.count.fontSizeMin = 8;

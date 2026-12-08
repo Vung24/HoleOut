@@ -207,6 +207,7 @@ namespace HoleOut.Runtime
         {
             if (!_holes.TryGetValue(id, out var rig)) return;
             rig.Open();
+            rig.SetDocked(true);
             // Đập xuống hốc: nén bẹp rồi nảy đàn hồi, cùng nhịp với cú rung HoleDocked; hố đậu ngay cạnh bị dội nảy lên.
             float now = Time.time;
             _landedAt[id] = now;
@@ -233,14 +234,15 @@ namespace HoleOut.Runtime
 
         // ───────────── Vẽ mỗi frame ─────────────
 
-        public void Render()
+        /// <param name="viewRotation">Hướng camera: số trên hố quay theo để luôn nhìn thẳng.</param>
+        public void Render(Quaternion viewRotation)
         {
             int slots = _sim.Dock.SlotCount;
-            foreach (var h in _sim.Dock.Flying) Place(h, slots);
-            foreach (var h in _sim.Dock.Docked) Place(h, slots);
+            foreach (var h in _sim.Dock.Flying) Place(h, slots, viewRotation);
+            foreach (var h in _sim.Dock.Docked) Place(h, slots, viewRotation);
         }
 
-        void Place(Hole h, int slots)
+        void Place(Hole h, int slots, Quaternion viewRotation)
         {
             if (!_holes.TryGetValue(h.Id, out var rig)) return;
             var slot = BoardSpace.DockToWorld(_sim.Layout.DockSlot(h.SlotIndex, slots), 0.02f);
@@ -304,10 +306,10 @@ namespace HoleOut.Runtime
             {
                 FinishExit(exit);
                 _exits.Remove(h.Id);
-                // Khay đổi số chỗ (booster thêm chỗ): hố đang đậu trượt êm sang chỗ mới thay vì nhảy.
                 bool landing = LandSquash(h.Id, out squash);
                 float hop = Hop(h.Id);
                 // Đang đập xuống hoặc bị dội: bám đúng hốc (không trượt dần), để cú đập dứt khoát.
+                // Khay đổi số chỗ (booster thêm chỗ): hố đang đậu trượt êm sang chỗ mới thay vì nhảy.
                 pos = landing || hop > 0
                     ? slot + Vector3.up * hop
                     : Vector3.Lerp(rig.transform.position, slot, 1 - Mathf.Exp(-SlideRate * Time.deltaTime));
@@ -322,6 +324,7 @@ namespace HoleOut.Runtime
             rig.transform.position = pos;
             rig.transform.localRotation = rotation;
             rig.SetCount(h.RemainingCapacity);
+            rig.FaceCount(viewRotation);
             rig.transform.localScale = squash * (Scale * scale * rig.CatchScale(_visuals.CatchPunch));
         }
 

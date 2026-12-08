@@ -14,6 +14,13 @@ namespace HoleOut.Runtime
         public Renderer stencil;
         public Animator animator;
         public TMP_Text count;
+        [Tooltip("Cỡ chữ tối đa của số khi hố đã đậu trên khay chờ (miệng hố nhìn nghiêng nên chữ nhỏ hơn lúc ở dưới).")]
+        public float dockedFontSize = 14;
+        [Tooltip("Vị trí số khi hố đậu trên khay chờ: giữa miệng hố.")]
+        public Vector2 dockedCountPosition = Vector2.zero;
+
+        float _baseFontSize = -1;
+        Vector2 _baseCountPosition;
 
         static readonly int OpenHash = Animator.StringToHash("Open");
         static readonly int CloseHash = Animator.StringToHash("Close");
@@ -58,6 +65,7 @@ namespace HoleOut.Runtime
                 bottom.SetPropertyBlock(properties);
             }
             if (count) { count.gameObject.SetActive(true); count.alpha = 1; }
+            SetDocked(false);
             _open = _closed = false;
             _shownCount = int.MinValue;
         }
@@ -100,10 +108,28 @@ namespace HoleOut.Runtime
             if (count) count.text = remaining.ToString();
         }
 
-        /// <summary>Hệ số phóng to tạm thời của cú nảy khi nhận nhân vật (1 khi không nảy).</summary>
+        /// <summary>Số trên khay chờ nhỏ hơn và nằm giữa miệng hố; lúc bay lên vẫn giữ cỡ thường.</summary>
+        public void SetDocked(bool docked)
+        {
+            if (!count) return;
+            var rect = count.rectTransform;
+            if (_baseFontSize < 0) { _baseFontSize = count.fontSizeMax; _baseCountPosition = rect.anchoredPosition; }
+            float size = docked ? dockedFontSize : _baseFontSize;
+            count.fontSizeMax = size;
+            count.fontSize = size;
+            rect.anchoredPosition = docked ? dockedCountPosition : _baseCountPosition;
+        }
+
+        /// <summary>Xoay số song song mặt phẳng camera để chữ không méo theo độ nghiêng và cú xoay của hố.</summary>
+        public void FaceCount(Quaternion viewRotation)
+        {
+            if (count && count.gameObject.activeSelf) count.transform.rotation = viewRotation;
+        }
+
         /// <summary>Nảy nhẹ một lần (ví dụ lúc đáp xuống khay chờ).</summary>
         public void Punch() => _punchStart = Time.time;
 
+        /// <summary>Hệ số phóng to tạm thời của cú nảy khi nhận nhân vật (1 khi không nảy).</summary>
         public float CatchScale(float amplitude)
         {
             if (_punchStart < 0) return 1;

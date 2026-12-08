@@ -153,10 +153,12 @@ MonoBehaviour:
     shatterEffect: {fileID: 1265068368844501, guid: 45568022ea164124797a3aed520751b8, type: 3}
     effectScale: 0.8
     maxCrack: 0.85
-    margin: 0.015
-    topClearance: 0.07
-    cornerRadius: 0.14
-    bevelWidth: 0.045
+    countMaterial: {fileID: 2100000, guid: 29ad6e7d9ed2c4342a384ed6f5c42d25, type: 2}
+    countScale: 2.2
+    margin: -0.035
+    topClearance: 0.02
+    cornerRadius: 0.11
+    bevelWidth: 0.05
     crackDuration: 0.28
     countPunch: 1.45
     shellPunch: 1.05

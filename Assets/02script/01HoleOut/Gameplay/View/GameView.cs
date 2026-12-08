@@ -440,7 +440,7 @@ namespace HoleOut.Runtime
                 _blocks.Render(viewRotation);
                 _board.RenderGateLocks(viewRotation);
             }
-            using (HolesMarker.Auto()) _holes.Render();
+            using (HolesMarker.Auto()) _holes.Render(viewRotation);
             using (PictureMarker.Auto()) _picture.Render(time, _blocks.DraggedColor);
             using (RunnersMarker.Auto()) _runners.Render();
         }

@@ -23,10 +23,16 @@ namespace HoleOut.Runtime
         [Range(0f, 1f), Tooltip("Độ nứt tối đa ngay trước khi vỡ; nứt tăng đều theo số lớp đã mất.")]
         public float maxCrack = 0.85f;
 
+        [Header("Số trên băng")]
+        [Tooltip("Material chữ số khi khối còn băng (chữ kem viền nâu). Trống thì giữ material số thường.")]
+        public Material countMaterial;
+        [Range(1f, 3f), Tooltip("Số trên băng to hơn số thường theo tỉ lệ này.")]
+        public float countScale = 2.2f;
+
         [Header("Hình vỏ")]
-        [Range(0f, 0.1f), Tooltip("Vỏ băng rộng hơn thân khối mỗi phía (đơn vị ô).")]
+        [Range(-0.1f, 0.1f), Tooltip("Mép vỏ băng so với mép ô mỗi phía (đơn vị ô). Thân khối thường lùi vào 0.04, nên -0.035 là vừa phủ khít thân.")]
         public float margin = 0.035f;
-        [Range(0f, 0.2f), Tooltip("Mặt trên vỏ băng cao hơn vành hố (đơn vị ô).")]
+        [Range(0f, 0.2f), Tooltip("Mặt trên vỏ băng cao hơn mặt trên thân khối (đơn vị ô).")]
         public float topClearance = 0.05f;
         [Range(0.04f, 0.24f), Tooltip("Bán kính bo góc ngoài của vỏ băng (đơn vị ô).")]
         public float cornerRadius = 0.14f;
