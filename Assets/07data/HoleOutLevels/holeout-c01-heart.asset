@@ -33,6 +33,7 @@ MonoBehaviour:
     - WWWWWWWRWWWWWWW
     - WWWWWWWWWWWWWWW
     - WWWWWWWWWWWWWWW
+    pictureCovers: []
     displayMode: 1
     visibleRows: 15
     pictureScale: 1
@@ -53,7 +54,7 @@ MonoBehaviour:
         capacity: 47
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 1
@@ -67,7 +68,7 @@ MonoBehaviour:
         capacity: 86
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 2
@@ -81,7 +82,7 @@ MonoBehaviour:
         capacity: 92
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
     gates:
@@ -89,12 +90,14 @@ MonoBehaviour:
       side: 1
       start: 0
       len: 3
+      lockCount: 0
     - color: W
       side: 0
       start: 0
       len: 1
+      lockCount: 0
   charScale: 0
-  timeLimit: 0
+  timeLimit: 300
   tutorialFirstDrag: 1
   solution:
     levelId: holeout-c01-heart
@@ -124,7 +127,7 @@ MonoBehaviour:
       - x: 0
         y: 3
       door: 1
-  lastReplay: "Campaign30: 4 replays passed"
+  lastReplay: 'Campaign30: 4 replays passed'
   targetTier: "D\u1EC5"
   lastReport:
     analysisVersion: 2
@@ -160,7 +163,7 @@ MonoBehaviour:
     wrongCapacityTraps: 0
     wrongCapacityTrapsWave1: 0
     boardAnalyzed: 1
-    boardError:
+    boardError: 
     baitSteps: 0
     totalUnlockMoves: 0
     unlockSteps: 0

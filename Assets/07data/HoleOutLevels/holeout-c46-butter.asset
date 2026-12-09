@@ -44,6 +44,7 @@ MonoBehaviour:
     - WWWWWWWWWWWWWWWWWWWWWWWWWW
     - WWWWWWWWWWWWWWWWWWWWWWWWWW
     - WWWWWWWWWWWWWWWWWWWWWWWWWW
+    pictureCovers: []
     displayMode: 1
     visibleRows: 26
     pictureScale: 1
@@ -64,7 +65,7 @@ MonoBehaviour:
         capacity: 92
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 1
@@ -78,7 +79,7 @@ MonoBehaviour:
         capacity: 92
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 2
@@ -92,7 +93,7 @@ MonoBehaviour:
         capacity: 92
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 3
@@ -106,7 +107,7 @@ MonoBehaviour:
         capacity: 93
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 4
@@ -120,7 +121,7 @@ MonoBehaviour:
         capacity: 102
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 5
@@ -134,7 +135,7 @@ MonoBehaviour:
         capacity: 55
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 6
@@ -148,7 +149,7 @@ MonoBehaviour:
         capacity: 44
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 7
@@ -162,7 +163,7 @@ MonoBehaviour:
         capacity: 40
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 8
@@ -176,7 +177,7 @@ MonoBehaviour:
         capacity: 46
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 9
@@ -190,7 +191,7 @@ MonoBehaviour:
         capacity: 20
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
     gates:
@@ -220,7 +221,7 @@ MonoBehaviour:
       len: 2
       lockCount: 0
   charScale: 0
-  timeLimit: 0
+  timeLimit: 210
   tutorialFirstDrag: 0
   solution:
     levelId: holeout-c46-butter
@@ -426,7 +427,7 @@ MonoBehaviour:
       - x: 5
         y: 0
       door: 3
-  lastReplay: "Campaign30: 4 replays passed"
+  lastReplay: 'Campaign30: 4 replays passed'
   targetTier: "D\u1EC5 \xB7 gi\u1EDBi thi\u1EC7u"
   lastReport:
     analysisVersion: 2
@@ -462,7 +463,7 @@ MonoBehaviour:
     wrongCapacityTraps: 0
     wrongCapacityTrapsWave1: 0
     boardAnalyzed: 1
-    boardError:
+    boardError: 
     baitSteps: 0
     totalUnlockMoves: 14
     unlockSteps: 6

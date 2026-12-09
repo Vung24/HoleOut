@@ -60,7 +60,7 @@ namespace HoleOut.EditorTools
                     {
                         r.Data.pictureCovers.Clear();
                         r.Data.pictureCovers.Add(new PictureCoverData { x = r.Data.Columns / 2 - 4, y = 2,
-                            width = 8, height = 7, color = color, required = required });
+                            width = 7, height = 7, color = color, required = required });
                         if (LevelValidator.Validate(r.Data).Count != 0) continue;
                         bool ok = true;
                         foreach (var check in new[] { (seed: 1, dt: 1 / 30.0), (seed: 2, dt: 1 / 60.0), (seed: 9, dt: 1 / 20.0) })

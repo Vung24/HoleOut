@@ -43,6 +43,7 @@ MonoBehaviour:
     - AAYYAAAAADDDDDDDAAAYAAAA
     - AAAAAYAAAAAAAAAAAAYYYAAA
     - AAAAAAAAAAYYYAAAAAAYAAAA
+    pictureCovers: []
     displayMode: 1
     visibleRows: 25
     pictureScale: 1
@@ -63,7 +64,7 @@ MonoBehaviour:
         capacity: 104
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 1
@@ -77,7 +78,7 @@ MonoBehaviour:
         capacity: 122
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 2
@@ -91,7 +92,7 @@ MonoBehaviour:
         capacity: 70
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 3
@@ -105,7 +106,7 @@ MonoBehaviour:
         capacity: 12
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 4
@@ -119,7 +120,7 @@ MonoBehaviour:
         capacity: 26
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 5
@@ -147,7 +148,7 @@ MonoBehaviour:
         capacity: 26
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 7
@@ -161,7 +162,7 @@ MonoBehaviour:
         capacity: 25
         mystery: 0
         ice: 5
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 8
@@ -175,7 +176,7 @@ MonoBehaviour:
         capacity: 35
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 9
@@ -203,7 +204,7 @@ MonoBehaviour:
         capacity: 47
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 11
@@ -217,7 +218,7 @@ MonoBehaviour:
         capacity: 13
         mystery: 0
         ice: 8
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
     gates:
@@ -252,7 +253,7 @@ MonoBehaviour:
       len: 2
       lockCount: 0
   charScale: 0
-  timeLimit: 0
+  timeLimit: 215
   tutorialFirstDrag: 0
   solution:
     levelId: holeout-c31-hot-cocoa
@@ -544,7 +545,7 @@ MonoBehaviour:
       - x: 0
         y: 5
       door: 1
-  lastReplay: "Campaign30: 4 replays passed"
+  lastReplay: 'Campaign30: 4 replays passed'
   targetTier: "D\u1EC5"
   lastReport:
     analysisVersion: 2
@@ -580,7 +581,7 @@ MonoBehaviour:
     wrongCapacityTraps: 0
     wrongCapacityTrapsWave1: 0
     boardAnalyzed: 1
-    boardError:
+    boardError: 
     baitSteps: 0
     totalUnlockMoves: 17
     unlockSteps: 10

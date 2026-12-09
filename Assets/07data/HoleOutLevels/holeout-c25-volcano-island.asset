@@ -42,6 +42,7 @@ MonoBehaviour:
     - AAAAAYAAAAAAYAAAAAAAYAAA
     - AAAAAAAAAAAAAAAAAAAAAAAA
     - AAAAAAAAAAAAAAAAAAAAAAAA
+    pictureCovers: []
     displayMode: 1
     visibleRows: 24
     pictureScale: 1
@@ -62,7 +63,7 @@ MonoBehaviour:
         capacity: 39
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 1
@@ -76,7 +77,7 @@ MonoBehaviour:
         capacity: 40
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 2
@@ -104,7 +105,7 @@ MonoBehaviour:
         capacity: 31
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 4
@@ -118,7 +119,7 @@ MonoBehaviour:
         capacity: 12
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 5
@@ -132,7 +133,7 @@ MonoBehaviour:
         capacity: 32
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 7
@@ -146,7 +147,7 @@ MonoBehaviour:
         capacity: 126
         mystery: 0
         ice: 5
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 8
@@ -160,7 +161,7 @@ MonoBehaviour:
         capacity: 30
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 9
@@ -174,7 +175,7 @@ MonoBehaviour:
         capacity: 32
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 10
@@ -188,7 +189,7 @@ MonoBehaviour:
         capacity: 32
         mystery: 0
         ice: 8
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 11
@@ -202,7 +203,7 @@ MonoBehaviour:
         capacity: 10
         mystery: 0
         ice: 9
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 12
@@ -230,7 +231,7 @@ MonoBehaviour:
         capacity: 10
         mystery: 0
         ice: 10
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
     gates:
@@ -238,32 +239,39 @@ MonoBehaviour:
       side: 2
       start: 3
       len: 2
+      lockCount: 0
     - color: K
       side: 0
       start: 1
       len: 2
+      lockCount: 0
     - color: T
       side: 0
       start: 5
       len: 2
+      lockCount: 0
     - color: A
       side: 1
       start: 2
       len: 2
+      lockCount: 0
     - color: L
       side: 2
       start: 1
       len: 2
+      lockCount: 0
     - color: W
       side: 3
       start: 3
       len: 2
+      lockCount: 0
     - color: H
       side: 1
       start: 0
       len: 1
+      lockCount: 0
   charScale: 0
-  timeLimit: 0
+  timeLimit: 140
   tutorialFirstDrag: 0
   solution:
     levelId: holeout-c25-volcano-island
@@ -751,7 +759,7 @@ MonoBehaviour:
       - x: 0
         y: 4
       door: 1
-  lastReplay: "Campaign30: 4 replays passed"
+  lastReplay: 'Campaign30: 4 replays passed'
   targetTier: "Kh\xF3"
   lastReport:
     analysisVersion: 2
@@ -787,7 +795,7 @@ MonoBehaviour:
     wrongCapacityTraps: 0
     wrongCapacityTrapsWave1: 0
     boardAnalyzed: 1
-    boardError:
+    boardError: 
     baitSteps: 0
     totalUnlockMoves: 38
     unlockSteps: 10

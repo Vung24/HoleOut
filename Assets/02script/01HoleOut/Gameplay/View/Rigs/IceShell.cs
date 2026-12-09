@@ -66,22 +66,12 @@ namespace HoleOut.Runtime
             if (_label) _labelBase = _label.localScale;
         }
 
-        /// <summary>Hết băng: vỏ biến mất, prefab mảnh băng văng ra rồi tự hủy.</summary>
+        /// <summary>Hết băng: phát particle vỡ rồi vỏ biến mất.</summary>
         public void Shatter()
         {
             if (_label && _animStart >= 0) _label.localScale = _labelBase;
             _animStart = -1;
             PlayEffect(_settings.shatterEffect);
-            if (_settings.shatterPrefab)
-            {
-                var root = transform.parent;
-                var burst = Instantiate(_settings.shatterPrefab, root.parent);
-                burst.transform.SetPositionAndRotation(root.position, root.rotation);
-                burst.transform.localScale = root.localScale;
-                var bounds = shellRenderer.localBounds;
-                bounds.center = root.InverseTransformPoint(transform.TransformPoint(bounds.center));
-                burst.Play(_settings, bounds, _crack);
-            }
             Destroy(gameObject);
         }
 
@@ -236,33 +226,6 @@ namespace HoleOut.Runtime
             mesh.SetNormals(normals);
             mesh.SetColors(colors);
             mesh.SetTriangles(triangles, 0);
-            mesh.RecalculateBounds();
-            return mesh;
-        }
-
-        /// <summary>Mảnh băng: khối tám mặt nhỏ, góc cạnh như đá vụn.</summary>
-        public static Mesh BuildShardMesh()
-        {
-            var v = new[]
-            {
-                new Vector3(0, 0.6f, 0), new Vector3(0, -0.5f, 0),
-                new Vector3(0.5f, 0, 0), new Vector3(-0.45f, 0, 0.1f), new Vector3(0.05f, 0, 0.5f), new Vector3(-0.1f, 0, -0.45f),
-            };
-            int[] t = { 0, 4, 2, 0, 3, 4, 0, 5, 3, 0, 2, 5, 1, 2, 4, 1, 4, 3, 1, 3, 5, 1, 5, 2 };
-            var vertices = new List<Vector3>();
-            var triangles = new List<int>();
-            for (int i = 0; i < t.Length; i += 3)
-            {
-                Vector3 a = v[t[i]], b = v[t[i + 1]], c = v[t[i + 2]];
-                // Quay mặt ra ngoài để không bị cull ở mặt trước.
-                if (Vector3.Dot(Vector3.Cross(b - a, c - a), a + b + c) < 0) (b, c) = (c, b);
-                vertices.Add(a); vertices.Add(b); vertices.Add(c);
-                triangles.Add(i); triangles.Add(i + 1); triangles.Add(i + 2);
-            }
-            var mesh = new Mesh { name = "IceShardMesh" };
-            mesh.SetVertices(vertices);
-            mesh.SetTriangles(triangles, 0);
-            mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             return mesh;
         }

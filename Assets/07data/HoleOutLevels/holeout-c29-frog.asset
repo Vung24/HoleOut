@@ -42,6 +42,7 @@ MonoBehaviour:
     - LKKKKKKKKKKKKKBBBBSSBBBL
     - LLKKKKKKKKKKKKKBBBBBBBLL
     - LLLLLKKKKKKKKKKKKKKLLLLL
+    pictureCovers: []
     displayMode: 1
     visibleRows: 24
     pictureScale: 1
@@ -62,7 +63,7 @@ MonoBehaviour:
         capacity: 12
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 1
@@ -76,7 +77,7 @@ MonoBehaviour:
         capacity: 35
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 2
@@ -90,7 +91,7 @@ MonoBehaviour:
         capacity: 36
         mystery: 1
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 3
@@ -104,7 +105,7 @@ MonoBehaviour:
         capacity: 35
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 4
@@ -118,7 +119,7 @@ MonoBehaviour:
         capacity: 74
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 5
@@ -132,7 +133,7 @@ MonoBehaviour:
         capacity: 75
         mystery: 1
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 6
@@ -146,7 +147,7 @@ MonoBehaviour:
         capacity: 32
         mystery: 0
         ice: 5
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 7
@@ -160,7 +161,7 @@ MonoBehaviour:
         capacity: 20
         mystery: 0
         ice: 7
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 8
@@ -174,7 +175,7 @@ MonoBehaviour:
         capacity: 71
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 9
@@ -188,7 +189,7 @@ MonoBehaviour:
         capacity: 72
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 10
@@ -202,7 +203,7 @@ MonoBehaviour:
         capacity: 23
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 11
@@ -216,7 +217,7 @@ MonoBehaviour:
         capacity: 28
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 12
@@ -230,7 +231,7 @@ MonoBehaviour:
         capacity: 30
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 13
@@ -244,7 +245,7 @@ MonoBehaviour:
         capacity: 10
         mystery: 0
         ice: 13
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 14
@@ -258,7 +259,7 @@ MonoBehaviour:
         capacity: 23
         mystery: 1
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
     gates:
@@ -266,28 +267,34 @@ MonoBehaviour:
       side: 2
       start: 2
       len: 2
+      lockCount: 0
     - color: B
       side: 3
       start: 4
       len: 1
+      lockCount: 0
     - color: S
       side: 0
       start: 1
       len: 2
+      lockCount: 0
     - color: K
       side: 1
       start: 5
       len: 2
+      lockCount: 0
     - color: W
       side: 1
       start: 2
       len: 2
+      lockCount: 0
     - color: F
       side: 1
       start: 0
       len: 1
+      lockCount: 0
   charScale: 0
-  timeLimit: 0
+  timeLimit: 155
   tutorialFirstDrag: 0
   solution:
     levelId: holeout-c29-frog
@@ -715,7 +722,7 @@ MonoBehaviour:
       - x: 0
         y: 5
       door: 1
-  lastReplay: "Campaign30: 4 replays passed"
+  lastReplay: 'Campaign30: 4 replays passed'
   targetTier: "Th\u01B0\u1EDDng+"
   lastReport:
     analysisVersion: 2
@@ -751,7 +758,7 @@ MonoBehaviour:
     wrongCapacityTraps: 0
     wrongCapacityTrapsWave1: 0
     boardAnalyzed: 1
-    boardError:
+    boardError: 
     baitSteps: 0
     totalUnlockMoves: 33
     unlockSteps: 10

@@ -9,7 +9,7 @@ namespace HoleOut.EditorTools
 {
     /// <summary>
     /// Tạo prefab hiển thị cơ chế khối trong Assets/03prefab/Gameplay/Mechanics và gắn vào HoleOutVisuals:
-    /// IceShell (vỏ băng), IceShatter (mảnh băng vỡ), AxisMark (hai nửa mũi tên một trục).
+    /// IceShell (vỏ băng), AxisMark (hai nửa mũi tên một trục).
     /// Khi chạy, khối gắn prefab tương ứng vào chính nó. Chạy lại an toàn: prefab có sẵn được ghi đè, giữ GUID.
     /// </summary>
     public static class BlockMechanicPartsBuilder
@@ -17,7 +17,6 @@ namespace HoleOut.EditorTools
         const string Folder = "Assets/03prefab/Gameplay/Mechanics";
         const string IceMaterialPath = "Assets/04art/Shared/Materials/Ice.mat";
         const string ArrowSpritePath = "Assets/04art/UI/Gameplay/Mechanics/AxisHalfArrow.png";
-        const string ShardMeshPath = "Assets/04art/Gameplay/BoardBlock/IceShard.asset";
         const string BlockPrefabPrefix = "Assets/03prefab/Gameplay/BoardBlock_";
         const string CubePreviewMaterialPath = "Assets/04art/Gameplay/BoardBlock/CubePreview/CubePreview.mat";
         const string LayerArtFolder = "Assets/04art/Gameplay/BoardBlock/LayerShell";
@@ -40,13 +39,12 @@ namespace HoleOut.EditorTools
             var ice = Load<Material>(IceMaterialPath);
 
             visuals.ice.shellPrefab = BuildShell(ice);
-            visuals.ice.shatterPrefab = BuildShatter(ice);
             visuals.axisMark.prefab = BuildAxisMark(LoadArrowSprite());
             BuildLayerPrefabs(visuals);
             BuildSelectionHighlightPrefab(visuals);
             EditorUtility.SetDirty(visuals);
             AssetDatabase.SaveAssets();
-            Debug.Log("[HoleOut] Đã tạo prefab IceShell, IceShatter, AxisMark, LayerShell, LayerPeel, BlockSelectionHighlight trong " + Folder + " và gắn vào HoleOutVisuals.");
+            Debug.Log("[HoleOut] Đã tạo prefab IceShell, AxisMark, LayerShell, LayerPeel, BlockSelectionHighlight trong " + Folder + " và gắn vào HoleOutVisuals.");
         }
 
         [MenuItem("Tools/HoleOut/Build Layer Shell Prefabs")]
@@ -293,31 +291,6 @@ namespace HoleOut.EditorTools
                 r.receiveShadows = false;
                 root.AddComponent<IceShell>().EditorInit(r);
                 return PrefabUtility.SaveAsPrefabAsset(root, Folder + "/IceShell.prefab").GetComponent<IceShell>();
-            }
-            finally { UnityEngine.Object.DestroyImmediate(root); }
-        }
-
-        static IceShatter BuildShatter(Material material)
-        {
-            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(ShardMeshPath);
-            if (!mesh) { mesh = IceShell.BuildShardMesh(); mesh.name = "IceShard"; AssetDatabase.CreateAsset(mesh, ShardMeshPath); }
-            var root = new GameObject("IceShatter");
-            try
-            {
-                var shards = new Renderer[ShardCount];
-                for (int i = 0; i < ShardCount; i++)
-                {
-                    var go = new GameObject("Shard" + i, typeof(MeshFilter), typeof(MeshRenderer));
-                    go.transform.SetParent(root.transform, false);
-                    go.GetComponent<MeshFilter>().sharedMesh = mesh;
-                    var r = go.GetComponent<MeshRenderer>();
-                    r.sharedMaterial = material;
-                    r.shadowCastingMode = ShadowCastingMode.Off;
-                    r.receiveShadows = false;
-                    shards[i] = r;
-                }
-                root.AddComponent<IceShatter>().EditorInit(shards);
-                return PrefabUtility.SaveAsPrefabAsset(root, Folder + "/IceShatter.prefab").GetComponent<IceShatter>();
             }
             finally { UnityEngine.Object.DestroyImmediate(root); }
         }

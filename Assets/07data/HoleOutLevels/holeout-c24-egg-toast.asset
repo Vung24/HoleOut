@@ -43,6 +43,7 @@ MonoBehaviour:
     - DDOOOOOOGGGOOOOOOOOOOOODD
     - DDDOOOOOOOOOOOOOOOOOOODDD
     - DDDDDDDDDDDDDDDDDDDDDDDDD
+    pictureCovers: []
     displayMode: 1
     visibleRows: 24
     pictureScale: 1
@@ -299,7 +300,7 @@ MonoBehaviour:
       len: 2
       lockCount: 0
   charScale: 0
-  timeLimit: 0
+  timeLimit: 155
   tutorialFirstDrag: 0
   solution:
     levelId: holeout-c24-egg-toast

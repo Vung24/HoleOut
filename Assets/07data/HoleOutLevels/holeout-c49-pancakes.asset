@@ -44,6 +44,7 @@ MonoBehaviour:
     - NNNNNNTTTHHHHHHHHTTTNNNNNN
     - NNNNNNNNNTTTTTTTTNNNNNNNNN
     - NNNNNNNNNNNNNNNNNNNNNNNNNN
+    pictureCovers: []
     displayMode: 1
     visibleRows: 26
     pictureScale: 1
@@ -64,7 +65,7 @@ MonoBehaviour:
         capacity: 141
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 1
@@ -78,7 +79,7 @@ MonoBehaviour:
         capacity: 147
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 2
@@ -92,7 +93,7 @@ MonoBehaviour:
         capacity: 22
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 3
@@ -106,7 +107,7 @@ MonoBehaviour:
         capacity: 22
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 4
@@ -120,7 +121,7 @@ MonoBehaviour:
         capacity: 23
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 5
@@ -134,7 +135,7 @@ MonoBehaviour:
         capacity: 17
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 6
@@ -148,7 +149,7 @@ MonoBehaviour:
         capacity: 17
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 7
@@ -162,7 +163,7 @@ MonoBehaviour:
         capacity: 116
         mystery: 1
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 8
@@ -176,7 +177,7 @@ MonoBehaviour:
         capacity: 68
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 9
@@ -190,7 +191,7 @@ MonoBehaviour:
         capacity: 31
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 10
@@ -204,7 +205,7 @@ MonoBehaviour:
         capacity: 33
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 11
@@ -218,7 +219,7 @@ MonoBehaviour:
         capacity: 14
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 12
@@ -232,7 +233,7 @@ MonoBehaviour:
         capacity: 14
         mystery: 1
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 13
@@ -246,7 +247,7 @@ MonoBehaviour:
         capacity: 7
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 14
@@ -260,7 +261,7 @@ MonoBehaviour:
         capacity: 4
         mystery: 1
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
     gates:
@@ -310,7 +311,7 @@ MonoBehaviour:
       len: 1
       lockCount: 0
   charScale: 0
-  timeLimit: 0
+  timeLimit: 165
   tutorialFirstDrag: 0
   solution:
     levelId: holeout-c49-pancakes
@@ -720,7 +721,7 @@ MonoBehaviour:
       - x: 0
         y: 0
       door: 0
-  lastReplay: "Campaign30: 4 replays passed"
+  lastReplay: 'Campaign30: 4 replays passed'
   targetTier: "Th\u01B0\u1EDDng+"
   lastReport:
     analysisVersion: 2
@@ -756,7 +757,7 @@ MonoBehaviour:
     wrongCapacityTraps: 0
     wrongCapacityTrapsWave1: 0
     boardAnalyzed: 1
-    boardError:
+    boardError: 
     baitSteps: 0
     totalUnlockMoves: 29
     unlockSteps: 8

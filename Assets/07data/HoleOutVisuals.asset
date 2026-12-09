@@ -147,7 +147,7 @@ MonoBehaviour:
   blockLiftDuration: 0.1
   blockLiftBounce: 1.6
   blockSettleSharpness: 28
-  blockDragSharpness: 60
+  blockDragSharpness: 180
   blockDropDuration: 0.4
   blockDropHeight: 4
   blockDropStagger: 0.035
@@ -162,7 +162,6 @@ MonoBehaviour:
   boardCellSprite: {fileID: 21300000, guid: 5068c2368c33b4b7f7cf3a8002d309b3, type: 3}
   ice:
     shellPrefab: {fileID: 6365602538216282335, guid: 612200bde94349d48b479e2277add0d3, type: 3}
-    shatterPrefab: {fileID: 0}
     crackEffect: {fileID: 1853929786213187, guid: 15744af27db22544faa4b38db6c352c7, type: 3}
     shatterEffect: {fileID: 1265068368844501, guid: 45568022ea164124797a3aed520751b8, type: 3}
     effectScale: 0.8
@@ -176,10 +175,6 @@ MonoBehaviour:
     crackDuration: 0.28
     countPunch: 1.45
     shellPunch: 1.05
-    shatterDuration: 0.55
-    shardSpeed: 2.4
-    shardSize: 0.16
-    shardGravity: 9
   layer:
     shellPrefab: {fileID: 6619405445128382848, guid: be9d74a89b933f94e833c0d3bae71462, type: 3}
     peelPrefab: {fileID: 2327495221933590047, guid: 90379990c2a440b48bcc1c00ba23e1ff, type: 3}

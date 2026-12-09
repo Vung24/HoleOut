@@ -42,6 +42,7 @@ MonoBehaviour:
     - VGGG1GGGGGGG1GGGGGGGGGGV
     - GGGGGGGKKGGGGGGGKKGGGGGG
     - GKKKKKKKKKKKKKKKKKKKKKKK
+    pictureCovers: []
     displayMode: 1
     visibleRows: 24
     pictureScale: 1
@@ -298,7 +299,7 @@ MonoBehaviour:
       len: 1
       lockCount: 0
   charScale: 0
-  timeLimit: 0
+  timeLimit: 140
   tutorialFirstDrag: 0
   solution:
     levelId: holeout-c19-cherry-blossom

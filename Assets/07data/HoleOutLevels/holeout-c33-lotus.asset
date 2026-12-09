@@ -44,6 +44,7 @@ MonoBehaviour:
     - LLLLLLLLLLLLLLKKKKLLLLLLLL
     - LLLLLLLLLLLLLLLLLLLLLLLLLL
     - LLLLLLLLLLLLLLLLLLLLLLLLLL
+    pictureCovers: []
     displayMode: 1
     visibleRows: 26
     pictureScale: 1
@@ -64,7 +65,7 @@ MonoBehaviour:
         capacity: 86
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 1
@@ -78,7 +79,7 @@ MonoBehaviour:
         capacity: 92
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 2
@@ -92,7 +93,7 @@ MonoBehaviour:
         capacity: 93
         mystery: 1
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 3
@@ -106,7 +107,7 @@ MonoBehaviour:
         capacity: 109
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 4
@@ -120,7 +121,7 @@ MonoBehaviour:
         capacity: 28
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 5
@@ -162,7 +163,7 @@ MonoBehaviour:
         capacity: 18
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 10
@@ -176,7 +177,7 @@ MonoBehaviour:
         capacity: 22
         mystery: 1
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 11
@@ -190,7 +191,7 @@ MonoBehaviour:
         capacity: 20
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 12
@@ -204,7 +205,7 @@ MonoBehaviour:
         capacity: 21
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 13
@@ -218,7 +219,7 @@ MonoBehaviour:
         capacity: 22
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 14
@@ -232,7 +233,7 @@ MonoBehaviour:
         capacity: 23
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 15
@@ -246,7 +247,7 @@ MonoBehaviour:
         capacity: 17
         mystery: 1
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 16
@@ -260,7 +261,7 @@ MonoBehaviour:
         capacity: 28
         mystery: 1
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
     gates:
@@ -295,7 +296,7 @@ MonoBehaviour:
       len: 1
       lockCount: 0
   charScale: 0
-  timeLimit: 0
+  timeLimit: 185
   tutorialFirstDrag: 0
   solution:
     levelId: holeout-c33-lotus
@@ -717,7 +718,7 @@ MonoBehaviour:
       - x: 0
         y: 0
       door: 2
-  lastReplay: "Campaign30: 4 replays passed"
+  lastReplay: 'Campaign30: 4 replays passed'
   targetTier: "Th\u01B0\u1EDDng"
   lastReport:
     analysisVersion: 2
@@ -753,7 +754,7 @@ MonoBehaviour:
     wrongCapacityTraps: 0
     wrongCapacityTrapsWave1: 0
     boardAnalyzed: 1
-    boardError:
+    boardError: 
     baitSteps: 0
     totalUnlockMoves: 31
     unlockSteps: 10

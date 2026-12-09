@@ -190,7 +190,7 @@ namespace HoleOut.Runtime
         [Tooltip("Độ bám khi khối trượt về ô sau khi thả (càng lớn càng nhanh, không phụ thuộc FPS).")]
         [Range(5, 60)] public float blockSettleSharpness = 28f;
         [Tooltip("Độ bám của khối theo vị trí kéo (làm mượt chỗ trượt dọc vật cản; càng lớn càng sát tay, không phụ thuộc FPS).")]
-        [Range(10, 80)] public float blockDragSharpness = 60f;
+        [Range(10, 240)] public float blockDragSharpness = 180f;
         [Tooltip("Khối mới lên bàn (đầu màn, đợt mới) rơi thẳng xuống, nối nhau như domino: thời gian rơi của mỗi khối (giây); 0 = hiện ngay.")]
         [Range(0, 2f)] public float blockDropDuration = 0.4f;
         [Tooltip("Độ cao bắt đầu rơi (đơn vị thế giới, theo hướng vuông góc mặt bàn).")]

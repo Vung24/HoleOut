@@ -145,7 +145,7 @@ MonoBehaviour:
   blockLiftDuration: 0.1
   blockLiftBounce: 1.6
   blockSettleSharpness: 28
-  blockDragSharpness: 60
+  blockDragSharpness: 180
   blockDropDuration: 0.4
   blockDropHeight: 4
   blockDropStagger: 0.035

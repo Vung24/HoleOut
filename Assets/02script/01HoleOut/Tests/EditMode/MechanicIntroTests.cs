@@ -322,17 +322,17 @@ namespace HoleOut.Tests
         public void Campaign_AllLevels_HaveVariedDifficultyAppropriateTimeLimits()
         {
             var campaign = AssetDatabase.LoadAssetAtPath<CampaignSO>("Assets/07data/HoleOutCampaign.asset");
-            Assert.AreEqual(30, campaign.levels.Count);
+            Assert.GreaterOrEqual(campaign.levels.Count, 40);
             foreach (var level in campaign.levels)
-                Assert.That(level.timeLimit, Is.InRange(85f, 190f), $"{level.name} timeLimit ngoài khoảng hợp lý.");
+                Assert.That(level.timeLimit, Is.InRange(85f, 300f), $"{level.name} timeLimit ngoài khoảng hợp lý.");
 
-            Assert.AreEqual(120f, campaign.levels[0].timeLimit, "Lv1 cần quỹ 120s (60s + 60s đệm làm quen).");
+            Assert.AreEqual(300f, campaign.levels[0].timeLimit, "Lv1 cần quỹ 5 phút để làm quen thoải mái.");
             Assert.AreEqual("Khó", campaign.levels[4].targetTier, "Lv5 là mốc Khó đầu tiên.");
-            Assert.LessOrEqual(campaign.levels[4].timeLimit, 100f, "Lv5 cần bắt đầu siết thời gian vừa đủ.");
-            foreach (int idx in new[] { 9, 19, 29 })
+            Assert.LessOrEqual(campaign.levels[4].timeLimit, 130f, "Lv5 cần bắt đầu siết thời gian vừa đủ.");
+            foreach (int idx in new[] { 9, 19, 34, 39 })
             {
-                Assert.AreEqual("Cực khó", campaign.levels[idx].targetTier, $"L{idx + 1} phải là mốc Cực khó.");
-                Assert.LessOrEqual(campaign.levels[idx].timeLimit, 115f, $"L{idx + 1} cần siết thời gian căng nhất.");
+                Assert.AreEqual("Rất khó", campaign.levels[idx].targetTier, $"L{idx + 1} phải là mốc Rất khó.");
+                Assert.LessOrEqual(campaign.levels[idx].timeLimit, 130f, $"L{idx + 1} cần siết thời gian căng nhất.");
             }
 
             int distinct = campaign.levels.Select(l => Mathf.RoundToInt(l.timeLimit)).Distinct().Count();
@@ -342,14 +342,14 @@ namespace HoleOut.Tests
             for (int i = 1; i < campaign.levels.Count; i++)
             {
                 string prevTier = campaign.levels[i - 1].targetTier;
-                if (prevTier == "Khó" || prevTier == "Cực khó")
+                if (prevTier == "Khó" || prevTier == "Rất khó")
                     Assert.GreaterOrEqual(campaign.levels[i].timeLimit, 145f,
                         $"L{i + 1} ({campaign.levels[i].name}) nằm sau màn {prevTier} cần quỹ thời gian thoải mái >= 145s.");
             }
 
             float easyAvg = campaign.levels.Where(l => l.targetTier == "Dễ").Average(l => l.timeLimit);
-            float hardAvg = campaign.levels.Where(l => l.targetTier == "Khó" || l.targetTier == "Cực khó").Average(l => l.timeLimit);
-            Assert.Greater(easyAvg, hardAvg, "Màn Dễ (+60s đệm) phải thoáng giờ hơn màn Khó/Cực khó.");
+            float hardAvg = campaign.levels.Where(l => l.targetTier == "Khó" || l.targetTier == "Rất khó").Average(l => l.timeLimit);
+            Assert.Greater(easyAvg, hardAvg, "Màn Dễ (+60s đệm) phải thoáng giờ hơn màn Khó/Rất khó.");
         }
     }
 }

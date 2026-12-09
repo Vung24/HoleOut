@@ -421,9 +421,10 @@ namespace HoleOut.Runtime
             {
                 corners.Clear();
                 _pictureTray.CollectAreaCorners(corners);
-                return;
             }
-            CollectRendererCorners(_pictureTray ? _pictureTray.transform : null, corners);
+            else CollectRendererCorners(_pictureTray ? _pictureTray.transform : null, corners);
+            // Khung theme/giấy nằm ngoài khay tranh: tính cả nó để HUD không đè lên viền khung.
+            AddPictureBackCorners(corners);
         }
 
         /// <summary>Vùng khay chờ theo kích thước đặt cho khay, không phụ thuộc lớp hiển thị (khay có thể ẩn nền, chỉ còn hốc).</summary>
@@ -470,14 +471,21 @@ namespace HoleOut.Runtime
         void CollectPictureBackCorners(List<Vector3> corners)
         {
             corners.Clear();
+            if (!AddPictureBackCorners(corners)) CollectPictureCorners(corners);
+        }
+
+        /// <summary>Thêm 4 góc nền đang hiện dưới tranh (board sprite hoặc giấy); trả false nếu không có nền.</summary>
+        bool AddPictureBackCorners(List<Vector3> corners)
+        {
             bool board = _pictureBoard && _pictureBoard.gameObject.activeSelf;
             bool paper = !board && _picturePaper && _picturePaper.gameObject.activeSelf;
-            if (!board && !paper) { CollectPictureCorners(corners); return; }
+            if (!board && !paper) return false;
             var back = board ? _pictureBoardRect : _picturePaperRect;
             corners.Add(_pictureGroup.TransformPoint(new Vector3(back.xMin, 0, back.yMin)));
             corners.Add(_pictureGroup.TransformPoint(new Vector3(back.xMax, 0, back.yMin)));
             corners.Add(_pictureGroup.TransformPoint(new Vector3(back.xMin, 0, back.yMax)));
             corners.Add(_pictureGroup.TransformPoint(new Vector3(back.xMax, 0, back.yMax)));
+            return true;
         }
 
         static void ScreenSpan(Quaternion inv, List<Vector3> corners, out float min, out float max)

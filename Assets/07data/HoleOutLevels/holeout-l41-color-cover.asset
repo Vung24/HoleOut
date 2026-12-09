@@ -53,7 +53,7 @@ MonoBehaviour:
     pictureCovers:
     - x: 12
       y: 2
-      width: 8
+      width: 7
       height: 7
       color: Y
       required: 24
@@ -288,7 +288,7 @@ MonoBehaviour:
   tutorialFirstDrag: 0
   solution:
     levelId: holeout-l41-color-cover
-    dataVersion: 1642200281
+    dataVersion: 898476366
     verifiedMode: 1
     seed: 1
     steps:
@@ -677,7 +677,7 @@ MonoBehaviour:
         y: 0
       door: 0
   lastReplay: "3 replay \u0111\u1EA1t, n\u1EAFp Y c\u1EA7n 24 ng\u01B0\u1EDDi, v\xF9ng
-    8\xD77."
+    7\xD77."
   targetTier: "Th\u01B0\u1EDDng"
   lastReport:
     analysisVersion: 2
@@ -967,4 +967,4 @@ MonoBehaviour:
       freeSlotsAfter: 4
       tightDockDecision: 0
     notes: []
-  lastReportVersion: 1642200281
+  lastReportVersion: 898476366

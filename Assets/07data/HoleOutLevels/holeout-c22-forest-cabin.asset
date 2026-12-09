@@ -42,6 +42,7 @@ MonoBehaviour:
     - GGGGGGGGGGGGGGGGGGGGGGGG
     - GGGGGGGGGGGGGGGGGGGGGGGG
     - GGGGGGGGGGGGGGGGGGGGGGGG
+    pictureCovers: []
     displayMode: 1
     visibleRows: 24
     pictureScale: 1
@@ -62,7 +63,7 @@ MonoBehaviour:
         capacity: 106
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 1
@@ -90,7 +91,7 @@ MonoBehaviour:
         capacity: 14
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 3
@@ -104,7 +105,7 @@ MonoBehaviour:
         capacity: 19
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 4
@@ -132,7 +133,7 @@ MonoBehaviour:
         capacity: 70
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 7
@@ -146,7 +147,7 @@ MonoBehaviour:
         capacity: 10
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 8
@@ -174,7 +175,7 @@ MonoBehaviour:
         capacity: 108
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 12
@@ -188,7 +189,7 @@ MonoBehaviour:
         capacity: 10
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 13
@@ -202,7 +203,7 @@ MonoBehaviour:
         capacity: 11
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 14
@@ -216,7 +217,7 @@ MonoBehaviour:
         capacity: 11
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
     gates:
@@ -224,32 +225,39 @@ MonoBehaviour:
       side: 2
       start: 2
       len: 1
+      lockCount: 0
     - color: W
       side: 1
       start: 1
       len: 2
+      lockCount: 0
     - color: L
       side: 1
       start: 3
       len: 2
+      lockCount: 0
     - color: T
       side: 3
       start: 1
       len: 1
+      lockCount: 0
     - color: R
       side: 0
       start: 1
       len: 2
+      lockCount: 0
     - color: G
       side: 0
       start: 4
       len: 2
+      lockCount: 0
     - color: J
       side: 3
       start: 4
       len: 1
+      lockCount: 0
   charScale: 0
-  timeLimit: 0
+  timeLimit: 225
   tutorialFirstDrag: 0
   solution:
     levelId: holeout-c22-forest-cabin
@@ -599,7 +607,7 @@ MonoBehaviour:
       - x: 2
         y: 5
       door: 1
-  lastReplay: "Campaign30: 4 replays passed"
+  lastReplay: 'Campaign30: 4 replays passed'
   targetTier: "D\u1EC5"
   lastReport:
     analysisVersion: 2
@@ -635,7 +643,7 @@ MonoBehaviour:
     wrongCapacityTraps: 0
     wrongCapacityTrapsWave1: 0
     boardAnalyzed: 1
-    boardError:
+    boardError: 
     baitSteps: 0
     totalUnlockMoves: 25
     unlockSteps: 9

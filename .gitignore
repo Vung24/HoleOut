@@ -31,5 +31,6 @@ Packages/*
 !Packages/com.coffee.ui-particle/
 
 # Ảnh chụp tạm và file Unity khôi phục
-Assets/Screenshots/screenshot-*
+/.utmp/
+/Assets/Screenshots/
 Assets/_Recovery*

@@ -44,6 +44,7 @@ MonoBehaviour:
     - QQBBBYYWWWWWWWWWYYWBBBQ
     - QQQQTOOYWWWWWWWYOOTQQQQ
     - QQQQQQQQQQQQQQQQQQQQQQQ
+    pictureCovers: []
     displayMode: 1
     visibleRows: 26
     pictureScale: 1
@@ -64,7 +65,7 @@ MonoBehaviour:
         capacity: 88
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 2
       - id: 1
@@ -78,7 +79,7 @@ MonoBehaviour:
         capacity: 129
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 2
@@ -92,7 +93,7 @@ MonoBehaviour:
         capacity: 10
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 3
@@ -106,7 +107,7 @@ MonoBehaviour:
         capacity: 15
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 4
@@ -120,7 +121,7 @@ MonoBehaviour:
         capacity: 13
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 5
@@ -134,7 +135,7 @@ MonoBehaviour:
         capacity: 17
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 6
@@ -148,7 +149,7 @@ MonoBehaviour:
         capacity: 19
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 7
@@ -162,7 +163,7 @@ MonoBehaviour:
         capacity: 35
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 8
@@ -176,7 +177,7 @@ MonoBehaviour:
         capacity: 21
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 9
@@ -190,7 +191,7 @@ MonoBehaviour:
         capacity: 41
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 10
@@ -204,7 +205,7 @@ MonoBehaviour:
         capacity: 48
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 11
@@ -218,7 +219,7 @@ MonoBehaviour:
         capacity: 58
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 2
       - id: 12
@@ -232,7 +233,7 @@ MonoBehaviour:
         capacity: 32
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 2
       - id: 13
@@ -246,7 +247,7 @@ MonoBehaviour:
         capacity: 60
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
       - id: 14
@@ -260,7 +261,7 @@ MonoBehaviour:
         capacity: 12
         mystery: 0
         ice: 0
-        innerColor:
+        innerColor: 
         innerCapacity: 0
         axis: 0
     gates:
@@ -305,7 +306,7 @@ MonoBehaviour:
       len: 2
       lockCount: 0
   charScale: 0
-  timeLimit: 0
+  timeLimit: 140
   tutorialFirstDrag: 0
   solution:
     levelId: holeout-c44-cherry-cat
@@ -683,7 +684,7 @@ MonoBehaviour:
       - x: 5
         y: 4
       door: 1
-  lastReplay: "Campaign30: 4 replays passed"
+  lastReplay: 'Campaign30: 4 replays passed'
   targetTier: "Th\u01B0\u1EDDng+"
   lastReport:
     analysisVersion: 2
@@ -719,7 +720,7 @@ MonoBehaviour:
     wrongCapacityTraps: 2
     wrongCapacityTrapsWave1: 2
     boardAnalyzed: 1
-    boardError:
+    boardError: 
     baitSteps: 3
     totalUnlockMoves: 29
     unlockSteps: 8
